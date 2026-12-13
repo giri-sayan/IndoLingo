@@ -1,5 +1,5 @@
-// IndoLingo Service Worker - Offline PWA Support (v7)
-const CACHE_NAME = 'indolingo-v7';
+// IndoLingo Service Worker - Offline PWA Support (v8)
+const CACHE_NAME = 'indolingo-v8';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
