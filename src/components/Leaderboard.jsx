@@ -15,7 +15,7 @@ export default function Leaderboard({
 
   // Determine current league from user XP
   const currentLeague = DESI_LEAGUES.slice().reverse().find(l => userXP >= l.minXp) || DESI_LEAGUES[0];
-  const [selectedLeagueId, setSelectedLeagueId] = useState(currentLeague.id);
+  const [selectedLeagueId, setSelectedLeagueId] = useState(null);
   const activeLeague = DESI_LEAGUES.find(l => l.id === selectedLeagueId) || currentLeague;
 
   const allUsers = [
@@ -54,7 +54,7 @@ export default function Leaderboard({
     <div className="max-w-4xl mx-auto space-y-6 pb-16 select-none">
       
       {/* Desi Regional League Selector Pills */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+      <div className="flex flex-wrap items-center gap-2 pb-1">
         {DESI_LEAGUES.map((l) => {
           const isSelected = l.id === activeLeague.id;
           const isCurrent = l.id === currentLeague.id;
@@ -65,9 +65,9 @@ export default function Leaderboard({
                 sounds.playPop();
                 setSelectedLeagueId(l.id);
               }}
-              className={`px-4 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 transition cursor-pointer shrink-0 border-2 ${
+              className={`px-3.5 py-2 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 transition cursor-pointer shrink-0 border-2 ${
                 isSelected
-                  ? 'bg-gradient-to-r ' + l.color + ' text-white border-white/40 shadow-lg scale-105'
+                  ? 'bg-gradient-to-r ' + l.color + ' text-white border-white/40 shadow-md scale-[1.02]'
                   : isDark
                   ? 'bg-[#18262d] border-[#38464f] text-slate-300 hover:border-slate-400'
                   : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 shadow-sm'

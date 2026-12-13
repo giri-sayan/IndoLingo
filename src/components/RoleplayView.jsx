@@ -70,14 +70,39 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
   const [voiceWarning, setVoiceWarning] = useState(false);
   const recognitionRef = useRef(null);
   const bottomRef = useRef(null);
+  const timersRef = useRef([]);
+
+  const clearRoleplayTimers = () => {
+    timersRef.current.forEach(t => clearTimeout(t));
+    timersRef.current = [];
+  };
 
   useEffect(() => {
     return () => {
       if (recognitionRef.current) {
         try { recognitionRef.current.abort(); } catch {}
       }
+      timersRef.current.forEach(t => clearTimeout(t));
+      sounds.stop();
     };
   }, []);
+
+  useEffect(() => {
+    if (!activeConv) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        clearRoleplayTimers();
+        if (recognitionRef.current) {
+          try { recognitionRef.current.abort(); } catch {}
+        }
+        sounds.stop();
+        setIsListening(false);
+        setActiveConv(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeConv]);
 
   useEffect(() => {
     if (activeConv) {
@@ -91,6 +116,7 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
   };
 
   const handleStartConv = (conv) => {
+    clearRoleplayTimers();
     sounds.playPop();
     setActiveConv(conv);
     setTurnIdx(0);
@@ -102,13 +128,16 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
     setVoiceWarning(false);
 
     if (conv.turns[0]?.speaker === 'partner') {
-      setTimeout(() => {
+      const t = setTimeout(() => {
         speakPhrase(conv.turns[0].text);
       }, 350);
+      timersRef.current.push(t);
     }
   };
 
   const handleCloseConv = () => {
+    clearRoleplayTimers();
+    sounds.stop();
     sounds.playPop();
     if (recognitionRef.current) {
       try { recognitionRef.current.abort(); } catch {}
@@ -132,10 +161,10 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
       setTurnIdx(nextTurn);
       const next = activeConv.turns[nextTurn];
       if (next?.speaker === 'partner') {
-        setTimeout(() => {
+        const t = setTimeout(() => {
           speakPhrase(next.text);
         }, 300);
-        // Auto-advance past trailing partner closing remark? No, let user read/replay & click Continue if partner is at a pause!
+        timersRef.current.push(t);
       }
     } else {
       sounds.playFanfare();
@@ -155,19 +184,25 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
 
   const handleAnswer = (isCorrect, opt = null) => {
     if (feedback === 'correct') return;
+    if (isListening && recognitionRef.current) {
+      try { recognitionRef.current.abort(); } catch {}
+      setIsListening(false);
+    }
     if (opt) setSelectedOption(opt);
 
     if (isCorrect) {
       sounds.playCorrect();
       setFeedback('correct');
       setSpeechError(null);
-      setTimeout(() => {
+      const t = setTimeout(() => {
         advanceTurn();
       }, 1050);
+      timersRef.current.push(t);
     } else {
       sounds.playWrong();
       setFeedback('wrong');
-      setTimeout(() => setFeedback(null), 1100);
+      const t = setTimeout(() => setFeedback(null), 1100);
+      timersRef.current.push(t);
     }
   };
 

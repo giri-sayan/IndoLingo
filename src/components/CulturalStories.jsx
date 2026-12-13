@@ -14,6 +14,14 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
   const [questionStatus, setQuestionStatus] = useState('idle'); // 'idle' | 'correct' | 'wrong'
   const [storyCompleted, setStoryCompleted] = useState(false);
   const messagesEndRef = useRef(null);
+  const timersRef = useRef([]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach(t => clearTimeout(t));
+      sounds.stop();
+    };
+  }, []);
 
   const [readStories, setReadStories] = useState(() => {
     try {
@@ -34,6 +42,8 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
   }, [lineIndex, activeStory]);
 
   const handleStartStory = (story) => {
+    timersRef.current.forEach(t => clearTimeout(t));
+    timersRef.current = [];
     sounds.playPop();
     setActiveStory(story);
     setLineIndex(0);
@@ -44,13 +54,17 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
     // Speak initial line if dialogue
     const firstLine = story.lines[0];
     if (firstLine && firstLine.type === 'dialogue') {
-      setTimeout(() => {
+      const t = setTimeout(() => {
         sounds.speak(firstLine.text, story.langCode || 'hi-IN');
       }, 400);
+      timersRef.current.push(t);
     }
   };
 
   const handleCloseActiveStory = useCallback(() => {
+    timersRef.current.forEach(t => clearTimeout(t));
+    timersRef.current = [];
+    sounds.stop();
     sounds.playPop();
     setActiveStory(null);
     setLineIndex(0);

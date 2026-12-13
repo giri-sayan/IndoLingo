@@ -39,7 +39,7 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
 
   return (
     <div className={`max-w-4xl mx-auto p-4 md:p-8 ${isDark ? 'text-white' : 'text-slate-700'}`}>
-      <div className={`relative mb-8 rounded-2xl overflow-hidden border-2 ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
+      <div className={`relative mb-8 rounded-2xl overflow-hidden border-2 ${isDark ? 'border-slate-700 bg-[#18262d]' : 'border-slate-200 bg-white'}`}>
         <div className="h-32 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600"></div>
         <div className="px-6 pb-6 pt-16 relative flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div className="absolute -top-16 left-6 w-32 h-32 rounded-full border-4 border-white bg-slate-100 dark:border-slate-800 dark:bg-slate-700 flex items-center justify-center overflow-hidden">
@@ -168,21 +168,25 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
       {/* Shareable Desi Milestone Card Modal */}
       {showShareModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-[#18262d] border-2 border-[#38464f] rounded-3xl p-6 sm:p-8 max-w-md w-full text-white shadow-2xl relative space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-[#2b3e48]">
-              <span className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+          <div className={`border-2 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative space-y-5 ${
+            isDark ? 'bg-[#18262d] border-[#38464f] text-white' : 'bg-white border-slate-200 text-slate-900'
+          }`}>
+            <div className={`flex items-center justify-between pb-3 border-b ${isDark ? 'border-[#2b3e48]' : 'border-slate-200'}`}>
+              <span className="text-xs font-black uppercase tracking-wider text-emerald-500 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4" /> Share Your Achievement
               </span>
               <button
                 onClick={() => setShowShareModal(false)}
                 title="Close Share Modal"
-                className="p-1 rounded-full text-slate-400 hover:text-white cursor-pointer"
+                className="p-1 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="rounded-3xl p-6 bg-gradient-to-b from-[#20333d] to-[#131f24] border-2 border-emerald-500/40 text-center space-y-4 shadow-xl relative overflow-hidden">
+            <div className={`rounded-3xl p-6 border-2 border-emerald-500/40 text-center space-y-4 shadow-xl relative overflow-hidden ${
+              isDark ? 'bg-gradient-to-b from-[#20333d] to-[#131f24]' : 'bg-gradient-to-b from-emerald-50 to-white'
+            }`}>
               <div className="absolute top-2 right-3 text-2xl opacity-40 select-none">
                 {selectedLanguage?.flagEmoji || '🇮🇳'}
               </div>
@@ -192,29 +196,29 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
               </div>
 
               <div className="space-y-1">
-                <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/20 px-3 py-1 rounded-full">
+                <span className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 px-3 py-1 rounded-full">
                   IndoLingo Polyglot
                 </span>
-                <h3 className="text-xl font-black text-white mt-2">
+                <h3 className="text-xl font-black text-slate-900 dark:text-white mt-2">
                   Learning {selectedLanguage?.name || 'Indian Languages'}!
                 </h3>
-                <p className="text-xs text-slate-300 font-semibold">
+                <p className="text-xs text-slate-500 dark:text-slate-300 font-semibold">
                   "{selectedLanguage?.name || 'Indian Languages'} Explorer • {selectedLanguage?.nativeName || 'भारत'}"
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#2b3e48]">
-                <div className="p-2.5 rounded-xl bg-[#18262d] border border-[#38464f]">
+              <div className={`grid grid-cols-3 gap-2 pt-2 border-t ${isDark ? 'border-[#2b3e48]' : 'border-slate-200'}`}>
+                <div className={`p-2.5 rounded-xl border ${isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200'}`}>
                   <p className="text-[10px] text-slate-400 font-bold uppercase">Streak</p>
                   <p className="text-base font-black text-[#ff9600]">🔥 {streak} Days</p>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#18262d] border border-[#38464f]">
+                <div className={`p-2.5 rounded-xl border ${isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200'}`}>
                   <p className="text-[10px] text-slate-400 font-bold uppercase">Total XP</p>
-                  <p className="text-base font-black text-amber-400">⚡ {totalXP}</p>
+                  <p className="text-base font-black text-amber-500">⚡ {totalXP}</p>
                 </div>
-                <div className="p-2.5 rounded-xl bg-[#18262d] border border-[#38464f]">
+                <div className={`p-2.5 rounded-xl border ${isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200'}`}>
                   <p className="text-[10px] text-slate-400 font-bold uppercase">Lessons</p>
-                  <p className="text-base font-black text-emerald-400">✓ {completedLessonsCount}</p>
+                  <p className="text-base font-black text-emerald-500">✓ {completedLessonsCount}</p>
                 </div>
               </div>
             </div>
@@ -242,7 +246,11 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
                   setCopiedLink(true);
                   setTimeout(() => setCopiedLink(false), 2000);
                 }}
-                className="w-full py-3 rounded-2xl border-2 border-[#38464f] hover:border-slate-300 text-slate-200 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition"
+                className={`w-full py-3 rounded-2xl border-2 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition ${
+                  isDark
+                    ? 'border-[#38464f] hover:border-slate-300 text-slate-200'
+                    : 'border-slate-200 hover:border-slate-400 text-slate-700'
+                }`}
               >
                 {copiedLink ? <Check className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
                 <span>{copiedLink ? 'Copied to Clipboard!' : 'Copy Brag Message'}</span>

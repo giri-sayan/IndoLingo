@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { AlertCircle, CheckCircle2, RotateCcw, X, Volume2, Heart, ArrowRight } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
@@ -84,11 +84,44 @@ export default function MistakesInboxView({
   const [feedback, setFeedback] = useState(null); // 'correct' | 'wrong'
   const [clearedCount, setClearedCount] = useState(0);
   const [reviewFinished, setReviewFinished] = useState(false);
+  const reviewTimersRef = useRef([]);
+
+  const clearReviewTimers = () => {
+    reviewTimersRef.current.forEach(t => clearTimeout(t));
+    reviewTimersRef.current = [];
+  };
+
+  useEffect(() => {
+    return () => {
+      reviewTimersRef.current.forEach(t => clearTimeout(t));
+      sounds.stop();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isReviewing) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        clearReviewTimers();
+        sounds.stop();
+        setIsReviewing(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isReviewing]);
 
   const activeMistakes = mistakes.filter(m => !m.langId || m.langId === selectedLanguage?.id);
 
+  const handleCloseReview = () => {
+    clearReviewTimers();
+    sounds.stop();
+    setIsReviewing(false);
+  };
+
   const handleStartReview = () => {
     if (activeMistakes.length === 0) return;
+    clearReviewTimers();
     sounds.playPop();
     const snapshot = activeMistakes.map(m => ({
       ...m,
@@ -132,7 +165,7 @@ export default function MistakesInboxView({
       }]);
     }
 
-    setTimeout(() => {
+    const t = setTimeout(() => {
       const nextLength = opt.correct ? reviewQueue.length : reviewQueue.length + 1;
       if (reviewIdx + 1 < nextLength) {
         setReviewIdx(prev => prev + 1);
@@ -146,11 +179,19 @@ export default function MistakesInboxView({
         onAwardActivity?.(15, 10);
       }
     }, 1100);
+    reviewTimersRef.current.push(t);
   };
 
   // Review Session Screen
   if (isReviewing && currentMistake) {
     const options = currentMistake.options || [];
+    const normAnswer = (currentMistake.answer || '').split('(')[0].trim().toLowerCase();
+    const normNative = (currentMistake.nativeWord || '').split('(')[0].trim().toLowerCase();
+    const isSpoilerNative = normNative && normAnswer && (normAnswer === normNative || normAnswer.includes(normNative));
+    const hideNativeText = isSpoilerNative && !feedback && !reviewFinished;
+    const progressPct = reviewFinished
+      ? 100
+      : Math.min(100, Math.round(((reviewIdx + (feedback === 'correct' ? 1 : 0)) / Math.max(1, reviewQueue.length)) * 100));
 
     return (
       <div className={`fixed inset-0 z-50 flex flex-col justify-between p-4 sm:p-6 select-none ${
@@ -159,7 +200,7 @@ export default function MistakesInboxView({
         {/* Top Header */}
         <div className="max-w-2xl w-full mx-auto flex items-center justify-between gap-4">
           <button
-            onClick={() => setIsReviewing(false)}
+            onClick={handleCloseReview}
             className="p-2 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <X className="w-6 h-6 stroke-[2.5]" />
@@ -168,7 +209,7 @@ export default function MistakesInboxView({
           <div className="flex-1 h-3.5 bg-slate-200 dark:bg-[#20333d] rounded-full overflow-hidden">
             <div
               className="h-full bg-[#58cc02] transition-all duration-300 rounded-full"
-              style={{ width: `${reviewFinished ? 100 : ((reviewIdx) / Math.max(1, reviewQueue.length)) * 100}%` }}
+              style={{ width: `${progressPct}%` }}
             />
           </div>
 
@@ -192,8 +233,8 @@ export default function MistakesInboxView({
 
               {currentMistake.nativeWord && (
                 <div className="flex items-center justify-center gap-2">
-                  <span className="text-2xl font-black text-[#1cb0f6]">
-                    {currentMistake.nativeWord}
+                  <span className={hideNativeText ? 'text-sm font-bold text-slate-400' : 'text-2xl font-black text-[#1cb0f6]'}>
+                    {hideNativeText ? 'Listen to audio hint' : currentMistake.nativeWord}
                   </span>
                   <button
                     onClick={() => sounds.speak(currentMistake.nativeWord, selectedLanguage?.code || 'hi-IN')}
@@ -256,12 +297,12 @@ export default function MistakesInboxView({
                   All Mistakes Resolved!
                 </h2>
                 <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mt-1">
-                  You cleared {clearedCount} mistakes, restored +1 Heart, and earned +15 XP!
+                  You cleared {clearedCount} {clearedCount === 1 ? 'mistake' : 'mistakes'}, restored +1 Heart, and earned +15 XP!
                 </p>
               </div>
 
               <button
-                onClick={() => setIsReviewing(false)}
+                onClick={handleCloseReview}
                 className="w-full py-4 rounded-2xl bg-[#58cc02] hover:bg-[#46a302] text-white font-black text-sm uppercase tracking-wider shadow-[0_4px_0_#46a302] cursor-pointer"
               >
                 BACK TO INBOX

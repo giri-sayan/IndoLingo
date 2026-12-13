@@ -1,10 +1,21 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 /**
  * Sheru (शेरू) - The adorable Royal Bengal Tiger Cub Mascot!
  * India's national animal, embodying courage, curiosity, and playful language learning.
  */
 export default function Mascot({ mood = 'happy', message = '', size = 120, className = '', outfit = 'default' }) {
+  const uid = useId().replace(/:/g, '');
+  const idTigerGrad = `tigerGrad_${uid}`;
+  const idTigerBelly = `tigerBelly_${uid}`;
+  const idTigerPink = `tigerPink_${uid}`;
+  const idGoldLocket = `goldLocket_${uid}`;
+  const idRubyGem = `rubyGem_${uid}`;
+  const idMascotSaffron = `mascotSaffron_${uid}`;
+  const idMascotWhite = `mascotWhite_${uid}`;
+  const idMascotGreen = `mascotGreen_${uid}`;
+  const idCheekShadow = `mascotCheekShadow_${uid}`;
+
   return (
     <div className={`relative flex items-end gap-3 select-none ${className}`}>
       <svg
@@ -17,51 +28,51 @@ export default function Mascot({ mood = 'happy', message = '', size = 120, class
       >
         <defs>
           {/* Vibrant warm tiger cub fur gradient */}
-          <linearGradient id="tigerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={idTigerGrad} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#FB923C" />
             <stop offset="50%" stopColor="#F97316" />
             <stop offset="100%" stopColor="#EA580C" />
           </linearGradient>
 
           {/* Soft creamy belly and snout */}
-          <linearGradient id="tigerBelly" x1="0%" y1="0%" x2="0%" y2="100%">
+          <linearGradient id={idTigerBelly} x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#FFFDF5" />
             <stop offset="100%" stopColor="#FEF3C7" />
           </linearGradient>
 
           {/* Pink inner ears & tongue */}
-          <linearGradient id="tigerPink" x1="0%" y1="0%" x2="0%" y2="100%">
+          <linearGradient id={idTigerPink} x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#FDA4AF" />
             <stop offset="100%" stopColor="#FB7185" />
           </linearGradient>
 
           {/* Royal Desi golden medallion */}
-          <linearGradient id="goldLocket" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={idGoldLocket} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#FDE68A" />
             <stop offset="50%" stopColor="#F59E0B" />
             <stop offset="100%" stopColor="#D97706" />
           </linearGradient>
 
           {/* Ruby center gem */}
-          <radialGradient id="rubyGem" cx="40%" cy="40%" r="60%">
+          <radialGradient id={idRubyGem} cx="40%" cy="40%" r="60%">
             <stop offset="0%" stopColor="#F87171" />
             <stop offset="100%" stopColor="#991B1B" />
           </radialGradient>
 
           {/* Indian Tricolor Gradients for Cheek Hairs */}
-          <linearGradient id="mascotSaffron" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={idMascotSaffron} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#FF9933" />
             <stop offset="100%" stopColor="#FF671F" />
           </linearGradient>
-          <linearGradient id="mascotWhite" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={idMascotWhite} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#FFFFFF" />
             <stop offset="100%" stopColor="#F1F5F9" />
           </linearGradient>
-          <linearGradient id="mascotGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={idMascotGreen} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#16A34A" />
             <stop offset="100%" stopColor="#046A38" />
           </linearGradient>
-          <filter id="mascotCheekShadow" x="-30%" y="-30%" width="160%" height="160%">
+          <filter id={idCheekShadow} x="-30%" y="-30%" width="160%" height="160%">
             <feDropShadow dx="0" dy="1" stdDeviation="1.2" floodColor="#0F172A" floodOpacity="0.25" />
           </filter>
         </defs>
@@ -71,7 +82,7 @@ export default function Mascot({ mood = 'happy', message = '', size = 120, class
           <g className="animate-bounce" style={{ transformOrigin: '40px 140px' }}>
             <path
               d="M 64 148 C 30 148, 12 128, 18 100 C 22 84, 38 86, 35 100 C 32 114, 44 130, 72 135 Z"
-              fill="url(#tigerGrad)"
+              fill={`url(#${idTigerGrad})`}
             />
             {/* Tail Stripes */}
             <path d="M 38 134 C 32 130, 26 124, 25 116 C 29 116, 35 124, 42 128 Z" fill="#1E293B" />
@@ -83,7 +94,7 @@ export default function Mascot({ mood = 'happy', message = '', size = 120, class
           <g>
             <path
               d="M 64 150 C 35 152, 18 135, 20 110 C 22 96, 36 96, 35 108 C 34 122, 45 136, 72 138 Z"
-              fill="url(#tigerGrad)"
+              fill={`url(#${idTigerGrad})`}
             />
             {/* Tail Stripes */}
             <path d="M 42 142 C 36 138, 32 132, 30 125 C 33 124, 38 132, 45 136 Z" fill="#1E293B" />
@@ -96,11 +107,11 @@ export default function Mascot({ mood = 'happy', message = '', size = 120, class
         {/* 2. Chubby Body */}
         <path
           d="M 62 118 C 50 134, 52 165, 75 174 C 88 178, 112 178, 125 174 C 148 165, 150 134, 138 118 C 126 123, 74 123, 62 118 Z"
-          fill="url(#tigerGrad)"
+          fill={`url(#${idTigerGrad})`}
         />
 
         {/* Soft Cream Belly Patch */}
-        <ellipse cx="100" cy="148" rx="27" ry="24" fill="url(#tigerBelly)" />
+        <ellipse cx="100" cy="148" rx="27" ry="24" fill={`url(#${idTigerBelly})`} />
 
         {/* Body Flank Stripes */}
         {/* Left Side Stripes */}
@@ -111,14 +122,14 @@ export default function Mascot({ mood = 'happy', message = '', size = 120, class
         <path d="M 138 148 Q 128 150 122 147 Q 128 154 136 155 Z" fill="#1E293B" />
 
         {/* 3. Hind Feet with Soft Pads */}
-        <ellipse cx="72" cy="174" rx="14" ry="10" fill="url(#tigerGrad)" />
-        <ellipse cx="72" cy="175" rx="9" ry="6" fill="url(#tigerBelly)" />
+        <ellipse cx="72" cy="174" rx="14" ry="10" fill={`url(#${idTigerGrad})`} />
+        <ellipse cx="72" cy="175" rx="9" ry="6" fill={`url(#${idTigerBelly})`} />
         <circle cx="66" cy="173" r="2.2" fill="#FDA4AF" opacity="0.8" />
         <circle cx="72" cy="171" r="2.2" fill="#FDA4AF" opacity="0.8" />
         <circle cx="78" cy="173" r="2.2" fill="#FDA4AF" opacity="0.8" />
 
-        <ellipse cx="128" cy="174" rx="14" ry="10" fill="url(#tigerGrad)" />
-        <ellipse cx="128" cy="175" rx="9" ry="6" fill="url(#tigerBelly)" />
+        <ellipse cx="128" cy="174" rx="14" ry="10" fill={`url(#${idTigerGrad})`} />
+        <ellipse cx="128" cy="175" rx="9" ry="6" fill={`url(#${idTigerBelly})`} />
         <circle cx="122" cy="173" r="2.2" fill="#FDA4AF" opacity="0.8" />
         <circle cx="128" cy="171" r="2.2" fill="#FDA4AF" opacity="0.8" />
         <circle cx="134" cy="173" r="2.2" fill="#FDA4AF" opacity="0.8" />
@@ -129,19 +140,19 @@ export default function Mascot({ mood = 'happy', message = '', size = 120, class
             {/* Left arm waving high */}
             <path
               d="M 68 122 C 50 115, 36 92, 44 76 C 52 68, 66 82, 74 104 Z"
-              fill="url(#tigerGrad)"
+              fill={`url(#${idTigerGrad})`}
               className="animate-pulse"
             />
-            <circle cx="48" cy="78" r="7.5" fill="url(#tigerBelly)" />
+            <circle cx="48" cy="78" r="7.5" fill={`url(#${idTigerBelly})`} />
             <circle cx="48" cy="78" r="4" fill="#FDA4AF" />
 
             {/* Right arm waving high */}
             <path
               d="M 132 122 C 150 115, 164 92, 156 76 C 148 68, 134 82, 126 104 Z"
-              fill="url(#tigerGrad)"
+              fill={`url(#${idTigerGrad})`}
               className="animate-pulse"
             />
-            <circle cx="152" cy="78" r="7.5" fill="url(#tigerBelly)" />
+            <circle cx="152" cy="78" r="7.5" fill={`url(#${idTigerBelly})`} />
             <circle cx="152" cy="78" r="4" fill="#FDA4AF" />
           </g>
         ) : mood === 'proud' ? (
@@ -149,37 +160,37 @@ export default function Mascot({ mood = 'happy', message = '', size = 120, class
             {/* Proud hands on hips */}
             <path
               d="M 66 122 C 46 126, 44 142, 60 148 C 68 150, 72 138, 70 128 Z"
-              fill="url(#tigerGrad)"
+              fill={`url(#${idTigerGrad})`}
             />
             <path
               d="M 134 122 C 154 126, 156 142, 140 148 C 132 150, 128 138, 130 128 Z"
-              fill="url(#tigerGrad)"
+              fill={`url(#${idTigerGrad})`}
             />
           </g>
         ) : mood === 'sad' ? (
           <g>
             {/* Shy folded paws */}
-            <ellipse cx="88" cy="142" rx="10" ry="7.5" transform="rotate(-15 88 142)" fill="url(#tigerGrad)" />
-            <ellipse cx="88" cy="142" rx="6" ry="4.5" transform="rotate(-15 88 142)" fill="url(#tigerBelly)" />
-            <ellipse cx="112" cy="142" rx="10" ry="7.5" transform="rotate(15 112 142)" fill="url(#tigerGrad)" />
-            <ellipse cx="112" cy="142" rx="6" ry="4.5" transform="rotate(15 112 142)" fill="url(#tigerBelly)" />
+            <ellipse cx="88" cy="142" rx="10" ry="7.5" transform="rotate(-15 88 142)" fill={`url(#${idTigerGrad})`} />
+            <ellipse cx="88" cy="142" rx="6" ry="4.5" transform="rotate(-15 88 142)" fill={`url(#${idTigerBelly})`} />
+            <ellipse cx="112" cy="142" rx="10" ry="7.5" transform="rotate(15 112 142)" fill={`url(#${idTigerGrad})`} />
+            <ellipse cx="112" cy="142" rx="6" ry="4.5" transform="rotate(15 112 142)" fill={`url(#${idTigerBelly})`} />
           </g>
         ) : mood === 'chai' ? (
           <g>
             {/* Paws holding cutting chai glass */}
-            <ellipse cx="86" cy="140" rx="8" ry="6.5" fill="url(#tigerGrad)" />
-            <ellipse cx="114" cy="140" rx="8" ry="6.5" fill="url(#tigerGrad)" />
+            <ellipse cx="86" cy="140" rx="8" ry="6.5" fill={`url(#${idTigerGrad})`} />
+            <ellipse cx="114" cy="140" rx="8" ry="6.5" fill={`url(#${idTigerGrad})`} />
           </g>
         ) : (
           <g>
             {/* Default Happy: Left paw on belly, Right paw waving hello */}
-            <ellipse cx="82" cy="138" rx="9" ry="7.5" fill="url(#tigerGrad)" />
-            <ellipse cx="82" cy="138" rx="5.5" ry="4.5" fill="url(#tigerBelly)" />
+            <ellipse cx="82" cy="138" rx="9" ry="7.5" fill={`url(#${idTigerGrad})`} />
+            <ellipse cx="82" cy="138" rx="5.5" ry="4.5" fill={`url(#${idTigerBelly})`} />
             <path
               d="M 130 126 C 146 122, 158 108, 155 96 C 149 88, 137 100, 128 116 Z"
-              fill="url(#tigerGrad)"
+              fill={`url(#${idTigerGrad})`}
             />
-            <circle cx="151" cy="98" r="6.5" fill="url(#tigerBelly)" />
+            <circle cx="151" cy="98" r="6.5" fill={`url(#${idTigerBelly})`} />
             <circle cx="151" cy="98" r="3.5" fill="#FDA4AF" />
           </g>
         )}
@@ -199,89 +210,89 @@ export default function Mascot({ mood = 'happy', message = '', size = 120, class
           fill="none"
         />
         {/* Golden Royal Pendant / Ghungroo Bell */}
-        <circle cx="100" cy="126" r="7" fill="url(#goldLocket)" stroke="#92400E" strokeWidth="1.2" />
-        <circle cx="100" cy="126" r="3.5" fill="url(#rubyGem)" />
+        <circle cx="100" cy="126" r="7" fill={`url(#${idGoldLocket})`} stroke="#92400E" strokeWidth="1.2" />
+        <circle cx="100" cy="126" r="3.5" fill={`url(#${idRubyGem})`} />
         <circle cx="98.5" cy="124.5" r="1.2" fill="white" />
 
         {/* 6. Ears (Behind Head) */}
         {mood === 'sad' ? (
           <g>
             {/* Drooping sad cub ears */}
-            <ellipse cx="58" cy="52" rx="19" ry="17" transform="rotate(-35 58 52)" fill="url(#tigerGrad)" />
+            <ellipse cx="58" cy="52" rx="19" ry="17" transform="rotate(-35 58 52)" fill={`url(#${idTigerGrad})`} />
             <path d="M 44 48 C 48 38, 66 38, 74 47 C 68 44, 52 44, 44 48 Z" fill="#1E293B" />
-            <ellipse cx="60" cy="53" rx="11" ry="9" transform="rotate(-35 60 53)" fill="url(#tigerPink)" />
+            <ellipse cx="60" cy="53" rx="11" ry="9" transform="rotate(-35 60 53)" fill={`url(#${idTigerPink})`} />
 
-            <ellipse cx="142" cy="52" rx="19" ry="17" transform="rotate(35 142 52)" fill="url(#tigerGrad)" />
+            <ellipse cx="142" cy="52" rx="19" ry="17" transform="rotate(35 142 52)" fill={`url(#${idTigerGrad})`} />
             <path d="M 156 48 C 152 38, 134 38, 126 47 C 132 44, 148 44, 156 48 Z" fill="#1E293B" />
-            <ellipse cx="140" cy="53" rx="11" ry="9" transform="rotate(35 140 53)" fill="url(#tigerPink)" />
+            <ellipse cx="140" cy="53" rx="11" ry="9" transform="rotate(35 140 53)" fill={`url(#${idTigerPink})`} />
           </g>
         ) : (
           <g>
             {/* Left Ear */}
-            <ellipse cx="60" cy="42" rx="20" ry="19" transform="rotate(-18 60 42)" fill="url(#tigerGrad)" />
+            <ellipse cx="60" cy="42" rx="20" ry="19" transform="rotate(-18 60 42)" fill={`url(#${idTigerGrad})`} />
             <path d="M 44 38 C 48 26, 68 25, 78 35 C 72 32, 54 32, 44 38 Z" fill="#1E293B" />
             {/* Iconic white ear-back spot (Ocelli) */}
             <circle cx="58" cy="34" r="3.2" fill="#FFFFFF" opacity="0.95" />
-            <ellipse cx="62" cy="44" rx="12" ry="11" transform="rotate(-18 62 44)" fill="url(#tigerPink)" />
+            <ellipse cx="62" cy="44" rx="12" ry="11" transform="rotate(-18 62 44)" fill={`url(#${idTigerPink})`} />
             <path d="M 54 50 C 58 45, 66 45, 68 52 Z" fill="#FEF3C7" opacity="0.75" />
 
             {/* Right Ear */}
-            <ellipse cx="140" cy="42" rx="20" ry="19" transform="rotate(18 140 42)" fill="url(#tigerGrad)" />
+            <ellipse cx="140" cy="42" rx="20" ry="19" transform="rotate(18 140 42)" fill={`url(#${idTigerGrad})`} />
             <path d="M 156 38 C 152 26, 132 25, 122 35 C 128 32, 146 32, 156 38 Z" fill="#1E293B" />
             {/* Iconic white ear-back spot (Ocelli) */}
             <circle cx="142" cy="34" r="3.2" fill="#FFFFFF" opacity="0.95" />
-            <ellipse cx="138" cy="44" rx="12" ry="11" transform="rotate(18 138 44)" fill="url(#tigerPink)" />
+            <ellipse cx="138" cy="44" rx="12" ry="11" transform="rotate(18 138 44)" fill={`url(#${idTigerPink})`} />
             <path d="M 146 50 C 142 45, 134 45, 132 52 Z" fill="#FEF3C7" opacity="0.75" />
           </g>
         )}
 
         {/* 7. Chubby Head & Cheeks */}
-        <ellipse cx="100" cy="74" rx="44" ry="38" fill="url(#tigerGrad)" />
+        <ellipse cx="100" cy="74" rx="44" ry="38" fill={`url(#${idTigerGrad})`} />
         {/* Left Cheek Fluff - Indian Tricolor Cheek Hairs */}
-        <g filter="url(#mascotCheekShadow)">
+        <g filter={`url(#${idCheekShadow})`}>
           {/* Top Hair: Saffron */}
           <path
             d="M 64 68 C 50 68, 44 71, 46 76 C 52 79, 60 78, 64 76 Z"
-            fill="url(#mascotSaffron)"
+            fill={`url(#${idMascotSaffron})`}
             stroke="#EA580C"
             strokeWidth="0.6"
           />
           {/* Middle Hair: White */}
           <path
             d="M 62 76 C 46 77, 42 81, 45 86 C 52 87, 59 85, 62 83 Z"
-            fill="url(#mascotWhite)"
+            fill={`url(#${idMascotWhite})`}
             stroke="#CBD5E1"
             strokeWidth="0.8"
           />
           {/* Bottom Hair: India Green */}
           <path
             d="M 62 84 C 47 86, 45 92, 48 97 C 54 96, 61 93, 64 90 Z"
-            fill="url(#mascotGreen)"
+            fill={`url(#${idMascotGreen})`}
             stroke="#065F46"
             strokeWidth="0.6"
           />
         </g>
 
         {/* Right Cheek Fluff - Indian Tricolor Cheek Hairs */}
-        <g filter="url(#mascotCheekShadow)">
+        <g filter={`url(#${idCheekShadow})`}>
           {/* Top Hair: Saffron */}
           <path
             d="M 136 68 C 150 68, 156 71, 154 76 C 148 79, 140 78, 136 76 Z"
-            fill="url(#mascotSaffron)"
+            fill={`url(#${idMascotSaffron})`}
             stroke="#EA580C"
             strokeWidth="0.6"
           />
           {/* Middle Hair: White */}
           <path
             d="M 138 76 C 154 77, 158 81, 155 86 C 148 87, 141 85, 138 83 Z"
-            fill="url(#mascotWhite)"
+            fill={`url(#${idMascotWhite})`}
             stroke="#CBD5E1"
             strokeWidth="0.8"
           />
           {/* Bottom Hair: India Green */}
           <path
             d="M 138 84 C 153 86, 155 92, 152 97 C 146 96, 139 93, 136 90 Z"
-            fill="url(#mascotGreen)"
+            fill={`url(#${idMascotGreen})`}
             stroke="#065F46"
             strokeWidth="0.6"
           />
@@ -306,9 +317,9 @@ export default function Mascot({ mood = 'happy', message = '', size = 120, class
         <path d="M 140 83 Q 131 85 127 86 Q 133 88 139 89 Z" fill="#1E293B" />
 
         {/* 10. Muzzle, Nose & Whiskers */}
-        <ellipse cx="92" cy="88" rx="14" ry="11" fill="url(#tigerBelly)" />
-        <ellipse cx="108" cy="88" rx="14" ry="11" fill="url(#tigerBelly)" />
-        <path d="M 94 77 Q 100 79 106 77 L 108 86 L 92 86 Z" fill="url(#tigerBelly)" />
+        <ellipse cx="92" cy="88" rx="14" ry="11" fill={`url(#${idTigerBelly})`} />
+        <ellipse cx="108" cy="88" rx="14" ry="11" fill={`url(#${idTigerBelly})`} />
+        <path d="M 94 77 Q 100 79 106 77 L 108 86 L 92 86 Z" fill={`url(#${idTigerBelly})`} />
 
         {/* Whisker Dots */}
         <circle cx="87" cy="86" r="1.2" fill="#94A3B8" />

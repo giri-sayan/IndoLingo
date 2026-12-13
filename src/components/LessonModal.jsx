@@ -12,6 +12,52 @@ function normalizeTypedAnswer(str) {
     .trim();
 }
 
+function transliterateIndic(str) {
+  const blocks = [0x0900, 0x0980, 0x0A00, 0x0A80, 0x0B80, 0x0C00, 0x0C80, 0x0D00];
+  const baseVowels = { 0x05: 'a', 0x06: 'aa', 0x07: 'i', 0x08: 'ee', 0x09: 'u', 0x0A: 'oo', 0x0B: 'ri', 0x0E: 'e', 0x0F: 'e', 0x10: 'ai', 0x12: 'o', 0x13: 'o', 0x14: 'au' };
+  const matras = { 0x3E: 'aa', 0x3F: 'i', 0x40: 'ee', 0x41: 'u', 0x42: 'oo', 0x43: 'ri', 0x46: 'e', 0x47: 'e', 0x48: 'ai', 0x4A: 'o', 0x4B: 'o', 0x4C: 'au', 0x4D: '', 0x02: 'n', 0x01: 'n', 0x03: 'h' };
+  const cons = { 0x15: 'k', 0x16: 'kh', 0x17: 'g', 0x18: 'gh', 0x19: 'ng', 0x1A: 'ch', 0x1B: 'chh', 0x1C: 'j', 0x1D: 'jh', 0x1E: 'ny', 0x1F: 't', 0x20: 'th', 0x21: 'd', 0x22: 'dh', 0x23: 'n', 0x24: 't', 0x25: 'th', 0x26: 'd', 0x27: 'dh', 0x28: 'n', 0x29: 'n', 0x2A: 'p', 0x2B: 'ph', 0x2C: 'b', 0x2D: 'bh', 0x2E: 'm', 0x2F: 'y', 0x30: 'r', 0x31: 'r', 0x32: 'l', 0x33: 'l', 0x34: 'zh', 0x35: 'v', 0x36: 'sh', 0x37: 'sh', 0x38: 's', 0x39: 'h', 0x5C: 'd', 0x5D: 'dh', 0x5E: 'f', 0x5F: 'y' };
+  const words = (str || '').trim().split(/\s+/);
+  return words.map(w => {
+    let out = '';
+    const chars = [...w];
+    for (let i = 0; i < chars.length; i++) {
+      const cp = chars[i].codePointAt(0);
+      const blk = blocks.find(b => cp >= b && cp <= b + 0x7F);
+      if (blk === undefined) {
+        out += chars[i];
+        continue;
+      }
+      const off = cp - blk;
+      if (baseVowels[off]) {
+        out += baseVowels[off];
+      } else if (matras[off] !== undefined) {
+        out += matras[off];
+      } else if (cons[off]) {
+        out += cons[off];
+        const nextCp = chars[i + 1]?.codePointAt(0);
+        const nextBlk = nextCp !== undefined ? blocks.find(b => nextCp >= b && nextCp <= b + 0x7F) : undefined;
+        const nextOff = nextBlk !== undefined ? nextCp - nextBlk : -1;
+        const hasMatraNext = nextOff !== -1 && matras[nextOff] !== undefined;
+        const isLast = i === chars.length - 1;
+        if (!hasMatraNext && !isLast) out += 'a';
+      }
+    }
+    return out;
+  }).join(' ');
+}
+
+function phoneticNormalize(str) {
+  return normalizeTypedAnswer(str)
+    .replace(/aa/g, 'a')
+    .replace(/ee/g, 'i')
+    .replace(/oo/g, 'u')
+    .replace(/w/g, 'v')
+    .replace(/f/g, 'ph')
+    .replace(/([a-z])\1+/g, '$1')
+    .replace(/[mn]\b/g, 'n');
+}
+
 function deterministicShuffle(items, seedNumber = 1) {
   const arr = [...items];
   let seed = Math.abs(seedNumber) + 17;
@@ -85,19 +131,40 @@ export default function LessonModal({
   const currentQ = questionsList[currentIdx];
   const progressPercent = questionsList.length > 0 ? ((currentIdx) / questionsList.length) * 100 : 0;
 
+  // Determine whether showing audioText visually would spoil the answer before submission
+  const isSpoilerAudioText = useMemo(() => {
+    if (!currentQ?.audioText) return false;
+    if (currentQ.type === 'listening' || currentQ.type === 'sentence-builder') return true;
+    if (currentQ.type === 'multiple-choice' || currentQ.type === 'fill-blank') {
+      const correctOpt = currentQ.options?.find(o => o.correct)?.text || '';
+      const normAudio = currentQ.audioText.trim().toLowerCase();
+      const normCorrect = (correctOpt.includes('(') ? correctOpt.split('(')[0] : correctOpt).trim().toLowerCase();
+      // Always hide if the correct answer matches audioText directly
+      if (normCorrect && (normCorrect === normAudio || normCorrect.includes(normAudio) || normAudio.includes(normCorrect))) {
+        return true;
+      }
+    }
+    return false;
+  }, [currentQ]);
+
+  const hideAudioSpoiler = isSpoilerAudioText && status === 'idle';
+
   const shuffledRightPairs = useMemo(() => {
     if (!currentQ?.pairs) return [];
     const seed = currentIdx * 31 + (lesson?.id?.length || 5) * 13 + currentQ.pairs.length * 7;
     return deterministicShuffle(currentQ.pairs, seed);
   }, [currentQ, currentIdx, lesson?.id]);
 
-  // Speak prompt on change if audio exists
+  // Auto-speak audio only when it is a listening exercise or prompt-side word (not spoiling answer before thinking)
   useEffect(() => {
-    if (isOpen && currentQ?.audioText) {
+    if (isOpen && currentQ?.audioText && (currentQ.type === 'listening' || !isSpoilerAudioText)) {
       const res = sounds.speak(currentQ.audioText, selectedLanguage?.code);
       setVoiceFallbackNotice(Boolean(res && res.ok && !res.hasVoice));
     }
-  }, [isOpen, currentIdx, currentQ, selectedLanguage?.code]);
+    return () => {
+      sounds.stop();
+    };
+  }, [isOpen, currentIdx, currentQ, isSpoilerAudioText, selectedLanguage?.code]);
 
   // Clean state when moving to next question
   const resetQuestionState = () => {
@@ -124,12 +191,21 @@ export default function LessonModal({
     } else if (currentQ.type === 'sentence-builder') {
       if (useTypingMode) {
         const typedNorm = normalizeTypedAnswer(typedSentence);
+        const typedPhon = phoneticNormalize(typedSentence);
+        const parentheticalRoman = currentQ.prompt?.match(/\(([^)]+)\)/)?.[1] || '';
         const candidates = [
           normalizeTypedAnswer(currentQ.targetSentence),
           normalizeTypedAnswer(currentQ.targetRoman),
-          normalizeTypedAnswer((currentQ.correctSequence || []).join(' '))
+          normalizeTypedAnswer((currentQ.correctSequence || []).join(' ')),
+          normalizeTypedAnswer(parentheticalRoman)
         ].filter(Boolean);
-        if (typedNorm && candidates.includes(typedNorm)) {
+        const phonCandidates = [
+          phoneticNormalize(currentQ.targetRoman),
+          phoneticNormalize(transliterateIndic(currentQ.targetSentence)),
+          phoneticNormalize(transliterateIndic((currentQ.correctSequence || []).join(' '))),
+          phoneticNormalize(parentheticalRoman)
+        ].filter(Boolean);
+        if ((typedNorm && candidates.includes(typedNorm)) || (typedPhon && phonCandidates.includes(typedPhon))) {
           isCorrect = true;
         }
       } else {
@@ -147,6 +223,9 @@ export default function LessonModal({
 
     if (isCorrect) {
       sounds.playCorrect();
+      if (currentQ.audioText && isSpoilerAudioText) {
+        setTimeout(() => sounds.speak(currentQ.audioText, selectedLanguage?.code), 220);
+      }
       setStatus('correct');
       setCorrectCount(prev => prev + 1);
       setCombo(prev => {
@@ -188,7 +267,7 @@ export default function LessonModal({
         }
       } catch {}
     }
-  }, [currentQ, status, selectedOption, selectedSentenceWords, useTypingMode, typedSentence, matchedPairs, onDeductHeart, selectedLanguage]);
+  }, [currentQ, status, selectedOption, selectedSentenceWords, useTypingMode, typedSentence, matchedPairs, isSpoilerAudioText, onDeductHeart, selectedLanguage]);
 
   const comboBonusXP = maxCombo >= 2 ? Math.min(15, maxCombo * 3) : 0;
   const isFlawlessRun = questionsList.length === baseQuestionsCount;
@@ -608,9 +687,11 @@ export default function LessonModal({
                 </button>
                 <div className="ml-2">
                   <p className="font-black text-lg">
-                    {currentQ.audioText}
+                    {hideAudioSpoiler
+                      ? (currentQ.type === 'listening' ? 'Listen and select the matching answer' : 'Tap to hear audio hint')
+                      : currentQ.audioText}
                   </p>
-                  {currentQ.targetRoman && showTransliteration && (
+                  {!hideAudioSpoiler && currentQ.targetRoman && showTransliteration && (
                     <p className="text-xs font-bold text-slate-400">
                       /{currentQ.targetRoman}/
                     </p>
@@ -964,6 +1045,7 @@ export default function LessonModal({
               </button>
               <button
                 onClick={() => {
+                  sounds.stop();
                   setShowQuitConfirm(false);
                   onClose();
                 }}

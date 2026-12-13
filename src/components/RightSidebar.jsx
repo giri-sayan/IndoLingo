@@ -71,44 +71,44 @@ export default function RightSidebar({
     : 'hover:bg-slate-100 hover:border-slate-200';
 
   const quest1Pct = Math.min(100, Math.round((dailyXP / Math.max(1, dailyGoalXP)) * 100));
-  const quest2Pct = dailyLessons >= 1 ? 100 : 0;
+  const quest2Pct = Math.min(100, Math.round((dailyLessons / 2) * 100));
   const quest3Pct = Math.min(100, Math.round((dailyComboXP / 15) * 100));
 
   return (
     <aside className="w-full xl:w-80 2xl:w-92 space-y-4 select-none shrink-0 max-w-full">
 
       {/* 1. Duolingo Top Stats Row (Desktop Header Replacement) */}
-      <div ref={statsRef} className="hidden xl:flex items-center justify-between gap-2 px-1 py-1 relative">
+      <div ref={statsRef} className="hidden xl:flex items-center justify-between gap-1 px-0.5 py-1 relative">
         {/* Course Flag Selector */}
         <button
           onClick={() => {
             sounds.playPop();
             if (onOpenLanguageSelector) onOpenLanguageSelector();
           }}
-          className={`flex items-center gap-2.5 px-3 py-1.5 rounded-2xl transition border-2 cursor-pointer ${
+          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl transition border-2 cursor-pointer min-w-0 shrink ${
             isDark
               ? 'bg-[#18262d] border-[#38464f] hover:border-[#1cb0f6] text-slate-200'
               : 'bg-white border-slate-200 hover:border-emerald-400 text-slate-800 shadow-sm'
           }`}
           title={`Active course: ${selectedLanguage.name} (Click to switch)`}
         >
-          <span className="text-2xl leading-none">{selectedLanguage.flagEmoji}</span>
-          <span className="font-black text-sm">{selectedLanguage.name}</span>
-          <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+          <span className="text-xl leading-none shrink-0">{selectedLanguage.flagEmoji}</span>
+          <span className="font-black text-xs truncate max-w-[78px]">{selectedLanguage.name}</span>
+          <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
         </button>
 
         {/* Streak Flame */}
-        <div className="relative">
+        <div className="relative shrink-0">
           <button
             onClick={() => {
               sounds.playPop();
               setActivePopover(activePopover === 'streak' ? null : 'streak');
             }}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl transition border-2 border-transparent cursor-pointer ${statPillHover}`}
+            className={`flex items-center gap-1 px-2 py-1.5 rounded-2xl transition border-2 border-transparent cursor-pointer ${statPillHover}`}
             title={`${streak} Day Streak`}
           >
-            <Flame className="w-5 h-5 fill-[#ff9600] text-[#ff9600]" />
-            <span className="font-black text-sm text-[#ff9600]">{streak}</span>
+            <Flame className="w-4 h-4 fill-[#ff9600] text-[#ff9600] shrink-0" />
+            <span className="font-black text-xs text-[#ff9600]">{streak}</span>
           </button>
 
           {activePopover === 'streak' && (
@@ -152,17 +152,17 @@ export default function RightSidebar({
         </div>
 
         {/* Gems */}
-        <div className="relative">
+        <div className="relative shrink-0">
           <button
             onClick={() => {
               sounds.playPop();
               setActivePopover(activePopover === 'gems' ? null : 'gems');
             }}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl transition border-2 border-transparent cursor-pointer ${statPillHover}`}
+            className={`flex items-center gap-1 px-2 py-1.5 rounded-2xl transition border-2 border-transparent cursor-pointer ${statPillHover}`}
             title={`${gems} Gems`}
           >
-            <span className="text-lg">💎</span>
-            <span className="font-black text-sm text-[#1cb0f6]">{gems}</span>
+            <span className="text-base">💎</span>
+            <span className="font-black text-xs text-[#1cb0f6]">{gems}</span>
           </button>
 
           {activePopover === 'gems' && (
@@ -187,18 +187,18 @@ export default function RightSidebar({
         </div>
 
         {/* Hearts Status */}
-        <div className="relative">
+        <div className="relative shrink-0">
           <button
             onClick={() => {
               sounds.playPop();
               setNowTick(Date.now());
               setActivePopover(activePopover === 'hearts' ? null : 'hearts');
             }}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl transition border-2 border-transparent cursor-pointer ${statPillHover}`}
+            className={`flex items-center gap-1 px-2 py-1.5 rounded-2xl transition border-2 border-transparent cursor-pointer ${statPillHover}`}
             title={`${hearts}/5 Hearts`}
           >
-            <Heart className="w-5 h-5 fill-[#ff4b4b] text-[#ff4b4b]" />
-            <span className="font-black text-sm text-[#ff4b4b]">{hearts}</span>
+            <Heart className="w-4 h-4 fill-[#ff4b4b] text-[#ff4b4b] shrink-0" />
+            <span className="font-black text-xs text-[#ff4b4b]">{hearts}</span>
           </button>
 
           {activePopover === 'hearts' && (
@@ -327,15 +327,15 @@ export default function RightSidebar({
             </div>
           </div>
 
-          {/* Quest 2: Complete 1 lesson today */}
+          {/* Quest 2: Complete 2 lessons today */}
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-xl bg-[#58cc02]/20 flex items-center justify-center text-[#58cc02] shrink-0">
               <Target className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div className="flex-1 space-y-1">
               <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-200">
-                <span>Complete 1 lesson today</span>
-                <span className="text-[10px] text-slate-400">{Math.min(1, dailyLessons)} / 1</span>
+                <span>Complete 2 lessons today</span>
+                <span className="text-[10px] text-slate-400">{Math.min(2, dailyLessons)} / 2</span>
               </div>
               <div className="w-full bg-slate-200 dark:bg-[#2b3e48] h-3 rounded-full overflow-hidden">
                 <div
@@ -345,7 +345,7 @@ export default function RightSidebar({
               </div>
             </div>
             <div className="text-xl shrink-0" title="Reward Chest">
-              {dailyLessons >= 1 ? '✨' : '📦'}
+              {dailyLessons >= 2 ? '✨' : '📦'}
             </div>
           </div>
 

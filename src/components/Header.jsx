@@ -76,7 +76,7 @@ export default function Header({
     } ${className}`}>
 
       {/* 1. DUOLINGO TOP COURSE TABS */}
-      <div className={`w-full border-b px-4 sm:px-6 pr-12 py-1.5 overflow-x-auto no-scrollbar flex items-center gap-4 sm:gap-6 text-xs font-black uppercase tracking-wider overscroll-contain transition-colors ${
+      <div className={`w-full border-b px-4 sm:px-6 py-1.5 overflow-x-auto no-scrollbar flex items-center gap-4 sm:gap-6 text-xs font-black uppercase tracking-wider overscroll-contain transition-colors ${
         isDark ? 'bg-[#0e161b] border-[#202f36]' : 'bg-slate-50 border-slate-200'
       }`}>
         {allLanguages && allLanguages.length > 0 ? (

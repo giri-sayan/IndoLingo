@@ -107,7 +107,7 @@ export default function LessonPath({
     });
   };
 
-  // Click outside to dismiss popover without blocking page scroll
+  // Click outside or Escape to dismiss popover without blocking page scroll
   React.useEffect(() => {
     const handleDocumentClick = (e) => {
       if (selectedNode) {
@@ -116,8 +116,17 @@ export default function LessonPath({
         }
       }
     };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && selectedNode) {
+        setSelectedNode(null);
+      }
+    };
     document.addEventListener('click', handleDocumentClick);
-    return () => document.removeEventListener('click', handleDocumentClick);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('click', handleDocumentClick);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [selectedNode]);
 
   if (isLoading || !selectedLanguage?.units?.length) {
@@ -198,13 +207,13 @@ export default function LessonPath({
   return (
     <div className="space-y-8 pb-32 max-w-xl mx-auto select-none relative w-full">
       {/* Duolingo Compact Course Progress & Quick Jump Bar */}
-      <div className="hidden sm:flex flex-row items-center justify-between gap-2.5 px-1 py-1 mb-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto py-0.5">
+      <div className="hidden sm:flex flex-row items-start justify-between gap-2.5 px-1 py-1 mb-2">
+        <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0 py-0.5">
           {selectedLanguage.units.map((u, i) => (
             <button
               key={u.id}
               onClick={() => scrollToUnit(u.id)}
-              className={`px-3 py-1.5 rounded-xl border text-xs font-black transition whitespace-nowrap cursor-pointer shrink-0 shadow-sm ${
+              className={`px-2.5 py-1.5 rounded-xl border text-xs font-black transition whitespace-nowrap cursor-pointer shrink-0 shadow-sm ${
                 isDark
                   ? 'bg-[#18262d] hover:bg-[#20333d] border-[#2b3e48] hover:border-[#1cb0f6] text-slate-300 hover:text-white'
                   : 'bg-white hover:bg-slate-50 border-slate-200 hover:border-emerald-400 text-slate-600 hover:text-slate-900'
@@ -374,14 +383,14 @@ export default function LessonPath({
 
                 const isPopoverOpen = selectedNode?.lesson.id === lesson.id;
 
-                // Open popover above if near bottom of unit (last 2 lessons)
-                const openAbove = lessonIdx >= Math.max(1, unitLessons.length - 2);
+                // Open popover above if near bottom of unit (keeps Unit banner unobstructed)
+                const openAbove = lessonIdx >= Math.max(2, unitLessons.length - 1);
 
-                // Exact matching caret alignment relative to centered popover card (immune to transform bugs)
+                // Exact matching caret alignment relative to centered popover card
                 const caretPositionClass = (lessonIdx % 4 === 1)
-                  ? 'left-[calc(50%-3rem)]'
+                  ? 'left-[calc(50%-3rem)] sm:left-[calc(50%-4rem)]'
                   : (lessonIdx % 4 === 3)
-                  ? 'left-[calc(50%+3rem)]'
+                  ? 'left-[calc(50%+3rem)] sm:left-[calc(50%+4rem)]'
                   : 'left-1/2 -translate-x-1/2';
 
                 // Dynamic icon based on lesson type & index

@@ -138,6 +138,14 @@ class SoundFX {
     });
   }
 
+  stop() {
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {}
+    }
+  }
+
   hasVoice(langCode = 'hi-IN') {
     if (typeof window === 'undefined' || !window.speechSynthesis) return false;
     const voicesList = this.voices.length > 0 ? this.voices : window.speechSynthesis.getVoices();

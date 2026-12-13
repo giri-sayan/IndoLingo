@@ -30,6 +30,26 @@ function getYesterdayKey() {
   return d.toLocaleDateString('en-CA');
 }
 
+function resolveInitialStreakAndFreezes() {
+  const savedStreak = Number(localStorage.getItem('bhasha_streak') || 3);
+  const savedFreezesRaw = localStorage.getItem('bhasha_streak_freezes');
+  const savedFreezes = savedFreezesRaw !== null && !Number.isNaN(Number(savedFreezesRaw)) ? Number(savedFreezesRaw) : 1;
+  const lastActive = localStorage.getItem('bhasha_last_active_date');
+  const today = getTodayKey();
+  const yesterday = getYesterdayKey();
+
+  if (!lastActive || lastActive === today || lastActive === yesterday) {
+    return { initialStreak: savedStreak, initialFreezes: savedFreezes };
+  }
+  if (savedFreezes > 0) {
+    const remainingFreezes = savedFreezes - 1;
+    localStorage.setItem('bhasha_streak_freezes', String(remainingFreezes));
+    localStorage.setItem('bhasha_last_active_date', yesterday);
+    return { initialStreak: savedStreak, initialFreezes: remainingFreezes };
+  }
+  return { initialStreak: 0, initialFreezes: 0 };
+}
+
 const VALID_TABS = [
   'learn', 'letters', 'practice', 'akshara', 'mistakes',
   'roleplay', 'matrix', 'leaderboard', 'quests', 'shop', 'profile', 'stories'
@@ -112,27 +132,9 @@ export default function App() {
     }
   });
 
-  const [streakFreezes, setStreakFreezes] = useState(() => {
-    const saved = localStorage.getItem('bhasha_streak_freezes');
-    return saved !== null && !Number.isNaN(Number(saved)) ? Number(saved) : 1;
-  });
-
-  const [streak, setStreak] = useState(() => {
-    const saved = Number(localStorage.getItem('bhasha_streak') || 3);
-    const lastActive = localStorage.getItem('bhasha_last_active_date');
-    const today = getTodayKey();
-    const yesterday = getYesterdayKey();
-    if (!lastActive || lastActive === today || lastActive === yesterday) {
-      return saved;
-    }
-    const freezes = Number(localStorage.getItem('bhasha_streak_freezes') || 0);
-    if (freezes > 0) {
-      localStorage.setItem('bhasha_streak_freezes', String(freezes - 1));
-      localStorage.setItem('bhasha_last_active_date', yesterday);
-      return saved;
-    }
-    return 0;
-  });
+  const [initialStreakState] = useState(() => resolveInitialStreakAndFreezes());
+  const [streakFreezes, setStreakFreezes] = useState(initialStreakState.initialFreezes);
+  const [streak, setStreak] = useState(initialStreakState.initialStreak);
 
   const [dailyStats, setDailyStats] = useState(() => {
     const today = getTodayKey();
@@ -274,9 +276,10 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [activeCourse]);
 
-  // Sync URL query params cleanly
+  // Sync URL query params and reset window scroll on tab/course switch
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    window.scrollTo({ top: 0, behavior: 'auto' });
     const url = new URL(window.location.href);
     if (url.searchParams.get('tab') !== activeTab || url.searchParams.get('lang') !== selectedLangId) {
       url.searchParams.set('tab', activeTab);
@@ -284,6 +287,25 @@ export default function App() {
       window.history.replaceState(null, '', url.toString());
     }
   }, [activeTab, selectedLangId]);
+
+  const [questClaimTick, setQuestClaimTick] = useState(0);
+
+  // Live badge count: number of completed daily quests ready to claim today
+  const unreadQuestsCount = (() => {
+    void questClaimTick;
+    const today = getTodayKey();
+    let claimed = {};
+    try {
+      claimed = JSON.parse(localStorage.getItem(`bhasha_claimed_quests_${today}`) || '{}');
+    } catch {}
+    const aksharaCount = Number(localStorage.getItem('bhasha_akshara_count') || 0);
+    let ready = 0;
+    if (dailyStats.xp >= dailyGoalXP && !claimed['q-xp']) ready++;
+    if (dailyStats.lessons >= 2 && !claimed['q-lessons']) ready++;
+    if (dailyStats.comboXp >= 15 && !claimed['q-combo']) ready++;
+    if (aksharaCount >= 10 && !claimed['q-akshara']) ready++;
+    return ready;
+  })();
 
   // Toggle Theme
   const handleToggleTheme = () => {
@@ -439,9 +461,12 @@ export default function App() {
     setLastHeartLostAt(null);
     setEquippedOutfit('default');
     setUnlockedOutfits(['default']);
+    setQuestClaimTick(t => t + 1);
     localStorage.removeItem('bhasha_completed');
     localStorage.removeItem('bhasha_read_stories');
     localStorage.removeItem('bhasha_claimed_quests');
+    localStorage.removeItem(`bhasha_claimed_quests_${getTodayKey()}`);
+    localStorage.removeItem('bhasha_completed_roleplays');
     localStorage.removeItem('bhasha_flawless');
     localStorage.removeItem('bhasha_akshara_count');
     localStorage.removeItem('bhasha_audio_count');
@@ -451,6 +476,7 @@ export default function App() {
     localStorage.removeItem('bhasha_daily_stats');
     localStorage.removeItem('bhasha_last_active_date');
     localStorage.removeItem('bhasha_heart_lost_at');
+    localStorage.removeItem('bhasha_streak_freezes');
     sounds.playPop();
   };
 
@@ -474,6 +500,7 @@ export default function App() {
         onToggleTheme={handleToggleTheme}
         showTransliteration={showTransliteration}
         onToggleTransliteration={handleToggleTransliteration}
+        unreadQuestsCount={unreadQuestsCount}
         onOpenInstallModal={() => setIsInstallModalOpen(true)}
       />
 
@@ -594,6 +621,7 @@ export default function App() {
                 dailyLessons={dailyStats.lessons}
                 dailyComboXP={dailyStats.comboXp}
                 onAddGems={(amount) => setGems(prev => prev + amount)}
+                onQuestClaimed={() => setQuestClaimTick(t => t + 1)}
                 theme={theme}
               />
             </Suspense>

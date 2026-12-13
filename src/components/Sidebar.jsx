@@ -86,15 +86,25 @@ export default function Sidebar({
   const isDark = theme === 'dark';
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const moreRef = useRef(null);
+  const mobileSheetRef = useRef(null);
 
   useEffect(() => {
     function handleClickOutside(event) {
-      if (moreRef.current && !moreRef.current.contains(event.target)) {
+      const inDesktopMore = moreRef.current && moreRef.current.contains(event.target);
+      const inMobileSheet = mobileSheetRef.current && mobileSheetRef.current.contains(event.target);
+      if (!inDesktopMore && !inMobileSheet) {
         setIsMoreOpen(false);
       }
     }
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') setIsMoreOpen(false);
+    }
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const navItems = [
@@ -454,10 +464,17 @@ export default function Sidebar({
 
       {/* Mobile Bottom Sheet Modal for Secondary Views & PWA Install */}
       {isMoreOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end justify-center animate-in fade-in duration-150">
-          <div className={`w-full rounded-t-3xl border-t-2 p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom duration-200 ${
-            isDark ? 'bg-[#18262d] border-[#38464f] text-white' : 'bg-white border-slate-200 text-slate-800'
-          }`}>
+        <div
+          onClick={() => setIsMoreOpen(false)}
+          className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end justify-center animate-in fade-in duration-150"
+        >
+          <div
+            ref={mobileSheetRef}
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-h-[85vh] overflow-y-auto rounded-t-3xl border-t-2 p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom duration-200 ${
+              isDark ? 'bg-[#18262d] border-[#38464f] text-white' : 'bg-white border-slate-200 text-slate-800'
+            }`}
+          >
             {/* Grab handle */}
             <div className="w-12 h-1.5 rounded-full bg-slate-500/40 mx-auto mb-4" />
             
@@ -638,6 +655,8 @@ export default function Sidebar({
 
               <button
                 onClick={() => {
+                  sounds.playPop();
+                  setIsMoreOpen(false);
                   if (onToggleTheme) onToggleTheme();
                 }}
                 className={`flex-1 py-2.5 px-3 rounded-xl border text-xs font-black uppercase text-center flex items-center justify-center gap-1.5 transition cursor-pointer ${

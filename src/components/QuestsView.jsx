@@ -23,6 +23,7 @@ export default function QuestsView({
   dailyLessons = 0,
   dailyComboXP = 0,
   onAddGems,
+  onQuestClaimed,
   theme = 'light'
 }) {
   const isDark = theme === 'dark';
@@ -101,6 +102,7 @@ export default function QuestsView({
     setClaimedQuests(updated);
     localStorage.setItem(storageKey, JSON.stringify(updated));
     onAddGems?.(quest.reward);
+    onQuestClaimed?.();
   };
 
   const completedCount = quests.filter(q => q.current >= q.target).length;
