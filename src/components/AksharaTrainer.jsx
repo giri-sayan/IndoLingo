@@ -13,6 +13,7 @@ export default function AksharaTrainer({
   onPracticeHeart,
   onNavigateLearn,
   initialSubMode = 'letters',
+  onSelectTab = null,
   theme = 'dark'
 }) {
   const isDark = theme === 'dark';
@@ -23,6 +24,12 @@ export default function AksharaTrainer({
     setPrevInitial(initialSubMode);
     setSubMode(initialSubMode);
   }
+
+  const handleSelectMode = (mode) => {
+    sounds.playPop();
+    setSubMode(mode);
+    onSelectTab?.(mode);
+  };
 
   const handleReward = (xp, gems = 5) => {
     if (onAwardActivity) {
@@ -43,7 +50,7 @@ export default function AksharaTrainer({
         isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-slate-100 border-slate-200'
       }`}>
         <button
-          onClick={() => { sounds.playPop(); setSubMode('letters'); }}
+          onClick={() => handleSelectMode('letters')}
           className={`flex items-center justify-center gap-2 py-3 px-2 rounded-xl font-black text-xs uppercase tracking-wider transition cursor-pointer ${
             subMode === 'letters'
               ? 'bg-[#58cc02] text-white shadow-md'
@@ -55,7 +62,7 @@ export default function AksharaTrainer({
         </button>
 
         <button
-          onClick={() => { sounds.playPop(); setSubMode('mistakes'); }}
+          onClick={() => handleSelectMode('mistakes')}
           className={`flex items-center justify-center gap-2 py-3 px-2 rounded-xl font-black text-xs uppercase tracking-wider transition cursor-pointer ${
             subMode === 'mistakes'
               ? 'bg-rose-500 text-white shadow-md'
@@ -67,7 +74,7 @@ export default function AksharaTrainer({
         </button>
 
         <button
-          onClick={() => { sounds.playPop(); setSubMode('roleplay'); }}
+          onClick={() => handleSelectMode('roleplay')}
           className={`flex items-center justify-center gap-2 py-3 px-2 rounded-xl font-black text-xs uppercase tracking-wider transition cursor-pointer ${
             subMode === 'roleplay'
               ? 'bg-[#1cb0f6] text-white shadow-md'
@@ -79,7 +86,7 @@ export default function AksharaTrainer({
         </button>
 
         <button
-          onClick={() => { sounds.playPop(); setSubMode('matrix'); }}
+          onClick={() => handleSelectMode('matrix')}
           className={`flex items-center justify-center gap-2 py-3 px-2 rounded-xl font-black text-xs uppercase tracking-wider transition cursor-pointer ${
             subMode === 'matrix'
               ? 'bg-[#a855f7] text-white shadow-md'

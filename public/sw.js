@@ -1,5 +1,5 @@
-// IndoLingo Service Worker - Offline PWA Support (v5)
-const CACHE_NAME = 'indolingo-v5';
+// IndoLingo Service Worker - Offline PWA Support (v6)
+const CACHE_NAME = 'indolingo-v6';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -12,48 +12,59 @@ const STATIC_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS).catch((err) => {
-        console.warn('PWA: Failed to cache some initial assets', err);
-      });
-    })
+      return Promise.all(
+        STATIC_ASSETS.map((url) =>
+          fetch(url, { cache: 'no-cache', credentials: 'same-origin' })
+            .then((res) => (res && res.ok ? cache.put(url, res) : null))
+            .catch((err) => {
+              console.warn('PWA: Failed to cache initial asset', url, err);
+            })
+        )
+      );
+    }).then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
+    caches.keys()
+      .then((keys) => Promise.all(
         keys.map((key) => {
           if (key !== CACHE_NAME) {
             console.log('PWA: Clearing legacy cache', key);
             return caches.delete(key);
           }
+          return Promise.resolve();
         })
-      );
-    })
+      ))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  
+
   // Skip cross-origin or non-GET requests
   if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) {
     return;
   }
 
-  // Network-First for Navigation / HTML & JS Assets to prevent stale brown screen caching
-  const isCodeOrDoc = req.mode === 'navigate' || 
-                      req.destination === 'document' || 
-                      req.destination === 'script' || 
-                      req.url.endsWith('.html') || 
-                      req.url.includes('/assets/');
+  const isDocOrCode =
+    req.mode === 'navigate' ||
+    req.destination === 'document' ||
+    req.destination === 'script' ||
+    req.destination === 'style' ||
+    req.url.endsWith('.html') ||
+    req.url.includes('/assets/');
 
-  if (isCodeOrDoc) {
+  if (isDocOrCode) {
+    const isHtmlRequest = req.mode === 'navigate' || req.destination === 'document' || req.url.endsWith('.html');
+    const networkFetch = isHtmlRequest
+      ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+      : fetch(req);
+
     event.respondWith(
-      fetch(req)
+      networkFetch
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
@@ -67,6 +78,7 @@ self.addEventListener('fetch', (event) => {
             if (req.mode === 'navigate') {
               return caches.match('/index.html');
             }
+            return undefined;
           });
         })
     );

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Volume2, Play, X, BookOpen, RotateCcw, Eye, EyeOff, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
@@ -347,8 +348,8 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
   if (quizMode) {
     const qItem = quizDeck[currentQuizIdx];
 
-    return (
-      <div className={`fixed inset-0 z-50 flex flex-col justify-between p-4 sm:p-6 select-none ${
+    const quizOverlay = (
+      <div className={`fixed inset-0 w-screen h-dvh z-50 flex flex-col justify-between p-4 sm:p-6 select-none ${
         isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
       }`}>
         <div className="max-w-2xl w-full mx-auto flex items-center justify-between gap-4">
@@ -409,10 +410,13 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
 
                   return (
                     <button
-                      key={i}
-                      onClick={() => handleSelectQuizOption(opt)}
+                      key={`${currentQuizIdx}-${i}`}
+                      onClick={(e) => {
+                        e.currentTarget.blur();
+                        handleSelectQuizOption(opt);
+                      }}
                       disabled={!!quizFeedback}
-                      className={`p-5 rounded-2xl border-2 font-black text-lg sm:text-xl transition shadow-md active:translate-y-1 cursor-pointer ${btnStyle}`}
+                      className={`p-5 rounded-2xl border-2 font-black text-lg sm:text-xl transition shadow-md active:translate-y-1 cursor-pointer focus:outline-none ${btnStyle}`}
                     >
                       {opt.roman}
                     </button>
@@ -421,8 +425,8 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
               </div>
             </div>
           ) : (
-            <div className="space-y-6 animate-in zoom-in-95 duration-300">
-              <Mascot mood="cheering" size={120} outfit="royal" />
+            <div className="space-y-6 w-full flex flex-col items-center animate-in zoom-in-95 duration-300">
+              <Mascot mood="cheering" size={120} outfit="royal" className="justify-center" />
               <h2 className="text-3xl font-black text-slate-900 dark:text-white">
                 Letter Practice Complete!
               </h2>
@@ -442,6 +446,8 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
         <div className="h-6" />
       </div>
     );
+
+    return typeof document !== 'undefined' ? createPortal(quizOverlay, document.body) : quizOverlay;
   }
 
   return (
@@ -479,71 +485,75 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
         </div>
       )}
 
-      {/* Selected Letter Tracing & Detail Modal (Always Centered In-View From Any Scroll Position) */}
-      {selectedLetter && (
-        <div
-          onClick={() => { sounds.stop(); setSelectedLetter(null); }}
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
-        >
+      {/* Selected Letter Tracing & Detail Modal (Portaled to document.body for full-viewport backdrop) */}
+      {selectedLetter && (() => {
+        const modalContent = (
           <div
-            onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-md rounded-3xl p-5 sm:p-6 border-2 space-y-4 shadow-2xl animate-in zoom-in-95 duration-150 ${
-              isDark ? 'bg-[#18262d] border-[#1cb0f6]/70 text-white' : 'bg-white border-emerald-400 text-slate-900'
-            }`}
+            onClick={() => { sounds.stop(); setSelectedLetter(null); }}
+            className="fixed inset-0 w-screen h-dvh z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-16 h-16 rounded-2xl bg-[#1cb0f6]/10 border-2 border-[#1cb0f6] flex items-center justify-center text-4xl font-black text-[#1cb0f6] shrink-0">
-                  {selectedLetter.char}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                      Sound: /{selectedLetter.roman}/
-                    </h3>
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500">
-                      {selectedLetter.type}
-                    </span>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-md rounded-3xl p-5 sm:p-6 border-2 space-y-4 shadow-2xl animate-in zoom-in-95 duration-150 ${
+                isDark ? 'bg-[#18262d] border-[#1cb0f6]/70 text-white' : 'bg-white border-emerald-400 text-slate-900'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="w-16 h-16 rounded-2xl bg-[#1cb0f6]/10 border-2 border-[#1cb0f6] flex items-center justify-center text-4xl font-black text-[#1cb0f6] shrink-0">
+                    {selectedLetter.char}
                   </div>
-                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
-                    {selectedLetter.sound || `Pronounced as "${selectedLetter.roman}" in ${selectedLanguage.name}.`}
-                  </p>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                        Sound: /{selectedLetter.roman}/
+                      </h3>
+                      <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500">
+                        {selectedLetter.type}
+                      </span>
+                    </div>
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                      {selectedLetter.sound || `Pronounced as "${selectedLetter.roman}" in ${selectedLanguage.name}.`}
+                    </p>
+                  </div>
                 </div>
+
+                <button
+                  onClick={() => { sounds.stop(); setSelectedLetter(null); }}
+                  className="p-2 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
+                  title="Close Tracing Pad"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
 
-              <button
-                onClick={() => { sounds.stop(); setSelectedLetter(null); }}
-                className="p-2 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
-                title="Close Tracing Pad"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+              <LetterTracingCanvas
+                char={selectedLetter.char}
+                isDark={isDark}
+                onTraceComplete={() => bumpMastery(selectedLetter.char, 1, false)}
+              />
 
-            <LetterTracingCanvas
-              char={selectedLetter.char}
-              isDark={isDark}
-              onTraceComplete={() => bumpMastery(selectedLetter.char, 1, false)}
-            />
-
-            <div className="flex items-center gap-2.5 pt-1">
-              <button
-                onClick={() => handlePlaySound(selectedLetter.char)}
-                className="flex-1 py-3 rounded-2xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-[0_3px_0_#127aa8] active:translate-y-0.5 transition"
-              >
-                <Volume2 className="w-4 h-4" />
-                <span>LISTEN</span>
-              </button>
-              <button
-                onClick={() => { sounds.stop(); setSelectedLetter(null); }}
-                className="px-5 py-3 rounded-2xl btn-duo-green text-white font-black text-xs uppercase tracking-wider cursor-pointer"
-              >
-                DONE
-              </button>
+              <div className="flex items-center gap-2.5 pt-1">
+                <button
+                  onClick={() => handlePlaySound(selectedLetter.char)}
+                  className="flex-1 py-3 rounded-2xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-[0_3px_0_#127aa8] active:translate-y-0.5 transition"
+                >
+                  <Volume2 className="w-4 h-4" />
+                  <span>LISTEN</span>
+                </button>
+                <button
+                  onClick={() => { sounds.stop(); setSelectedLetter(null); }}
+                  className="px-5 py-3 rounded-2xl btn-duo-green text-white font-black text-xs uppercase tracking-wider cursor-pointer"
+                >
+                  DONE
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+
+        return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
+      })()}
 
       {/* Filter Tabs */}
       <div className="flex items-center justify-between gap-3">

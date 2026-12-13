@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertCircle, CheckCircle2, RotateCcw, X, Volume2, Heart, ArrowRight } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
@@ -193,8 +194,8 @@ export default function MistakesInboxView({
       ? 100
       : Math.min(100, Math.round(((reviewIdx + (feedback === 'correct' ? 1 : 0)) / Math.max(1, reviewQueue.length)) * 100));
 
-    return (
-      <div className={`fixed inset-0 z-50 flex flex-col justify-between p-4 sm:p-6 select-none ${
+    const reviewOverlay = (
+      <div className={`fixed inset-0 w-screen h-dvh z-50 flex flex-col justify-between p-4 sm:p-6 select-none ${
         isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
       }`}>
         {/* Top Header */}
@@ -287,8 +288,8 @@ export default function MistakesInboxView({
               )}
             </div>
           ) : (
-            <div className="space-y-6 animate-in zoom-in-95 duration-300">
-              <Mascot mood="cheering" size={130} outfit="royal" />
+            <div className="space-y-6 w-full flex flex-col items-center animate-in zoom-in-95 duration-300">
+              <Mascot mood="cheering" size={130} outfit="royal" className="justify-center" />
               <div>
                 <span className="text-xs font-black uppercase tracking-widest text-[#58cc02] bg-[#58cc02]/10 px-3 py-1 rounded-full">
                   Inbox Clear!
@@ -314,6 +315,8 @@ export default function MistakesInboxView({
         <div className="h-6" />
       </div>
     );
+
+    return typeof document !== 'undefined' ? createPortal(reviewOverlay, document.body) : reviewOverlay;
   }
 
   // Mistakes Inbox Main Dashboard

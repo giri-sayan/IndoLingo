@@ -596,6 +596,7 @@ export default function App() {
                   activeTab === 'roleplay' ? 'roleplay' :
                   activeTab === 'matrix' ? 'matrix' : 'letters'
                 }
+                onSelectTab={setActiveTab}
                 theme={theme}
               />
             </Suspense>

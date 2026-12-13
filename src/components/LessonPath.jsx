@@ -176,16 +176,24 @@ export default function LessonPath({
     if (isThisPopoverOpen && !isLocked) {
       setSelectedNode(null);
       onStartLesson(lesson, unit);
+    } else if (isThisPopoverOpen) {
+      setSelectedNode(null);
     } else {
-      setSelectedNode(isThisPopoverOpen ? null : { lesson, unit });
-      if (!isThisPopoverOpen) {
-        setTimeout(() => {
-          const el = document.getElementById(`lesson-row-${lesson.id}`);
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }
-        }, 50);
-      }
+      const rowEl = document.getElementById(`lesson-row-${lesson.id}`);
+      const rect = rowEl?.getBoundingClientRect();
+      const defaultAbove = lessonIdx >= Math.max(2, unit.lessons.length - 1);
+      const preferAbove = rect
+        ? (rect.bottom > window.innerHeight - 280 && rect.top > 280) || (defaultAbove && rect.top > 280)
+        : defaultAbove;
+      setSelectedNode({ lesson, unit, preferAbove });
+      setTimeout(() => {
+        const card = document.querySelector('.lesson-popover-card');
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } else if (rowEl) {
+          rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 40);
     }
   };
 
@@ -383,8 +391,10 @@ export default function LessonPath({
 
                 const isPopoverOpen = selectedNode?.lesson.id === lesson.id;
 
-                // Open popover above if near bottom of unit (keeps Unit banner unobstructed)
-                const openAbove = lessonIdx >= Math.max(2, unitLessons.length - 1);
+                // Open popover dynamically based on viewport headroom and position within unit
+                const openAbove = isPopoverOpen && selectedNode?.preferAbove !== undefined
+                  ? selectedNode.preferAbove
+                  : lessonIdx >= Math.max(2, unitLessons.length - 1);
 
                 // Exact matching caret alignment relative to centered popover card
                 const caretPositionClass = (lessonIdx % 4 === 1)
