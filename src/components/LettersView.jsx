@@ -270,10 +270,16 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
     if (!alphabet.length) return;
 
     const deck = [...alphabet].sort(() => 0.5 - Math.random()).slice(0, 8).map(letter => {
-      const distractors = alphabet
-        .filter(l => l.char !== letter.char)
-        .sort(() => 0.5 - Math.random())
-        .slice(0, 3);
+      const seenRomans = new Set([(letter.roman || '').toLowerCase()]);
+      const distractors = [];
+      for (const candidate of [...alphabet].sort(() => 0.5 - Math.random())) {
+        const romanKey = (candidate.roman || '').toLowerCase();
+        if (candidate.char !== letter.char && !seenRomans.has(romanKey)) {
+          seenRomans.add(romanKey);
+          distractors.push(candidate);
+          if (distractors.length === 3) break;
+        }
+      }
 
       const options = [letter, ...distractors]
         .sort(() => 0.5 - Math.random())
@@ -329,6 +335,9 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
 
     const t = setTimeout(() => {
       if (currentQuizIdx + 1 < quizDeck.length) {
+        if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
         const nextIdx = currentQuizIdx + 1;
         setCurrentQuizIdx(nextIdx);
         setQuizFeedback(null);
@@ -374,7 +383,7 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
 
         <div className="max-w-lg w-full mx-auto flex-1 flex flex-col justify-center items-center text-center py-8">
           {!quizCompleted && qItem ? (
-            <div className="space-y-6 w-full animate-in zoom-in-95 duration-200">
+            <div key={currentQuizIdx} className="space-y-6 w-full animate-in zoom-in-95 duration-200">
               <span className="text-xs font-black uppercase tracking-widest text-slate-400">
                 Letter {currentQuizIdx + 1} of {quizDeck.length} • Tap the matching sound
               </span>
