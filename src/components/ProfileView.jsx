@@ -4,38 +4,37 @@ import Mascot from './Mascot';
 import { DESI_LEAGUES } from '../data/innovations';
 import { sounds } from '../utils/audio';
 
-const ProfileView = ({ streak, _gems, _hearts, completedLessonsCount, selectedLanguage, equippedOutfit, theme }) => {
+const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount, selectedLanguage, equippedOutfit, theme }) => {
   const isDark = theme === 'dark';
   const [showShareModal, setShowShareModal] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  
-  const totalXp = completedLessonsCount * 50 + 350;
-  const currentLeague = DESI_LEAGUES.slice().reverse().find(l => totalXp >= l.minXp) || DESI_LEAGUES[0];
 
-  const flawlessCount = Number(localStorage.getItem('bhasha_flawless') || (completedLessonsCount > 0 ? 1 : 0));
+  const currentLeague = DESI_LEAGUES.slice().reverse().find(l => totalXP >= l.minXp) || DESI_LEAGUES[0];
+
+  const flawlessCount = Number(localStorage.getItem('bhasha_flawless') || 0);
   const completed = (() => {
     try { return JSON.parse(localStorage.getItem('bhasha_completed') || '{}'); } catch { return {}; }
   })();
-  const distinctCoursePrefixes = new Set(Object.keys(completed).map(k => k.split('-')[0]).filter(p => !p.startsWith('chest')));
-  const polyglotCount = Math.max(1, distinctCoursePrefixes.size);
+  const distinctCoursePrefixes = new Set(Object.keys(completed).map(k => k.split('-')[0]).filter(p => p && !p.startsWith('chest')));
+  const activeCoursesCount = Math.max(1, distinctCoursePrefixes.size);
 
   const currentHour = new Date().getHours();
   const isEarly = (currentHour < 9 && completedLessonsCount > 0) ? 1 : 0;
   const isNight = (currentHour >= 22 && completedLessonsCount > 0) ? 1 : 0;
   const isWeekend = ([0, 6].includes(new Date().getDay()) && completedLessonsCount > 0) ? 1 : 0;
-  
-  const langKey = selectedLanguage?.id || 'tamil';
+
+  const langKey = selectedLanguage?.id || 'hindi';
 
   const achievements = [
     { id: 'wildfire', title: 'Wildfire', description: 'Reach a 3 day streak', icon: '🔥', current: streak, max: 3, levels: [3, 7, 14, 30, 50, 100, 365] },
-    { id: 'chai', title: 'Chai Connoisseur', description: 'Earn 100 XP', icon: '🫖', current: totalXp, max: 100, levels: [100, 500, 1000, 5000] },
-    { id: 'words', title: 'Word Collector', description: 'Master 8 vocabulary words', icon: '📚', current: completedLessonsCount * 8, max: 8, levels: [8, 40, 80, 200, 400] },
+    { id: 'xp_scholar', title: 'XP Scholar', description: 'Earn 500 Total XP', icon: '⚡', current: totalXP, max: 500, levels: [100, 500, 1000, 5000] },
+    { id: 'words', title: 'Word Collector', description: 'Master 8 vocabulary sets', icon: '📚', current: completedLessonsCount * 8, max: 8, levels: [8, 40, 80, 200, 400] },
     { id: 'flawless', title: 'Flawless Finisher', description: 'Complete a lesson with no mistakes', icon: '✨', current: flawlessCount, max: 1, levels: [1, 5, 10] },
     { id: 'early', title: 'Early Bird', description: 'Complete a lesson before 9am', icon: '🌅', current: isEarly, max: 1, levels: [1, 5] },
     { id: 'night', title: 'Night Owl', description: 'Complete a lesson after 10pm', icon: '🦉', current: isNight, max: 1, levels: [1, 5] },
     { id: 'weekend', title: 'Weekend Warrior', description: 'Complete a lesson on the weekend', icon: '⚔️', current: isWeekend, max: 1, levels: [1, 5] },
-    { id: 'polyglot', title: 'Polyglot Explorer', description: 'Explore multiple language courses', icon: '🌍', current: polyglotCount, max: 2, levels: [2, 3, 5] },
-    { id: `master_${langKey}`, title: `${selectedLanguage?.name || 'Language'} Master`, description: `Master lessons in ${selectedLanguage?.name || 'language'}`, icon: '🏆', current: Math.max(1, completedLessonsCount), max: 8, levels: [1, 4, 8, 25] },
+    { id: 'polyglot', title: 'Polyglot Explorer', description: 'Practice across multiple Indian languages', icon: '🌍', current: activeCoursesCount, max: 2, levels: [2, 3, 5, 9] },
+    { id: `master_${langKey}`, title: `${selectedLanguage?.name || 'Language'} Champion`, description: `Finish lessons in ${selectedLanguage?.name || 'language'}`, icon: '🏆', current: completedLessonsCount, max: 8, levels: [1, 4, 8, 25] },
   ];
 
   return (
@@ -47,12 +46,12 @@ const ProfileView = ({ streak, _gems, _hearts, completedLessonsCount, selectedLa
             <Mascot mood="happy" size={96} outfit={equippedOutfit} />
           </div>
           <div className="mt-4 md:mt-0">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">Coool Explorer</h1>
-            <p className="text-xs sm:text-sm text-slate-400 font-bold">@coool • Joined {new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</p>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">IndoLingo Learner</h1>
+            <p className="text-xs sm:text-sm text-slate-400 font-bold">Learning {selectedLanguage?.name || 'Hindi'} • {selectedLanguage?.nativeName}</p>
             <div className="flex items-center gap-4 mt-2 text-xs font-black">
-              <span className="text-slate-500 dark:text-slate-300"><strong className="text-slate-900 dark:text-white">9</strong> Courses</span>
-              <span className="text-slate-500 dark:text-slate-300"><strong className="text-slate-900 dark:text-white">12</strong> Following</span>
-              <span className="text-slate-500 dark:text-slate-300"><strong className="text-slate-900 dark:text-white">28</strong> Followers</span>
+              <span className="text-slate-500 dark:text-slate-300"><strong className="text-slate-900 dark:text-white">{activeCoursesCount}</strong> Active {activeCoursesCount === 1 ? 'Course' : 'Courses'}</span>
+              <span className="text-slate-500 dark:text-slate-300"><strong className="text-slate-900 dark:text-white">{completedLessonsCount}</strong> Lessons Done</span>
+              <span className="text-slate-500 dark:text-slate-300"><strong className="text-slate-900 dark:text-white">{gems}</strong> 💎 Gems</span>
             </div>
           </div>
           <div className="flex items-center gap-2.5">
@@ -63,7 +62,7 @@ const ProfileView = ({ streak, _gems, _hearts, completedLessonsCount, selectedLa
               }}
               className="px-5 py-3 rounded-2xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white font-black text-xs uppercase tracking-wider shadow-[0_4px_0_#127aa8] active:translate-y-1 transition cursor-pointer flex items-center gap-2"
             >
-              <span>+ ADD FRIENDS</span>
+              <span>SHARE PROGRESS</span>
             </button>
             <button
               onClick={() => {
@@ -71,7 +70,7 @@ const ProfileView = ({ streak, _gems, _hearts, completedLessonsCount, selectedLa
                 setShowShareModal(true);
               }}
               className="p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-700 dark:bg-[#18262d] dark:hover:bg-[#20333d] dark:border-[#2b3e48] dark:text-slate-300 dark:hover:text-white transition cursor-pointer"
-              title="QR Code"
+              title="Share Milestone Card"
             >
               <Share2 className="w-5 h-5" />
             </button>
@@ -85,11 +84,11 @@ const ProfileView = ({ streak, _gems, _hearts, completedLessonsCount, selectedLa
           <div className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'}`}>
             <span className="text-2xl">🔥</span>
             <span className="font-bold text-xl">{streak}</span>
-            <span className={`text-xs font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Streak</span>
+            <span className={`text-xs font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Day Streak</span>
           </div>
           <div className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'}`}>
             <span className="text-2xl">⚡</span>
-            <span className="font-bold text-xl">{totalXp}</span>
+            <span className="font-bold text-xl">{totalXP}</span>
             <span className={`text-xs font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Total XP</span>
           </div>
           <div className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'}`}>
@@ -98,15 +97,15 @@ const ProfileView = ({ streak, _gems, _hearts, completedLessonsCount, selectedLa
             <span className={`text-xs font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Current League</span>
           </div>
           <div className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'}`}>
-            <span className="text-2xl">📅</span>
-            <span className="font-bold text-xl">{streak + 2}</span>
-            <span className={`text-xs font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Days Active</span>
+            <span className="text-2xl">✅</span>
+            <span className="font-bold text-xl">{completedLessonsCount}</span>
+            <span className={`text-xs font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Lessons Finished</span>
           </div>
         </div>
       </div>
 
       <div className="mb-8">
-        <h2 className="text-xl font-bold mb-4">Courses</h2>
+        <h2 className="text-xl font-bold mb-4">Active Course</h2>
         <div className={`p-4 rounded-2xl border-2 flex items-center justify-between ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'}`}>
           <div className="flex items-center gap-4">
             {selectedLanguage?.id === 'hindi' || selectedLanguage?.flagEmoji === '🇮🇳' ? (
@@ -122,11 +121,11 @@ const ProfileView = ({ streak, _gems, _hearts, completedLessonsCount, selectedLa
             )}
             <div>
               <h3 className="font-bold">{selectedLanguage?.name || 'Hindi'}</h3>
-              <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Active Course</p>
+              <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{selectedLanguage?.family || 'Indian Language'}</p>
             </div>
           </div>
           <div className="text-right">
-            <span className="font-bold text-emerald-600 dark:text-emerald-400">{totalXp} XP</span>
+            <span className="font-bold text-emerald-600 dark:text-emerald-400">{totalXP} XP</span>
           </div>
         </div>
       </div>
@@ -139,7 +138,7 @@ const ProfileView = ({ streak, _gems, _hearts, completedLessonsCount, selectedLa
             const progress = Math.min(100, Math.max(0, (ach.current / ach.max) * 100));
             const currentLevelIndex = ach.levels.findIndex(l => l > ach.current);
             const level = currentLevelIndex === -1 ? ach.levels.length : currentLevelIndex;
-            
+
             return (
               <div key={ach.id} className={`p-4 rounded-2xl border-2 flex items-center gap-4 ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'} ${!isUnlocked ? 'opacity-60' : ''}`}>
                 <div className={`w-16 h-16 rounded-xl flex items-center justify-center text-3xl bg-slate-100 dark:bg-slate-700 border-2 ${isUnlocked ? 'border-amber-400' : 'border-transparent'}`}>
@@ -183,7 +182,6 @@ const ProfileView = ({ streak, _gems, _hearts, completedLessonsCount, selectedLa
               </button>
             </div>
 
-            {/* Generated Shareable Card Preview */}
             <div className="rounded-3xl p-6 bg-gradient-to-b from-[#20333d] to-[#131f24] border-2 border-emerald-500/40 text-center space-y-4 shadow-xl relative overflow-hidden">
               <div className="absolute top-2 right-3 text-2xl opacity-40 select-none">
                 {selectedLanguage?.flagEmoji || '🇮🇳'}
@@ -212,7 +210,7 @@ const ProfileView = ({ streak, _gems, _hearts, completedLessonsCount, selectedLa
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#18262d] border border-[#38464f]">
                   <p className="text-[10px] text-slate-400 font-bold uppercase">Total XP</p>
-                  <p className="text-base font-black text-amber-400">⚡ {totalXp}</p>
+                  <p className="text-base font-black text-amber-400">⚡ {totalXP}</p>
                 </div>
                 <div className="p-2.5 rounded-xl bg-[#18262d] border border-[#38464f]">
                   <p className="text-[10px] text-slate-400 font-bold uppercase">Lessons</p>
@@ -221,12 +219,11 @@ const ProfileView = ({ streak, _gems, _hearts, completedLessonsCount, selectedLa
               </div>
             </div>
 
-            {/* Actions */}
             <div className="space-y-2.5 pt-1">
               <button
                 onClick={() => {
                   sounds.playPop();
-                  const shareText = `I am on a ${streak}-day streak learning ${selectedLanguage?.name} (${selectedLanguage?.nativeName}) on IndoLingo! Master all 9 Indian languages from zero. 🇮🇳✨`;
+                  const shareText = `I am on a ${streak}-day streak (${totalXP} XP) learning ${selectedLanguage?.name} (${selectedLanguage?.nativeName}) on IndoLingo! 🇮🇳✨`;
                   window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`, '_blank');
                 }}
                 className="w-full py-3.5 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-md transition"
@@ -239,7 +236,7 @@ const ProfileView = ({ streak, _gems, _hearts, completedLessonsCount, selectedLa
                   sounds.playPop();
                   try {
                     if (navigator?.clipboard?.writeText) {
-                      navigator.clipboard.writeText(`I'm learning ${selectedLanguage?.name} on IndoLingo! ${streak}-day streak 🔥`);
+                      navigator.clipboard.writeText(`I'm learning ${selectedLanguage?.name} on IndoLingo! ${streak}-day streak, ${totalXP} XP 🔥`);
                     }
                   } catch {}
                   setCopiedLink(true);

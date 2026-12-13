@@ -69,14 +69,16 @@ function DuolingoChestGraphic({ isClaimed, _isUnitCompleted }) {
 
 export default function LessonPath({
   selectedLanguage,
+  isLoading = false,
   completedLessons = {},
   onStartLesson,
-  _onUnlockUpToLesson,
+  onUnlockUpToLesson,
   onClaimChest,
   onOpenGuidebook,
   equippedOutfit = 'default',
-  _theme = 'dark'
+  theme = 'dark'
 }) {
+  const isDark = theme === 'dark';
   // Active selected node popover state: { lesson, unit } (Supports URL helper ?test_node= for testing)
   const [selectedNode, setSelectedNode] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -105,18 +107,6 @@ export default function LessonPath({
     });
   };
 
-  const scrollToUnit = (unitId) => {
-    sounds.playPop();
-    const el = document.getElementById(`unit-banner-${unitId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const courseLessons = selectedLanguage.units?.flatMap(u => u.lessons || []) || [];
-  const completedCourseLessonsCount = courseLessons.filter(l => completedLessons[l.id]).length;
-  const isCourseGraduated = completedCourseLessonsCount >= Math.min(courseLessons.length, 8);
-
   // Click outside to dismiss popover without blocking page scroll
   React.useEffect(() => {
     const handleDocumentClick = (e) => {
@@ -130,6 +120,31 @@ export default function LessonPath({
     return () => document.removeEventListener('click', handleDocumentClick);
   }, [selectedNode]);
 
+  if (isLoading || !selectedLanguage?.units?.length) {
+    return (
+      <div className="space-y-6 pb-32 max-w-xl mx-auto animate-pulse">
+        <div className={`h-24 rounded-3xl ${isDark ? 'bg-[#18262d]' : 'bg-slate-200'}`} />
+        <div className="flex flex-col items-center gap-6 py-6">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className={`w-20 h-20 rounded-full ${isDark ? 'bg-[#18262d]' : 'bg-slate-200'}`} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const scrollToUnit = (unitId) => {
+    sounds.playPop();
+    const el = document.getElementById(`unit-banner-${unitId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const courseLessons = selectedLanguage.units?.flatMap(u => u.lessons || []) || [];
+  const completedCourseLessonsCount = courseLessons.filter(l => completedLessons[l.id]).length;
+  const isCourseGraduated = completedCourseLessonsCount >= Math.min(courseLessons.length, 8);
+
   const handleDismissPopover = () => {
     sounds.playPop();
     setSelectedNode(null);
@@ -139,19 +154,29 @@ export default function LessonPath({
     sounds.playPop();
     const isThisPopoverOpen = selectedNode?.lesson.id === lesson.id;
 
-    // If popover is already open, start lesson! Otherwise open popover.
-    if (isThisPopoverOpen) {
+    // If popover is already open and unlocked, start lesson! Otherwise toggle popover.
+    const lessonIdx = unit.lessons.findIndex(l => l.id === lesson.id);
+    const unitIdx = selectedLanguage.units.findIndex(u => u.id === unit.id);
+    const isCompleted = !!completedLessons[lesson.id];
+    const isPrevCompleted = lessonIdx === 0
+      ? (unitIdx === 0 || !!completedLessons[selectedLanguage.units[unitIdx - 1]?.lessons?.slice(-1)[0]?.id])
+      : !!completedLessons[unit.lessons[lessonIdx - 1]?.id];
+    const isStrictLocked = !isCompleted && !isPrevCompleted;
+    const isLocked = !freeStudyMode && isStrictLocked;
+
+    if (isThisPopoverOpen && !isLocked) {
       setSelectedNode(null);
       onStartLesson(lesson, unit);
     } else {
-      setSelectedNode({ lesson, unit });
-      // Smoothly scroll the node row into view so the popover is fully visible
-      setTimeout(() => {
-        const el = document.getElementById(`lesson-row-${lesson.id}`);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      }, 50);
+      setSelectedNode(isThisPopoverOpen ? null : { lesson, unit });
+      if (!isThisPopoverOpen) {
+        setTimeout(() => {
+          const el = document.getElementById(`lesson-row-${lesson.id}`);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 50);
+      }
     }
   };
 
@@ -172,15 +197,18 @@ export default function LessonPath({
 
   return (
     <div className="space-y-8 pb-32 max-w-xl mx-auto select-none relative w-full">
-      {/* Duolingo Compact Course Progress & Quick Jump Bar (Tablet / Desktop only) */}
+      {/* Duolingo Compact Course Progress & Quick Jump Bar */}
       <div className="hidden sm:flex flex-row items-center justify-between gap-2.5 px-1 py-1 mb-2">
-        {/* Quick Unit Jump Navigator Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar w-full sm:w-auto py-0.5">
           {selectedLanguage.units.map((u, i) => (
             <button
               key={u.id}
               onClick={() => scrollToUnit(u.id)}
-              className="px-3 py-1.5 rounded-xl bg-[#18262d] hover:bg-[#20333d] border border-[#2b3e48] hover:border-[#1cb0f6] text-xs font-black text-slate-300 hover:text-white transition whitespace-nowrap cursor-pointer shrink-0 shadow-sm"
+              className={`px-3 py-1.5 rounded-xl border text-xs font-black transition whitespace-nowrap cursor-pointer shrink-0 shadow-sm ${
+                isDark
+                  ? 'bg-[#18262d] hover:bg-[#20333d] border-[#2b3e48] hover:border-[#1cb0f6] text-slate-300 hover:text-white'
+                  : 'bg-white hover:bg-slate-50 border-slate-200 hover:border-emerald-400 text-slate-600 hover:text-slate-900'
+              }`}
             >
               Unit {i + 1}
             </button>
@@ -192,8 +220,10 @@ export default function LessonPath({
           onClick={toggleFreeStudyMode}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm shrink-0 ${
             freeStudyMode
-              ? 'bg-amber-500/20 border-amber-400 text-amber-300 ring-2 ring-amber-400/20'
-              : 'bg-[#18262d] border-[#2b3e48] text-slate-400 hover:text-slate-200'
+              ? 'bg-amber-500/20 border-amber-400 text-amber-500 dark:text-amber-300 ring-2 ring-amber-400/20'
+              : isDark
+              ? 'bg-[#18262d] border-[#2b3e48] text-slate-400 hover:text-slate-200'
+              : 'bg-white border-slate-200 text-slate-500 hover:text-slate-800'
           }`}
           title="Toggle between sequential unlock and free exploration"
         >
@@ -485,20 +515,40 @@ export default function LessonPath({
                               {lesson.title}
                             </h3>
                             <p className="text-xs sm:text-sm font-bold text-white/80 mt-1">
-                              Lesson {lessonIdx + 1} of {unitLessons.length}
+                              {isLocked
+                                ? 'Complete previous levels or Jump Here'
+                                : `Lesson ${lessonIdx + 1} of ${unitLessons.length}`}
                             </p>
                           </div>
 
-                          {/* Massive Chunky 3D White Button (Screenshot Match) */}
-                          <button
-                            onClick={() => {
-                              setSelectedNode(null);
-                              onStartLesson(lesson, unit);
-                            }}
-                            className={`w-full py-3.5 px-6 rounded-2xl btn-popover-white font-black text-sm uppercase tracking-wider ${unitTheme.btnText} cursor-pointer flex items-center justify-center gap-2`}
-                          >
-                            <span>{isCompleted ? 'PRACTICE +10 XP' : `CONTINUE +${lesson.xp || 20} XP`}</span>
-                          </button>
+                          {/* Locked -> Jump Here / Free Study vs Unlocked -> Start */}
+                          {isLocked ? (
+                            <div className="space-y-2">
+                              <button
+                                onClick={() => {
+                                  if (onUnlockUpToLesson) {
+                                    onUnlockUpToLesson(lesson.id);
+                                  }
+                                  setSelectedNode(null);
+                                  onStartLesson(lesson, unit);
+                                }}
+                                className={`w-full py-3.5 px-6 rounded-2xl btn-popover-white font-black text-sm uppercase tracking-wider ${unitTheme.btnText} cursor-pointer flex items-center justify-center gap-2`}
+                              >
+                                <Unlock className="w-4 h-4" />
+                                <span>JUMP HERE & START</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => {
+                                setSelectedNode(null);
+                                onStartLesson(lesson, unit);
+                              }}
+                              className={`w-full py-3.5 px-6 rounded-2xl btn-popover-white font-black text-sm uppercase tracking-wider ${unitTheme.btnText} cursor-pointer flex items-center justify-center gap-2`}
+                            >
+                              <span>{isCompleted ? 'PRACTICE +10 XP' : `CONTINUE +${lesson.xp || 20} XP`}</span>
+                            </button>
+                          )}
 
                           {/* Guidebook link inside popover */}
                           <div className="pt-0.5 text-center">
@@ -541,21 +591,27 @@ export default function LessonPath({
                       disabled={!isUnitCompleted || isClaimed}
                       className={`p-4 rounded-3xl border-2 flex items-center gap-3.5 transition-all ${
                         isClaimed
-                          ? 'bg-[#18262d] border-[#38464f] text-slate-400 cursor-default opacity-70'
+                          ? isDark
+                            ? 'bg-[#18262d] border-[#38464f] text-slate-400 cursor-default opacity-70'
+                            : 'bg-slate-100 border-slate-200 text-slate-500 cursor-default opacity-70'
                           : isUnitCompleted
-                          ? 'bg-[#18262d] border-[#ff9600] text-amber-300 hover:scale-105 cursor-pointer shadow-lg animate-pulse'
-                          : 'bg-[#18262d] border-[#2b3e48] text-slate-500 cursor-not-allowed'
+                          ? isDark
+                            ? 'bg-[#18262d] border-[#ff9600] text-amber-300 hover:scale-105 cursor-pointer shadow-lg animate-pulse'
+                            : 'bg-amber-50 border-[#ff9600] text-amber-700 hover:scale-105 cursor-pointer shadow-lg animate-pulse'
+                          : isDark
+                          ? 'bg-[#18262d] border-[#2b3e48] text-slate-500 cursor-not-allowed'
+                          : 'bg-white border-slate-200 text-slate-400 cursor-not-allowed'
                       }`}
                     >
                       <DuolingoChestGraphic isClaimed={isClaimed} isUnitCompleted={isUnitCompleted} />
                       <div className="text-left">
-                        <p className="text-xs font-black uppercase tracking-wider text-white">
+                        <p className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
                           {isClaimed ? 'Unit Reward Claimed' : isUnitCompleted ? 'Claim Unit Reward!' : 'Unit Reward Chest'}
                         </p>
                         <p className={`text-xs font-bold mt-0.5 ${
                           isClaimed ? 'text-slate-400' : 'text-[#ff9600]'
                         }`}>
-                          {isClaimed ? '+50 Chai Points Added ✓' : '+50 Chai Points 🫖'}
+                          {isClaimed ? '+50 Gems Added ✓' : '+50 Gems 💎'}
                         </p>
                       </div>
                     </button>
@@ -565,16 +621,16 @@ export default function LessonPath({
 
             </div>
 
-            {/* Duolingo Section / Topic Divider (Image 1 & 2) */}
+            {/* Duolingo Section / Topic Divider */}
             {unitIdx < selectedLanguage.units.length - 1 && (
               <div className="w-full flex items-center gap-4 my-6 text-slate-500">
-                <div className="flex-1 h-px bg-[#2b3e48]" />
+                <div className={`flex-1 h-px ${isDark ? 'bg-[#2b3e48]' : 'bg-slate-200'}`} />
                 <span className="text-xs sm:text-sm font-black text-slate-400 tracking-wider uppercase">
-                  {selectedLanguage.units[unitIdx + 1].title.includes(':') 
-                    ? selectedLanguage.units[unitIdx + 1].title.split(':')[1].trim() 
+                  {selectedLanguage.units[unitIdx + 1].title.includes(':')
+                    ? selectedLanguage.units[unitIdx + 1].title.split(':')[1].trim()
                     : selectedLanguage.units[unitIdx + 1].title}
                 </span>
-                <div className="flex-1 h-px bg-[#2b3e48]" />
+                <div className={`flex-1 h-px ${isDark ? 'bg-[#2b3e48]' : 'bg-slate-200'}`} />
               </div>
             )}
 
@@ -583,9 +639,15 @@ export default function LessonPath({
       })}
 
       {/* Duolingo Course Completion Milestone Trophy */}
-      <div className="relative mt-8 p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-[#18262d] to-[#131f24] text-white shadow-xl border-2 border-[#38464f] text-center space-y-4 overflow-hidden">
+      <div className={`relative mt-8 p-6 sm:p-8 rounded-3xl shadow-xl border-2 text-center space-y-4 overflow-hidden ${
+        isDark
+          ? 'bg-gradient-to-br from-[#18262d] to-[#131f24] text-white border-[#38464f]'
+          : 'bg-gradient-to-br from-amber-50 via-white to-emerald-50 text-slate-800 border-slate-200'
+      }`}>
         <div className="flex justify-center -mt-12 sm:-mt-14">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-tr from-[#ffc800] to-[#ffd900] border-4 border-[#18262d] shadow-xl flex items-center justify-center text-4xl sm:text-5xl animate-bounce">
+          <div className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-tr from-[#ffc800] to-[#ffd900] border-4 shadow-xl flex items-center justify-center text-4xl sm:text-5xl animate-bounce ${
+            isDark ? 'border-[#18262d]' : 'border-white'
+          }`}>
             🏆
           </div>
         </div>
@@ -593,27 +655,33 @@ export default function LessonPath({
           <span className="text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-[#58cc02]/20 text-[#58cc02]">
             {isCourseGraduated ? 'Course Completed! ✓' : 'Course Milestone'}
           </span>
-          <h3 className="text-2xl sm:text-3xl font-black mt-2 text-white">
+          <h3 className="text-2xl sm:text-3xl font-black mt-2 text-slate-900 dark:text-white">
             {selectedLanguage.name} Champion
           </h3>
-          <p className="text-xs sm:text-sm text-slate-300 font-semibold max-w-md mx-auto mt-1 leading-relaxed">
-            {isCourseGraduated 
-              ? `You've completed every unit in ${selectedLanguage.name}! Keep practicing to stay sharp and maintain your streak.` 
-              : `Complete all units in ${selectedLanguage.name} to unlock the permanent Course Champion Trophy!`}
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-300 font-semibold max-w-md mx-auto mt-1 leading-relaxed">
+            {isCourseGraduated
+              ? `You've completed every milestone unit in ${selectedLanguage.name}! Keep practicing to stay sharp.`
+              : `Complete units in ${selectedLanguage.name} to unlock the permanent Course Champion Trophy!`}
           </p>
         </div>
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <div className="px-6 py-3 rounded-2xl bg-[#20333d] border border-[#2b3e48] text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-2">
+          <div className={`px-6 py-3 rounded-2xl border text-xs font-black uppercase tracking-wider flex items-center gap-2 ${
+            isDark ? 'bg-[#20333d] border-[#2b3e48] text-slate-300' : 'bg-white border-slate-200 text-slate-600'
+          }`}>
             <Sparkles className="w-4 h-4 text-[#ffc800]" />
             <span>{completedCourseLessonsCount} / {courseLessons.length} Lessons Finished</span>
           </div>
         </div>
       </div>
 
-      {/* Floating Scroll to Active Node Button (Exact Duolingo Mobile App Match) */}
+      {/* Floating Scroll to Active Node Button */}
       <button
         onClick={scrollToActiveNode}
-        className="fixed bottom-20 lg:bottom-8 right-4 lg:right-8 z-30 w-12 h-12 rounded-full bg-[#18262d] border-2 border-[#2b3e48] text-[#1cb0f6] hover:text-white hover:border-[#1cb0f6] flex items-center justify-center shadow-2xl transition hover:scale-110 active:scale-95 cursor-pointer"
+        className={`fixed bottom-20 lg:bottom-8 right-4 lg:right-8 z-30 w-12 h-12 rounded-full border-2 text-[#1cb0f6] hover:border-[#1cb0f6] flex items-center justify-center shadow-2xl transition hover:scale-110 active:scale-95 cursor-pointer ${
+          isDark
+            ? 'bg-[#18262d] border-[#2b3e48] hover:text-white'
+            : 'bg-white border-slate-200 hover:bg-sky-50'
+        }`}
         title="Jump to current lesson"
       >
         <ChevronDown className="w-6 h-6 stroke-[3]" />

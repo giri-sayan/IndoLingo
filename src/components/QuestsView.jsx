@@ -4,32 +4,51 @@ import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
 import Mascot from './Mascot';
 
+function getTodayKey() {
+  return new Date().toLocaleDateString('en-CA');
+}
+
+function getHoursUntilMidnight() {
+  const now = new Date();
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  const diffHours = Math.max(1, Math.ceil((midnight.getTime() - now.getTime()) / (1000 * 60 * 60)));
+  return diffHours;
+}
+
 export default function QuestsView({
-  completedLessonsCount = 1,
+  completedLessonsCount = 0,
+  dailyXP = 0,
+  dailyGoalXP = 20,
+  dailyLessons = 0,
+  dailyComboXP = 0,
   onAddGems,
   theme = 'light'
 }) {
   const isDark = theme === 'dark';
+  const today = getTodayKey();
+  const storageKey = `bhasha_claimed_quests_${today}`;
+
   const [nudged, setNudged] = useState(false);
   const [gifted, setGifted] = useState(false);
+  const [friendBonus, setFriendBonus] = useState(0);
   const [claimedQuests, setClaimedQuests] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('bhasha_claimed_quests') || '{}');
+      return JSON.parse(localStorage.getItem(storageKey) || '{}');
     } catch {
       return {};
     }
   });
 
-  const aksharaCount = Number(localStorage.getItem('bhasha_akshara_count') || (completedLessonsCount > 0 ? 8 : 4));
-  const _audioCount = Number(localStorage.getItem('bhasha_audio_count') || (completedLessonsCount > 0 ? 6 : 3));
+  const aksharaCount = Number(localStorage.getItem('bhasha_akshara_count') || 0);
 
   const quests = [
     {
       id: 'q-xp',
-      title: 'Earn 50 XP today',
-      desc: 'Complete lessons or review letters to gain XP',
-      current: Math.min(50, completedLessonsCount * 25),
-      target: 50,
+      title: `Earn ${dailyGoalXP} XP today`,
+      desc: 'Complete lessons, stories, roleplays, or letter practice',
+      current: Math.min(dailyGoalXP, dailyXP),
+      target: dailyGoalXP,
       reward: 15,
       icon: Zap,
       color: 'text-[#ffc800]',
@@ -37,9 +56,9 @@ export default function QuestsView({
     },
     {
       id: 'q-lessons',
-      title: 'Complete 2 lessons',
-      desc: 'Advance through your language learning path',
-      current: Math.min(2, completedLessonsCount),
+      title: 'Complete 2 lessons today',
+      desc: 'Advance steadily along your language learning path',
+      current: Math.min(2, dailyLessons),
       target: 2,
       reward: 20,
       icon: Target,
@@ -47,15 +66,26 @@ export default function QuestsView({
       tier: 'Silver Chest'
     },
     {
-      id: 'q-akshara',
-      title: 'Practice 10 Akshara characters',
-      desc: 'Test your phonetic recognition in Characters & Letters',
-      current: Math.min(10, aksharaCount),
-      target: 10,
+      id: 'q-combo',
+      title: 'Earn 15 Combo Bonus XP',
+      desc: 'Answer consecutive questions cleanly inside lessons',
+      current: Math.min(15, dailyComboXP),
+      target: 15,
       reward: 25,
       icon: Sparkles,
       color: 'text-[#1cb0f6]',
       tier: 'Gold Chest'
+    },
+    {
+      id: 'q-akshara',
+      title: 'Explore 10 Characters',
+      desc: 'Listen and trace letters inside Characters & Letters',
+      current: Math.min(10, aksharaCount),
+      target: 10,
+      reward: 20,
+      icon: Sparkles,
+      color: 'text-[#a855f7]',
+      tier: 'Royal Chest'
     }
   ];
 
@@ -69,24 +99,26 @@ export default function QuestsView({
     });
     const updated = { ...claimedQuests, [quest.id]: true };
     setClaimedQuests(updated);
-    localStorage.setItem('bhasha_claimed_quests', JSON.stringify(updated));
+    localStorage.setItem(storageKey, JSON.stringify(updated));
     onAddGems?.(quest.reward);
   };
 
   const completedCount = quests.filter(q => q.current >= q.target).length;
+  const friendsProgress = Math.min(15, 7 + completedLessonsCount + friendBonus);
 
   const now = new Date();
   const monthName = now.toLocaleString('en-US', { month: 'long' });
   const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
   const daysLeft = Math.max(1, endOfMonth.getDate() - now.getDate());
+  const hoursLeft = getHoursUntilMidnight();
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8 pb-16">
-      
-      {/* Monthly Challenge Banner (Duolingo Exact Match) */}
+
+      {/* Monthly Challenge Banner */}
       <div className="bg-gradient-to-r from-[#1cb0f6] via-[#6366f1] to-[#a855f7] rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
         <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-        
+
         <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="space-y-2 text-center sm:text-left">
             <span className="text-xs font-black uppercase tracking-widest bg-white/20 px-3 py-1 rounded-full backdrop-blur">
@@ -96,25 +128,24 @@ export default function QuestsView({
               Royal Explorer Badge ✨
             </h1>
             <p className="text-sm font-semibold text-white/90 max-w-md">
-              Complete 25 quests this month to forge the permanent Royal Emblem!
+              Complete 25 lessons & daily quests this month to unlock your permanent badge!
             </p>
 
             {/* Monthly Progress Meter */}
             <div className="pt-2 space-y-1.5 max-w-sm">
               <div className="flex justify-between text-xs font-black text-white/90">
-                <span>Quest Progress</span>
-                <span>{completedCount + 7} / 25</span>
+                <span>Monthly Progress</span>
+                <span>{Math.min(25, completedLessonsCount + completedCount)} / 25</span>
               </div>
               <div className="h-4 bg-black/25 rounded-full overflow-hidden p-0.5">
-                <div 
-                  className="bg-[#58cc02] h-full rounded-full transition-all duration-500 shadow-sm" 
-                  style={{ width: `${((completedCount + 7) / 25) * 100}%` }}
+                <div
+                  className="bg-[#58cc02] h-full rounded-full transition-all duration-500 shadow-sm"
+                  style={{ width: `${Math.min(100, ((completedLessonsCount + completedCount) / 25) * 100)}%` }}
                 />
               </div>
             </div>
           </div>
 
-          {/* Badge Display */}
           <div className="shrink-0 flex flex-col items-center bg-white/15 backdrop-blur-md p-4 rounded-3xl border border-white/25 shadow-lg">
             <Mascot mood="cheering" size={100} />
             <span className="text-xs font-black tracking-wide text-white mt-1">
@@ -124,7 +155,7 @@ export default function QuestsView({
         </div>
       </div>
 
-      {/* Friends Quest Section (Duolingo App Match) */}
+      {/* Friends Quest Section */}
       <div className={`rounded-3xl border-2 p-5 sm:p-6 transition-colors ${
         isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
       }`}>
@@ -137,11 +168,11 @@ export default function QuestsView({
               <div className="flex items-center gap-2">
                 <h3 className="font-black text-base text-slate-900 dark:text-white">Friends Quest</h3>
                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
-                  Active
+                  {friendsProgress >= 15 ? 'Completed!' : 'Active'}
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-bold mt-0.5">
-                Complete 15 lessons together with Vikram • <strong className="text-slate-800 dark:text-white">11 / 15</strong>
+                Complete 15 lessons together with Vikram • <strong className="text-slate-800 dark:text-white">{friendsProgress} / 15</strong>
               </p>
             </div>
           </div>
@@ -168,6 +199,7 @@ export default function QuestsView({
               onClick={() => {
                 sounds.playPop();
                 setGifted(true);
+                setFriendBonus(prev => Math.min(3, prev + 1));
                 setTimeout(() => setGifted(false), 2000);
               }}
               disabled={gifted}
@@ -178,7 +210,7 @@ export default function QuestsView({
               }`}
             >
               <Gift className="w-3.5 h-3.5" />
-              <span>{gifted ? 'Sent +5 XP 🎁' : 'Send Gift'}</span>
+              <span>{gifted ? 'Boost Sent! 🎁' : 'Send Boost'}</span>
             </button>
           </div>
         </div>
@@ -195,11 +227,11 @@ export default function QuestsView({
               <span>Daily Quests</span>
             </h2>
             <p className={`text-xs font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Complete daily goals to open tiered treasure chests.
+              Complete today's goals to open gem treasure chests.
             </p>
           </div>
           <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/40 px-3 py-1 rounded-full flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5" /> Resets in 6h
+            <Clock className="w-3.5 h-3.5" /> Resets in {hoursLeft}h
           </span>
         </div>
 
@@ -208,7 +240,7 @@ export default function QuestsView({
             const Icon = q.icon;
             const isCompleted = q.current >= q.target;
             const isClaimed = !!claimedQuests[q.id];
-            const pct = Math.min(100, Math.round((q.current / q.target) * 100));
+            const pct = Math.min(100, Math.round((q.current / Math.max(1, q.target)) * 100));
 
             return (
               <div
@@ -240,10 +272,9 @@ export default function QuestsView({
                       {q.desc}
                     </p>
 
-                    {/* Progress Bar */}
                     <div className="mt-3 flex items-center gap-3 w-full max-w-[14rem] sm:max-w-[16rem]">
                       <div className="flex-1 bg-slate-200 dark:bg-[#131f24] h-2.5 rounded-full overflow-hidden">
-                        <div 
+                        <div
                           className="bg-[#58cc02] h-full rounded-full transition-all duration-300"
                           style={{ width: `${pct}%` }}
                         />
@@ -255,7 +286,6 @@ export default function QuestsView({
                   </div>
                 </div>
 
-                {/* Claim / Reward Button */}
                 <div className="flex items-center gap-3 self-end sm:self-center">
                   <span className="font-black text-sm text-[#1cb0f6] flex items-center gap-1">
                     <span>💎</span> +{q.reward}

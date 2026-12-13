@@ -295,15 +295,17 @@ export default function SettingsModal({
                       }}
                       className={`p-4 rounded-2xl border-2 text-left transition cursor-pointer ${
                         isSelected
-                          ? 'border-emerald-500 bg-emerald-50/50 ring-2 ring-emerald-400/20'
+                          ? theme === 'dark'
+                            ? 'border-emerald-500 bg-emerald-950/40 ring-2 ring-emerald-500/30'
+                            : 'border-emerald-500 bg-emerald-50/80 ring-2 ring-emerald-400/20'
                           : theme === 'dark'
                           ? 'border-slate-700 bg-slate-800 hover:border-slate-600'
                           : 'border-slate-200 bg-white hover:border-slate-300'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-black text-sm text-emerald-600">{g.xp} XP</span>
-                        {isSelected && <Check className="w-4 h-4 text-emerald-600 stroke-[3]" />}
+                        <span className="font-black text-sm text-emerald-500">{g.xp} XP</span>
+                        {isSelected && <Check className="w-4 h-4 text-emerald-500 stroke-[3]" />}
                       </div>
                       <p className="font-extrabold text-xs mt-1">{g.label}</p>
                       <p className={`text-[10px] mt-0.5 ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -357,7 +359,7 @@ export default function SettingsModal({
                     Danger Zone
                   </h4>
                   <p className={`text-xs mt-1 ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
-                    Reset all completed lesson checkmarks, streak counts, and Chai points back to initial state.
+                    Reset all completed lessons, XP, streak counts, letter mastery, and Gems back to initial state.
                   </p>
                 </div>
 

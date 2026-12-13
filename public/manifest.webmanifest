@@ -39,16 +39,16 @@
       "icons": [{ "src": "/tiger-logo.svg", "sizes": "192x192" }]
     },
     {
-      "name": "Script & Akshara Studio",
-      "short_name": "Practice",
-      "description": "Practice writing and speaking native alphabets",
-      "url": "/?tab=practice",
+      "name": "Characters & Letters",
+      "short_name": "Letters",
+      "description": "Practice tracing and speaking native alphabets",
+      "url": "/?tab=letters",
       "icons": [{ "src": "/tiger-logo.svg", "sizes": "192x192" }]
     },
     {
-      "name": "Chai Stories",
+      "name": "Cultural Stories",
       "short_name": "Stories",
-      "description": "Read folklore and cultural stories",
+      "description": "Interactive stories across all 9 Indian languages",
       "url": "/?tab=stories",
       "icons": [{ "src": "/tiger-logo.svg", "sizes": "192x192" }]
     }

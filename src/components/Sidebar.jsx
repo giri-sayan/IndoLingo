@@ -389,9 +389,9 @@ export default function Sidebar({
                 <span>MORE</span>
               </button>
 
-              {/* MORE Menu Popover */}
+              {/* MORE Menu Popover (anchors upward so items never clip at bottom of short viewports) */}
               {isMoreOpen && (
-                <div className="absolute left-full ml-3 top-0">
+                <div className="absolute left-full ml-3 bottom-0 max-h-[calc(100vh-2rem)] overflow-y-auto">
                   {renderMenuContent()}
                 </div>
               )}
@@ -474,34 +474,34 @@ export default function Sidebar({
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 py-4">
-              {/* Chai Shop */}
+              {/* Gems Shop */}
               <button
                 onClick={() => {
                   sounds.playPop();
                   setIsMoreOpen(false);
                   onSelectTab('shop');
                 }}
-                className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition ${
+                className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition cursor-pointer ${
                   isDark ? 'bg-slate-800/80 border-slate-700 hover:border-amber-400' : 'bg-amber-50/60 border-amber-200'
                 }`}
               >
                 <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center shrink-0 text-lg">
-                  🫖
+                  💎
                 </div>
                 <div>
-                  <p className="font-black text-xs uppercase">Chai Shop</p>
-                  <p className="text-[10px] text-slate-400">Outfits & Hearts</p>
+                  <p className="font-black text-xs uppercase">Shop</p>
+                  <p className="text-[10px] text-slate-400">Freezes &amp; Outfits</p>
                 </div>
               </button>
 
-              {/* Chai Stories */}
+              {/* Duolingo Stories */}
               <button
                 onClick={() => {
                   sounds.playPop();
                   setIsMoreOpen(false);
                   onSelectTab('stories');
                 }}
-                className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition ${
+                className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition cursor-pointer ${
                   isDark ? 'bg-slate-800/80 border-slate-700 hover:border-purple-400' : 'bg-purple-50/60 border-purple-200'
                 }`}
               >
@@ -509,8 +509,48 @@ export default function Sidebar({
                   <Coffee className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="font-black text-xs uppercase">Chai Stories</p>
-                  <p className="text-[10px] text-slate-400">Desi Folklore</p>
+                  <p className="font-black text-xs uppercase">Stories</p>
+                  <p className="text-[10px] text-slate-400">9 Languages</p>
+                </div>
+              </button>
+
+              {/* Mistakes Inbox */}
+              <button
+                onClick={() => {
+                  sounds.playPop();
+                  setIsMoreOpen(false);
+                  onSelectTab('mistakes');
+                }}
+                className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition cursor-pointer ${
+                  isDark ? 'bg-slate-800/80 border-slate-700 hover:border-rose-400' : 'bg-rose-50/60 border-rose-200'
+                }`}
+              >
+                <div className="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-500 flex items-center justify-center shrink-0 text-base">
+                  ⚠️
+                </div>
+                <div>
+                  <p className="font-black text-xs uppercase">Mistakes</p>
+                  <p className="text-[10px] text-slate-400">Review &amp; Hearts</p>
+                </div>
+              </button>
+
+              {/* Spoken Roleplay */}
+              <button
+                onClick={() => {
+                  sounds.playPop();
+                  setIsMoreOpen(false);
+                  onSelectTab('roleplay');
+                }}
+                className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition cursor-pointer ${
+                  isDark ? 'bg-slate-800/80 border-slate-700 hover:border-cyan-400' : 'bg-cyan-50/60 border-cyan-200'
+                }`}
+              >
+                <div className="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-500 flex items-center justify-center shrink-0 text-base">
+                  💬
+                </div>
+                <div>
+                  <p className="font-black text-xs uppercase">Roleplay</p>
+                  <p className="text-[10px] text-slate-400">Live Speaking</p>
                 </div>
               </button>
 
@@ -521,7 +561,7 @@ export default function Sidebar({
                   setIsMoreOpen(false);
                   if (onOpenLanguageSelector) onOpenLanguageSelector();
                 }}
-                className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition ${
+                className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition cursor-pointer ${
                   isDark ? 'bg-slate-800/80 border-slate-700 hover:border-emerald-400' : 'bg-emerald-50/60 border-emerald-200'
                 }`}
               >
@@ -534,6 +574,26 @@ export default function Sidebar({
                 </div>
               </button>
 
+              {/* 9-Language Matrix */}
+              <button
+                onClick={() => {
+                  sounds.playPop();
+                  setIsMoreOpen(false);
+                  onSelectTab('matrix');
+                }}
+                className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition cursor-pointer ${
+                  isDark ? 'bg-slate-800/80 border-slate-700 hover:border-purple-400' : 'bg-indigo-50/60 border-indigo-200'
+                }`}
+              >
+                <div className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
+                  <Languages className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-black text-xs uppercase">9-Lang Matrix</p>
+                  <p className="text-[10px] text-slate-400">Compare Scripts</p>
+                </div>
+              </button>
+
               {/* Install Mobile App (₹0 Free PWA) */}
               {onOpenInstallModal && (
                 <button
@@ -542,7 +602,7 @@ export default function Sidebar({
                     setIsMoreOpen(false);
                     onOpenInstallModal();
                   }}
-                  className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition ${
+                  className={`col-span-2 p-3.5 rounded-2xl border-2 flex items-center gap-3 text-left transition cursor-pointer ${
                     isDark ? 'bg-emerald-950/40 border-emerald-800 hover:border-emerald-400 text-emerald-300' : 'bg-emerald-50 border-emerald-300 text-emerald-800'
                   }`}
                 >
@@ -551,9 +611,9 @@ export default function Sidebar({
                   </div>
                   <div>
                     <p className="font-black text-xs uppercase flex items-center gap-1">
-                      Install App <span className="text-[9px] bg-emerald-500 text-white px-1 rounded">₹0</span>
+                      Install App <span className="text-[9px] bg-emerald-500 text-white px-1 rounded">₹0 FREE</span>
                     </p>
-                    <p className="text-[10px] opacity-80">Android & iOS</p>
+                    <p className="text-[10px] opacity-80">Works offline on Android &amp; iOS</p>
                   </div>
                 </button>
               )}
@@ -565,10 +625,12 @@ export default function Sidebar({
                 onClick={() => {
                   if (onToggleTransliteration) onToggleTransliteration();
                 }}
-                className={`flex-1 py-2.5 px-3 rounded-xl border text-xs font-black uppercase text-center transition ${
+                className={`flex-1 py-2.5 px-3 rounded-xl border text-xs font-black uppercase text-center transition cursor-pointer ${
                   showTransliteration
-                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
-                    : 'bg-slate-800/60 border-slate-700 text-slate-400'
+                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
+                    : isDark
+                    ? 'bg-slate-800/60 border-slate-700 text-slate-400'
+                    : 'bg-slate-100 border-slate-200 text-slate-500'
                 }`}
               >
                 Aa/अ {showTransliteration ? 'Phonetics ON' : 'Native'}
@@ -578,7 +640,7 @@ export default function Sidebar({
                 onClick={() => {
                   if (onToggleTheme) onToggleTheme();
                 }}
-                className={`flex-1 py-2.5 px-3 rounded-xl border text-xs font-black uppercase text-center flex items-center justify-center gap-1.5 transition ${
+                className={`flex-1 py-2.5 px-3 rounded-xl border text-xs font-black uppercase text-center flex items-center justify-center gap-1.5 transition cursor-pointer ${
                   isDark ? 'bg-slate-800/60 border-slate-700 text-amber-400' : 'bg-slate-100 border-slate-300 text-slate-800'
                 }`}
               >
@@ -592,7 +654,11 @@ export default function Sidebar({
                   setIsMoreOpen(false);
                   onOpenSettings();
                 }}
-                className="py-2.5 px-3 rounded-xl border border-slate-700 bg-slate-800/60 text-slate-300 hover:text-white"
+                className={`py-2.5 px-3 rounded-xl border cursor-pointer transition ${
+                  isDark
+                    ? 'border-slate-700 bg-slate-800/60 text-slate-300 hover:text-white'
+                    : 'border-slate-200 bg-slate-100 text-slate-600 hover:text-slate-900'
+                }`}
                 title="Settings"
               >
                 <Settings className="w-4 h-4" />

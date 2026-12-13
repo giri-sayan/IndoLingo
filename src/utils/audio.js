@@ -138,9 +138,20 @@ class SoundFX {
     });
   }
 
+  hasVoice(langCode = 'hi-IN') {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return false;
+    const voicesList = this.voices.length > 0 ? this.voices : window.speechSynthesis.getVoices();
+    const prefix = (langCode || 'hi-IN').split('-')[0].toLowerCase();
+    return voicesList.some(v => v.lang && v.lang.toLowerCase().startsWith(prefix));
+  }
+
   speak(text, langCode = 'hi-IN', rate = 0.9) {
-    if (this.muted || typeof window === 'undefined' || !window.speechSynthesis) return;
-    if (!text || typeof text !== 'string' || !text.trim()) return;
+    if (this.muted || typeof window === 'undefined' || !window.speechSynthesis) {
+      return { ok: false, hasVoice: false };
+    }
+    if (!text || typeof text !== 'string' || !text.trim()) {
+      return { ok: false, hasVoice: false };
+    }
     try {
       window.speechSynthesis.cancel(); // Stop ongoing speech
       const safeLangCode = typeof langCode === 'string' && langCode ? langCode : 'hi-IN';
@@ -148,7 +159,7 @@ class SoundFX {
       const utterance = new SpeechSynthesisUtterance(cleanText || text.trim());
       utterance.lang = safeLangCode;
       utterance.rate = Math.max(0.4, Math.min(1.5, rate)); // Configurable speech rate
-      
+
       // Try to find native voice if available
       const voicesList = this.voices.length > 0 ? this.voices : window.speechSynthesis.getVoices();
       const prefix = safeLangCode.split('-')[0].toLowerCase();
@@ -158,8 +169,10 @@ class SoundFX {
       }
 
       window.speechSynthesis.speak(utterance);
+      return { ok: true, hasVoice: !!voice };
     } catch (e) {
       console.warn('Speech synthesis error:', e);
+      return { ok: false, hasVoice: false };
     }
   }
 }

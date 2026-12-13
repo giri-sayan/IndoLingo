@@ -1,17 +1,182 @@
-import React, { useState } from 'react';
-import { Volume2, Play, X, BookOpen } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Volume2, Play, X, BookOpen, RotateCcw, Eye, EyeOff, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
 import { MATRA_TABLES } from '../data/innovations';
 import Mascot from './Mascot';
 
-export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark' }) {
+function getConsonantStem(consonant, langId) {
+  if (!consonant?.roman) return '';
+  const primary = consonant.roman.split('/')[0].trim();
+  if (langId === 'punjabi' && primary.length > 4) {
+    if (primary.startsWith('ng')) return 'ng';
+    return primary[1] === 'h' ? primary.slice(0, 2) : primary.slice(0, 1);
+  }
+  return primary.replace(/(?:a|o)$/i, '');
+}
+
+function LetterTracingCanvas({ char, isDark, onTraceComplete }) {
+  const canvasRef = useRef(null);
+  const drawingRef = useRef(false);
+  const hasDrawnRef = useRef(false);
+  const [showGhost, setShowGhost] = useState(true);
+  const [strokeCount, setStrokeCount] = useState(0);
+
+  const clearCanvas = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    hasDrawnRef.current = false;
+    setStrokeCount(0);
+  };
+
+  useEffect(() => {
+    clearCanvas();
+  }, [char]);
+
+  const getPos = (e) => {
+    const canvas = canvasRef.current;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY
+    };
+  };
+
+  const handlePointerDown = (e) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const pos = getPos(e);
+    drawingRef.current = true;
+    ctx.beginPath();
+    ctx.moveTo(pos.x, pos.y);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = '#1cb0f6';
+  };
+
+  const handlePointerMove = (e) => {
+    if (!drawingRef.current) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const pos = getPos(e);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+    hasDrawnRef.current = true;
+  };
+
+  const handlePointerUp = () => {
+    if (!drawingRef.current) return;
+    drawingRef.current = false;
+    if (hasDrawnRef.current) {
+      setStrokeCount(prev => {
+        const next = prev + 1;
+        if (next === 1) {
+          onTraceComplete?.();
+        }
+        return next;
+      });
+    }
+  };
+
+  return (
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+          Trace Practice {strokeCount > 0 && '✓'}
+        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setShowGhost(prev => !prev)}
+            className={`px-2.5 py-1 rounded-xl text-[11px] font-black flex items-center gap-1 border cursor-pointer transition ${
+              isDark
+                ? 'bg-[#20333d] border-[#38464f] text-slate-300 hover:text-white'
+                : 'bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            {showGhost ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+            <span>Guide</span>
+          </button>
+          <button
+            type="button"
+            onClick={clearCanvas}
+            className={`px-2.5 py-1 rounded-xl text-[11px] font-black flex items-center gap-1 border cursor-pointer transition ${
+              isDark
+                ? 'bg-[#20333d] border-[#38464f] text-slate-300 hover:text-white'
+                : 'bg-slate-100 border-slate-200 text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Clear</span>
+          </button>
+        </div>
+      </div>
+
+      <div className={`relative w-full h-44 rounded-2xl border-2 overflow-hidden touch-none select-none flex items-center justify-center ${
+        isDark ? 'bg-[#131f24] border-[#38464f]' : 'bg-slate-50 border-slate-200'
+      }`}>
+        {/* Subtle cross guideline */}
+        <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+          <div className={`w-full h-px border-t border-dashed ${isDark ? 'border-[#2b3e48]' : 'border-slate-300'}`} />
+        </div>
+        <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+          <div className={`h-full w-px border-l border-dashed ${isDark ? 'border-[#2b3e48]' : 'border-slate-300'}`} />
+        </div>
+
+        {/* Faint character trace outline */}
+        {showGhost && (
+          <span
+            aria-hidden="true"
+            className={`text-8xl font-black pointer-events-none select-none ${
+              isDark ? 'text-slate-700/60' : 'text-slate-300/80'
+            }`}
+          >
+            {char}
+          </span>
+        )}
+
+        <canvas
+          ref={canvasRef}
+          width={360}
+          height={176}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          className="absolute inset-0 w-full h-full cursor-crosshair touch-none"
+        />
+      </div>
+    </div>
+  );
+}
+
+export default function LettersView({ selectedLanguage, onAwardActivity, theme = 'dark' }) {
   const isDark = theme === 'dark';
+  const langId = selectedLanguage?.id || 'hindi';
+
   const [filter, setFilter] = useState('all'); // 'all' | 'vowel' | 'consonant'
   const [selectedLetter, setSelectedLetter] = useState(null);
   const [activeMatraChar, setActiveMatraChar] = useState(null);
+  const [selectedBlenderConsonant, setSelectedBlenderConsonant] = useState(null);
+  const [voiceWarning, setVoiceWarning] = useState(false);
 
-  // Practice Quiz States (Duolingo Letter Quiz)
+  const [letterMastery, setLetterMastery] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('bhasha_letter_mastery') || '{}');
+    } catch {
+      return {};
+    }
+  });
+
+  // Practice Quiz States
   const [quizMode, setQuizMode] = useState(false);
   const [quizDeck, setQuizDeck] = useState([]);
   const [currentQuizIdx, setCurrentQuizIdx] = useState(0);
@@ -24,20 +189,47 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
   const vowels = alphabet.filter(l => l.type === 'vowel');
   const consonants = alphabet.filter(l => l.type === 'consonant');
 
-  const filteredLetters = filter === 'vowel' 
-    ? vowels 
-    : filter === 'consonant' 
-    ? consonants 
+  const filteredLetters = filter === 'vowel'
+    ? vowels
+    : filter === 'consonant'
+    ? consonants
     : alphabet;
 
-  const matraList = MATRA_TABLES[selectedLanguage?.id] || MATRA_TABLES.hindi || [];
+  const matraList = MATRA_TABLES[langId] || MATRA_TABLES.hindi || [];
+  const activeConsonant = (selectedBlenderConsonant && consonants.some(c => c.char === selectedBlenderConsonant.char))
+    ? selectedBlenderConsonant
+    : consonants[0];
+
+  const getMasteryLevel = (char) => {
+    return Math.min(3, Math.max(0, letterMastery[`${langId}_${char}`] || 0));
+  };
+
+  const bumpMastery = (char, targetLevel, additive = false) => {
+    const key = `${langId}_${char}`;
+    setLetterMastery(prev => {
+      const curr = prev[key] || 0;
+      const next = additive ? Math.min(3, curr + targetLevel) : Math.max(curr, targetLevel);
+      if (next === curr) return prev;
+      const updated = { ...prev, [key]: next };
+      localStorage.setItem('bhasha_letter_mastery', JSON.stringify(updated));
+      if (curr === 0 && next > 0) {
+        const prevCount = Number(localStorage.getItem('bhasha_akshara_count') || 0);
+        localStorage.setItem('bhasha_akshara_count', String(prevCount + 1));
+      }
+      return updated;
+    });
+  };
+
+  const masteredCount = alphabet.filter(a => getMasteryLevel(a.char) >= 2).length;
 
   const handlePlaySound = (char) => {
     sounds.playPop();
-    sounds.speak(char, selectedLanguage?.code || 'hi-IN', 0.9);
+    const res = sounds.speak(char, selectedLanguage?.code || 'hi-IN', 0.9);
+    setVoiceWarning(Boolean(res && res.ok && !res.hasVoice));
+    bumpMastery(char, 1, false);
     try {
       const prev = Number(localStorage.getItem('bhasha_audio_count') || 0);
-      localStorage.setItem('bhasha_audio_count', prev + 1);
+      localStorage.setItem('bhasha_audio_count', String(prev + 1));
     } catch {}
   };
 
@@ -50,7 +242,7 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
         .filter(l => l.char !== letter.char)
         .sort(() => 0.5 - Math.random())
         .slice(0, 3);
-      
+
       const options = [letter, ...distractors]
         .sort(() => 0.5 - Math.random())
         .map(opt => ({
@@ -59,10 +251,7 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
           correct: opt.char === letter.char
         }));
 
-      return {
-        target: letter,
-        options
-      };
+      return { target: letter, options };
     });
 
     setQuizDeck(deck);
@@ -73,11 +262,10 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
     setQuizCompleted(false);
     setSelectedQuizOption(null);
 
-    // Speak initial target letter
     if (deck[0]) {
       setTimeout(() => {
         sounds.speak(deck[0].target.char, selectedLanguage?.code || 'hi-IN');
-      }, 300);
+      }, 250);
     }
   };
 
@@ -86,10 +274,14 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
     sounds.playPop();
     setSelectedQuizOption(opt);
 
+    const currentItem = quizDeck[currentQuizIdx];
     if (opt.correct) {
       sounds.playCorrect();
       setQuizFeedback('correct');
       setQuizScore(prev => prev + 1);
+      if (currentItem?.target?.char) {
+        bumpMastery(currentItem.target.char, 1, true);
+      }
     } else {
       sounds.playWrong();
       setQuizFeedback('wrong');
@@ -106,12 +298,12 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
         sounds.playFanfare();
         confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
         setQuizCompleted(true);
-        onAddGems?.(15);
+        onAwardActivity?.(15, 5);
       }
-    }, 1100);
+    }, 1050);
   };
 
-  // Duolingo Interactive Letters Quiz Modal
+  // Interactive Letters Quiz Modal
   if (quizMode) {
     const qItem = quizDeck[currentQuizIdx];
 
@@ -119,11 +311,10 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
       <div className={`fixed inset-0 z-50 flex flex-col justify-between p-4 sm:p-6 select-none ${
         isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
       }`}>
-        {/* Quiz Header */}
         <div className="max-w-2xl w-full mx-auto flex items-center justify-between gap-4">
           <button
             onClick={() => setQuizMode(false)}
-            className="p-2 rounded-2xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="p-2 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <X className="w-6 h-6 stroke-[2.5]" />
           </button>
@@ -131,24 +322,22 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
           <div className="flex-1 h-3.5 bg-slate-200 dark:bg-[#20333d] rounded-full overflow-hidden">
             <div
               className="h-full bg-[#58cc02] transition-all duration-300 rounded-full"
-              style={{ width: `${((currentQuizIdx) / quizDeck.length) * 100}%` }}
+              style={{ width: `${quizCompleted ? 100 : ((currentQuizIdx) / quizDeck.length) * 100}%` }}
             />
           </div>
 
-          <span className="text-xs font-black text-amber-400 bg-amber-400/10 px-3 py-1 rounded-full">
+          <span className="text-xs font-black text-amber-500 bg-amber-400/10 px-3 py-1 rounded-full">
             +15 XP
           </span>
         </div>
 
-        {/* Quiz Body */}
         <div className="max-w-lg w-full mx-auto flex-1 flex flex-col justify-center items-center text-center py-8">
-          {!quizCompleted ? (
+          {!quizCompleted && qItem ? (
             <div className="space-y-6 w-full animate-in zoom-in-95 duration-200">
               <span className="text-xs font-black uppercase tracking-widest text-slate-400">
-                Tap the matching sound
+                Letter {currentQuizIdx + 1} of {quizDeck.length} • Tap the matching sound
               </span>
 
-              {/* Target Character Card */}
               <div className="flex flex-col items-center justify-center">
                 <button
                   onClick={() => sounds.speak(qItem.target.char, selectedLanguage?.code || 'hi-IN')}
@@ -164,7 +353,6 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
                 </button>
               </div>
 
-              {/* 4 Choices */}
               <div className="grid grid-cols-2 gap-3.5 pt-4">
                 {qItem.options.map((opt, i) => {
                   let btnStyle = isDark
@@ -172,17 +360,18 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
                     : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-400';
 
                   if (selectedQuizOption === opt) {
-                    if (opt.correct) {
-                      btnStyle = 'bg-[#58cc02] border-[#58cc02] text-white';
-                    } else {
-                      btnStyle = 'bg-[#ff4b4b] border-[#ff4b4b] text-white';
-                    }
+                    btnStyle = opt.correct
+                      ? 'bg-[#58cc02] border-[#58cc02] text-white'
+                      : 'bg-[#ff4b4b] border-[#ff4b4b] text-white';
+                  } else if (quizFeedback === 'wrong' && opt.correct) {
+                    btnStyle = 'border-[#58cc02] bg-[#58cc02]/15 text-[#58cc02]';
                   }
 
                   return (
                     <button
                       key={i}
                       onClick={() => handleSelectQuizOption(opt)}
+                      disabled={!!quizFeedback}
                       className={`p-5 rounded-2xl border-2 font-black text-lg sm:text-xl transition shadow-md active:translate-y-1 cursor-pointer ${btnStyle}`}
                     >
                       {opt.roman}
@@ -198,19 +387,18 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
                 Letter Practice Complete!
               </h2>
               <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
-                You mastered {quizScore} out of {quizDeck.length} letters in {selectedLanguage.name}!
+                You scored {quizScore} / {quizDeck.length} in {selectedLanguage.name}! Your character mastery bars leveled up!
               </p>
               <button
                 onClick={() => setQuizMode(false)}
                 className="w-full py-4 rounded-2xl bg-[#58cc02] hover:bg-[#46a302] text-white font-black text-sm uppercase tracking-wider shadow-[0_4px_0_#46a302] cursor-pointer"
               >
-                CLAIM +15 XP
+                CLAIM +15 XP &amp; +5 💎
               </button>
             </div>
           )}
         </div>
 
-        {/* Bottom spacer */}
         <div className="h-6" />
       </div>
     );
@@ -224,19 +412,20 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
           <div>
             <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur flex items-center gap-1.5 w-fit">
               <BookOpen className="w-3.5 h-3.5" />
-              <span>Characters & Letters • {selectedLanguage.name}</span>
+              <span>Characters &amp; Letters • {selectedLanguage.name}</span>
             </span>
             <h1 className="text-2xl sm:text-3xl font-black mt-2">
-              Learn the Letters
+              Learn &amp; Trace the Script
             </h1>
             <p className="text-xs sm:text-sm text-white/90 font-semibold mt-1 max-w-xl">
-              Get to know the authentic sounds and letter shapes of {selectedLanguage.name}. Tap each tile to listen to native pronunciation!
+              Tap any character to hear it, trace strokes on the writing pad, and take quizzes to fill all 3 mastery bars ({masteredCount}/{alphabet.length} mastered).
             </p>
           </div>
 
           <button
             onClick={handleStartQuiz}
-            className="px-6 py-3.5 rounded-2xl bg-white text-emerald-800 font-black text-xs uppercase tracking-wider shadow-lg hover:scale-105 active:scale-95 transition cursor-pointer flex items-center gap-2 shrink-0"
+            disabled={!alphabet.length}
+            className="px-6 py-3.5 rounded-2xl bg-white text-emerald-800 font-black text-xs uppercase tracking-wider shadow-lg hover:scale-105 active:scale-95 transition cursor-pointer flex items-center gap-2 shrink-0 disabled:opacity-50"
           >
             <Play className="w-4 h-4 fill-current" />
             <span>PRACTICE LETTERS (+15 XP)</span>
@@ -244,9 +433,66 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
         </div>
       </div>
 
-      {/* Filter Tabs (All / Vowels / Consonants) */}
+      {voiceWarning && (
+        <div className="px-4 py-2.5 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 text-xs font-bold text-center">
+          Device {selectedLanguage.name} TTS voice isn't installed — use the phonetic sound descriptions &amp; tracing pad below!
+        </div>
+      )}
+
+      {/* Selected Letter Tracing & Detail Drawer */}
+      {selectedLetter && (
+        <div className={`rounded-3xl p-5 sm:p-6 border-2 space-y-4 animate-in fade-in duration-150 ${
+          isDark ? 'bg-[#18262d] border-[#1cb0f6]/60' : 'bg-white border-emerald-400 shadow-md'
+        }`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-[#1cb0f6]/10 border-2 border-[#1cb0f6] flex items-center justify-center text-4xl font-black text-[#1cb0f6] shrink-0">
+                {selectedLetter.char}
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                    Sound: /{selectedLetter.roman}/
+                  </h3>
+                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500">
+                    {selectedLetter.type}
+                  </span>
+                </div>
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+                  {selectedLetter.sound || `Pronounced as "${selectedLetter.roman}" in ${selectedLanguage.name}.`}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => handlePlaySound(selectedLetter.char)}
+                className="px-4 py-2.5 rounded-2xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white font-black text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-md"
+              >
+                <Volume2 className="w-4 h-4" />
+                <span>LISTEN</span>
+              </button>
+              <button
+                onClick={() => setSelectedLetter(null)}
+                className="p-2.5 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                title="Close Drawer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+
+          <LetterTracingCanvas
+            char={selectedLetter.char}
+            isDark={isDark}
+            onTraceComplete={() => bumpMastery(selectedLetter.char, 1, false)}
+          />
+        </div>
+      )}
+
+      {/* Filter Tabs */}
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {[
             { id: 'all', label: 'All Letters' },
             { id: 'vowel', label: 'Vowels (स्वर)' },
@@ -273,17 +519,18 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
         </span>
       </div>
 
-      {/* Duolingo Letter Tiles Grid */}
+      {/* Duolingo Letter Tiles Grid with Live Mastery Bars */}
       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
         {filteredLetters.map((l, idx) => {
           const isSelected = selectedLetter?.char === l.char;
+          const level = getMasteryLevel(l.char);
 
           return (
             <button
               key={idx}
               onClick={() => {
                 setSelectedLetter(l);
-                handlePlaySound(l.char, l.roman);
+                handlePlaySound(l.char);
               }}
               className={`p-4 rounded-3xl border-2 flex flex-col items-center justify-between transition group relative cursor-pointer ${
                 isSelected
@@ -306,99 +553,100 @@ export default function LettersView({ selectedLanguage, onAddGems, theme = 'dark
                 {l.roman}
               </span>
 
-              {/* Duolingo-style 3-bar mastery progress */}
-              <div className="w-full flex items-center gap-1 mt-2.5">
-                <div className="h-1 flex-1 rounded-full bg-[#58cc02]" />
-                <div className="h-1 flex-1 rounded-full bg-[#58cc02]" />
-                <div className="h-1 flex-1 rounded-full bg-[#58cc02]/30" />
+              {/* Dynamic 3-bar mastery progress */}
+              <div className="w-full flex items-center gap-1 mt-2.5" title={`Mastery ${level}/3`}>
+                {[1, 2, 3].map((bar) => (
+                  <div
+                    key={bar}
+                    className={`h-1.5 flex-1 rounded-full transition-colors ${
+                      level >= bar
+                        ? 'bg-[#58cc02]'
+                        : isDark ? 'bg-[#2b3e48]' : 'bg-slate-200'
+                    }`}
+                  />
+                ))}
               </div>
             </button>
           );
         })}
       </div>
 
-      {/* Selected Letter Detail Popup Card */}
-      {selectedLetter && (
-        <div className={`rounded-3xl p-5 border-2 flex items-center justify-between gap-4 animate-in fade-in duration-150 ${
-          isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200 shadow-sm'
-        }`}>
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-[#1cb0f6]/10 border-2 border-[#1cb0f6] flex items-center justify-center text-3xl font-black text-[#1cb0f6] shrink-0">
-              {selectedLetter.char}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                  Sound: /{selectedLetter.roman}/
-                </h3>
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">
-                  {selectedLetter.type}
-                </span>
-              </div>
-              <p className="text-xs font-semibold text-slate-400 mt-0.5">
-                {selectedLetter.sound || `Pronounced as "${selectedLetter.roman}" in ${selectedLanguage.name}.`}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => handlePlaySound(selectedLetter.char, selectedLetter.roman)}
-              className="px-4 py-2.5 rounded-2xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white font-black text-xs uppercase tracking-wider flex items-center gap-2 cursor-pointer shadow-md"
-            >
-              <Volume2 className="w-4 h-4" />
-              <span>REPEAT SOUND</span>
-            </button>
-            <button
-              onClick={() => setSelectedLetter(null)}
-              className="p-2.5 rounded-2xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Vowel Combinations / Matras Section */}
-      {matraList.length > 0 && (
+      {/* Live Consonant + Matra Blender */}
+      {matraList.length > 0 && activeConsonant && (
         <div className={`rounded-3xl p-6 border-2 space-y-4 ${
           isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200 shadow-sm'
         }`}>
           <div>
-            <span className="text-[11px] font-black uppercase tracking-wider text-amber-400">
-              Interactive Matra Engine
+            <span className="text-[11px] font-black uppercase tracking-wider text-amber-500 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5" /> Interactive Matra Blender
             </span>
             <h3 className="text-lg font-black text-slate-900 dark:text-white mt-0.5">
-              Vowel Combinations (मात्रा / உயிரெழுத்துக் குறி)
+              Combine Any Consonant + Vowel Sign ({activeConsonant.char} + मात्रा)
             </h3>
-            <p className="text-xs font-semibold text-slate-400 mt-1">
-              In Indian scripts, vowels attach to consonants as diacritic signs (matras). Tap a vowel sign below to see and hear the combination!
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">
+              Pick a consonant below, then tap any combined syllable to hear how Indian abugida scripts attach vowels!
             </p>
           </div>
 
+          {/* Consonant Selector Strip */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            {consonants.slice(0, 14).map((c, idx) => {
+              const chosen = activeConsonant.char === c.char;
+              return (
+                <button
+                  key={idx}
+                  onClick={() => {
+                    sounds.playPop();
+                    setSelectedBlenderConsonant(c);
+                  }}
+                  className={`px-3.5 py-2 rounded-2xl border-2 font-black text-base transition cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                    chosen
+                      ? 'border-amber-400 bg-amber-400/15 text-amber-500'
+                      : isDark
+                      ? 'bg-[#20333d] border-[#2b3e48] text-slate-200 hover:border-amber-400/50'
+                      : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-amber-400'
+                  }`}
+                >
+                  <span>{c.char}</span>
+                  <span className="text-[10px] font-bold opacity-70">{c.roman.split('/')[0]}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Combined Syllables Grid */}
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-            {matraList.map((m, idx) => (
-              <button
-                key={idx}
-                onClick={() => {
-                  setActiveMatraChar(m);
-                  sounds.playPop();
-                  sounds.speak(m.sample, selectedLanguage?.code || 'hi-IN');
-                }}
-                className={`p-3 rounded-2xl border-2 flex flex-col items-center justify-center transition cursor-pointer ${
-                  activeMatraChar?.sign === m.sign
-                    ? 'border-amber-400 bg-amber-400/10 text-amber-400 font-black'
-                    : isDark
-                    ? 'bg-[#20333d] border-[#2b3e48] hover:border-amber-400/50 text-white'
-                    : 'bg-slate-50 border-slate-200 hover:border-amber-400 text-slate-800'
-                }`}
-              >
-                <span className="text-2xl font-black">{m.sample}</span>
-                <span className="text-[10px] text-slate-400 font-bold mt-1">
-                  Sign: {m.sign} ({m.roman})
-                </span>
-              </button>
-            ))}
+            {matraList.map((m, idx) => {
+              const combinedGlyph = activeConsonant.char + m.sign;
+              const stem = getConsonantStem(activeConsonant, langId);
+              const combinedRoman = `${stem}${m.roman}`;
+
+              return (
+                <button
+                  key={idx}
+                  onClick={() => {
+                    setActiveMatraChar({ ...m, sample: combinedGlyph });
+                    sounds.playPop();
+                    sounds.speak(combinedGlyph, selectedLanguage?.code || 'hi-IN');
+                  }}
+                  className={`p-3 rounded-2xl border-2 flex flex-col items-center justify-center transition cursor-pointer ${
+                    activeMatraChar?.sample === combinedGlyph
+                      ? 'border-amber-400 bg-amber-400/15 text-amber-500 font-black'
+                      : isDark
+                      ? 'bg-[#20333d] border-[#2b3e48] hover:border-amber-400/50 text-white'
+                      : 'bg-slate-50 border-slate-200 hover:border-amber-400 text-slate-800'
+                  }`}
+                >
+                  <span className="text-2xl font-black">{combinedGlyph}</span>
+                  <span className="text-xs font-black text-amber-500 mt-0.5">
+                    {combinedRoman}
+                  </span>
+                  <span className="text-[10px] text-slate-400 font-bold">
+                    {activeConsonant.char} + {m.sign}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       )}

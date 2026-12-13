@@ -5,8 +5,9 @@ import Mascot from './Mascot';
 import { CULTURAL_STORIES } from '../data/languages';
 import { sounds } from '../utils/audio';
 
-export default function CulturalStories({ onEarnChaiPoints, theme = 'dark', onCloseStory }) {
+export default function CulturalStories({ selectedLanguage, onEarnRewards, theme = 'dark', onCloseStory }) {
   const isDark = theme === 'dark';
+  const [filterMode, setFilterMode] = useState('course'); // 'course' | 'all'
   const [activeStory, setActiveStory] = useState(null);
   const [lineIndex, setLineIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
@@ -91,10 +92,12 @@ export default function CulturalStories({ onEarnChaiPoints, theme = 'dark', onCl
         const updated = { ...readStories, [activeStory.id]: true };
         setReadStories(updated);
         localStorage.setItem('bhasha_read_stories', JSON.stringify(updated));
-        onEarnChaiPoints?.(activeStory.xpReward || 15);
+        onEarnRewards?.(activeStory.xpReward || 15, 10);
+      } else {
+        onEarnRewards?.(5, 2);
       }
     }
-  }, [activeStory, lineIndex, readStories, onEarnChaiPoints]);
+  }, [activeStory, lineIndex, readStories, onEarnRewards]);
 
   const handleCheckQuestion = useCallback(() => {
     if (!selectedOption || !isQuestion) return;
@@ -128,12 +131,20 @@ export default function CulturalStories({ onEarnChaiPoints, theme = 'dark', onCl
         } else {
           handleContinue();
         }
+      } else if (isQuestion && questionStatus !== 'correct') {
+        const num = parseInt(e.key, 10);
+        if (!isNaN(num) && num >= 1 && num <= (currentItem?.options?.length || 0)) {
+          e.preventDefault();
+          sounds.playPop();
+          setSelectedOption(currentItem.options[num - 1]);
+          setQuestionStatus('idle');
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeStory, storyCompleted, isQuestion, questionStatus, selectedOption, handleContinue, handleCloseActiveStory, handleCheckQuestion]);
+  }, [activeStory, storyCompleted, isQuestion, currentItem, questionStatus, selectedOption, handleContinue, handleCloseActiveStory, handleCheckQuestion]);
 
   const progressPercent = activeStory 
     ? Math.min(100, ((lineIndex + 1) / activeStory.lines.length) * 100) 
@@ -411,6 +422,10 @@ export default function CulturalStories({ onEarnChaiPoints, theme = 'dark', onCl
   }
 
   // Story Shelf / Bookshelf View (Duolingo Stories Main Tab)
+  const langId = selectedLanguage?.id || 'hindi';
+  const courseStories = CULTURAL_STORIES.filter(s => s.langId === langId);
+  const visibleStories = filterMode === 'course' && courseStories.length > 0 ? courseStories : CULTURAL_STORIES;
+
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-16 select-none">
       {/* Duolingo Stories Banner */}
@@ -419,13 +434,13 @@ export default function CulturalStories({ onEarnChaiPoints, theme = 'dark', onCl
           <div>
             <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur flex items-center gap-1.5 w-fit">
               <BookOpen className="w-3.5 h-3.5" />
-              <span>Duolingo Stories • Chai Edition</span>
+              <span>Duolingo Stories • All 9 Languages</span>
             </span>
             <h1 className="text-2xl sm:text-3xl font-black mt-2">
               Indian Cultural Stories
             </h1>
             <p className="text-xs sm:text-sm text-white/90 font-semibold mt-1 max-w-xl">
-              Listen to interactive dialogues, answer story questions, and learn the genuine street expressions of India!
+              Listen to authentic regional dialogues, answer story checkpoints, and earn bonus XP across all 9 Indian languages!
             </p>
           </div>
           <div className="shrink-0 hidden sm:block">
@@ -434,9 +449,42 @@ export default function CulturalStories({ onEarnChaiPoints, theme = 'dark', onCl
         </div>
       </div>
 
+      {/* Course vs All 9 Languages Filter */}
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => { sounds.playPop(); setFilterMode('course'); }}
+            className={`px-4 py-2 rounded-2xl font-black text-xs uppercase tracking-wider transition cursor-pointer border-2 ${
+              filterMode === 'course'
+                ? 'bg-[#a855f7] border-[#a855f7] text-white shadow-md'
+                : isDark
+                ? 'bg-[#18262d] border-[#38464f] text-slate-300 hover:border-slate-400'
+                : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+            }`}
+          >
+            {selectedLanguage?.name || 'Active Course'} ({courseStories.length})
+          </button>
+          <button
+            onClick={() => { sounds.playPop(); setFilterMode('all'); }}
+            className={`px-4 py-2 rounded-2xl font-black text-xs uppercase tracking-wider transition cursor-pointer border-2 ${
+              filterMode === 'all'
+                ? 'bg-[#a855f7] border-[#a855f7] text-white shadow-md'
+                : isDark
+                ? 'bg-[#18262d] border-[#38464f] text-slate-300 hover:border-slate-400'
+                : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+            }`}
+          >
+            All 9 Languages ({CULTURAL_STORIES.length})
+          </button>
+        </div>
+        <span className="text-xs font-bold text-slate-400">
+          {Object.keys(readStories).length} / {CULTURAL_STORIES.length} Completed
+        </span>
+      </div>
+
       {/* Stories Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {CULTURAL_STORIES.map((story) => {
+        {visibleStories.map((story) => {
           const isRead = !!readStories[story.id];
 
           return (

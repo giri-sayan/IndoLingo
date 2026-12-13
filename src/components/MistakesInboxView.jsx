@@ -4,9 +4,63 @@ import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
 import Mascot from './Mascot';
 
+function getLanguageDistractorPool(selectedLanguage) {
+  const pool = [];
+  selectedLanguage?.units?.forEach(u => {
+    u.lessons?.forEach(l => {
+      l.questions?.forEach(q => {
+        q.options?.forEach(o => {
+          if (o?.text && !pool.includes(o.text)) {
+            pool.push(o.text);
+          }
+        });
+        if (q.targetSentence && !pool.includes(q.targetSentence)) {
+          pool.push(q.targetSentence);
+        }
+      });
+    });
+  });
+
+  if (selectedLanguage?.greeting && !pool.includes(selectedLanguage.greeting)) {
+    pool.push(selectedLanguage.greeting);
+  }
+  if (pool.length < 4 && selectedLanguage?.alphabet) {
+    selectedLanguage.alphabet.slice(0, 8).forEach(a => {
+      const label = `${a.char} (${a.roman})`;
+      if (!pool.includes(label)) pool.push(label);
+    });
+  }
+  return pool;
+}
+
+function buildOptionsForMistake(mistake, selectedLanguage) {
+  const correctText = mistake.answer || mistake.nativeWord;
+  const isEnglishPrompt = /^[A-Za-z0-9\s.,!?'"/-]+$/.test(correctText.trim());
+  const pool = getLanguageDistractorPool(selectedLanguage);
+
+  const filtered = pool
+    .filter(item => {
+      if (item === correctText) return false;
+      const itemIsEnglish = /^[A-Za-z0-9\s.,!?'"/-]+$/.test(item.trim());
+      return isEnglishPrompt ? itemIsEnglish : !itemIsEnglish || pool.length < 6;
+    })
+    .sort(() => 0.5 - Math.random())
+    .slice(0, 3);
+
+  while (filtered.length < 3) {
+    const fallback = pool.find(item => item !== correctText && !filtered.includes(item)) || `Option ${filtered.length + 1}`;
+    filtered.push(fallback);
+  }
+
+  return [
+    { text: correctText, correct: true },
+    ...filtered.map(d => ({ text: d, correct: false }))
+  ].sort(() => 0.5 - Math.random());
+}
+
 export default function MistakesInboxView({
   selectedLanguage,
-  onAddGems,
+  onAwardActivity,
   onPracticeHeart,
   onNavigateLearn,
   theme = 'dark'
@@ -23,6 +77,7 @@ export default function MistakesInboxView({
     }
   });
 
+  const [reviewQueue, setReviewQueue] = useState([]);
   const [isReviewing, setIsReviewing] = useState(false);
   const [reviewIdx, setReviewIdx] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState(null);
@@ -30,12 +85,16 @@ export default function MistakesInboxView({
   const [clearedCount, setClearedCount] = useState(0);
   const [reviewFinished, setReviewFinished] = useState(false);
 
-  // Filter mistakes relevant to active language (or pan-language)
   const activeMistakes = mistakes.filter(m => !m.langId || m.langId === selectedLanguage?.id);
 
   const handleStartReview = () => {
     if (activeMistakes.length === 0) return;
     sounds.playPop();
+    const snapshot = activeMistakes.map(m => ({
+      ...m,
+      options: buildOptionsForMistake(m, selectedLanguage)
+    }));
+    setReviewQueue(snapshot);
     setIsReviewing(true);
     setReviewIdx(0);
     setSelectedAnswer(null);
@@ -44,19 +103,7 @@ export default function MistakesInboxView({
     setReviewFinished(false);
   };
 
-  const currentMistake = activeMistakes[reviewIdx];
-
-  // Options for the current mistake
-  const correctText = currentMistake ? (currentMistake.answer || currentMistake.nativeWord) : '';
-  const options = currentMistake ? [
-    { text: correctText, correct: true },
-    ...[
-      selectedLanguage?.greeting ? selectedLanguage.greeting.split('(')[0].trim() : 'नमस्ते',
-      'धन्यवाद (Thank you)',
-      'हाँ भाई (Yes brother)',
-      'अलविदा (Goodbye)'
-    ].filter(d => d !== correctText).slice(0, 3).map(d => ({ text: d, correct: false }))
-  ] : [];
+  const currentMistake = reviewQueue[reviewIdx];
 
   const handleSelectOption = (opt) => {
     if (feedback) return;
@@ -68,7 +115,6 @@ export default function MistakesInboxView({
       setFeedback('correct');
       setClearedCount(prev => prev + 1);
 
-      // Remove this cleared mistake from localStorage
       try {
         const raw = localStorage.getItem('bhasha_srs_mistakes');
         const list = raw ? JSON.parse(raw) : [];
@@ -79,10 +125,16 @@ export default function MistakesInboxView({
     } else {
       sounds.playWrong();
       setFeedback('wrong');
+      // Re-queue to the end so every mistake must be mastered before clearing
+      setReviewQueue(prev => [...prev, {
+        ...currentMistake,
+        options: buildOptionsForMistake(currentMistake, selectedLanguage)
+      }]);
     }
 
     setTimeout(() => {
-      if (reviewIdx + 1 < activeMistakes.length) {
+      const nextLength = opt.correct ? reviewQueue.length : reviewQueue.length + 1;
+      if (reviewIdx + 1 < nextLength) {
         setReviewIdx(prev => prev + 1);
         setSelectedAnswer(null);
         setFeedback(null);
@@ -91,22 +143,24 @@ export default function MistakesInboxView({
         confetti({ particleCount: 110, spread: 70, origin: { y: 0.6 } });
         setReviewFinished(true);
         onPracticeHeart?.();
-        onAddGems?.(15);
+        onAwardActivity?.(15, 10);
       }
     }, 1100);
   };
 
   // Review Session Screen
   if (isReviewing && currentMistake) {
+    const options = currentMistake.options || [];
+
     return (
       <div className={`fixed inset-0 z-50 flex flex-col justify-between p-4 sm:p-6 select-none ${
         isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
       }`}>
-        {/* Review Top Header */}
+        {/* Top Header */}
         <div className="max-w-2xl w-full mx-auto flex items-center justify-between gap-4">
           <button
             onClick={() => setIsReviewing(false)}
-            className="p-2 rounded-2xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            className="p-2 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <X className="w-6 h-6 stroke-[2.5]" />
           </button>
@@ -114,7 +168,7 @@ export default function MistakesInboxView({
           <div className="flex-1 h-3.5 bg-slate-200 dark:bg-[#20333d] rounded-full overflow-hidden">
             <div
               className="h-full bg-[#58cc02] transition-all duration-300 rounded-full"
-              style={{ width: `${((reviewIdx) / activeMistakes.length) * 100}%` }}
+              style={{ width: `${reviewFinished ? 100 : ((reviewIdx) / Math.max(1, reviewQueue.length)) * 100}%` }}
             />
           </div>
 
@@ -124,12 +178,12 @@ export default function MistakesInboxView({
           </div>
         </div>
 
-        {/* Review Question Body */}
+        {/* Review Body */}
         <div className="max-w-md w-full mx-auto flex-1 flex flex-col justify-center items-center text-center py-6">
           {!reviewFinished ? (
             <div className="space-y-6 w-full animate-in zoom-in-95 duration-200">
               <span className="text-xs font-black uppercase tracking-widest text-[#ff4b4b] bg-rose-500/10 px-3 py-1 rounded-full">
-                Reviewing Previous Mistake
+                Mistake {reviewIdx + 1} of {reviewQueue.length}
               </span>
 
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
@@ -150,7 +204,7 @@ export default function MistakesInboxView({
                 </div>
               )}
 
-              {/* 4 Choices */}
+              {/* Shuffled Choices */}
               <div className="space-y-3 pt-2 text-left">
                 {options.map((opt, i) => {
                   let btnStyle = isDark
@@ -158,27 +212,38 @@ export default function MistakesInboxView({
                     : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-400';
 
                   if (selectedAnswer === opt) {
-                    if (opt.correct) {
-                      btnStyle = 'bg-[#58cc02] border-[#58cc02] text-white';
-                    } else {
-                      btnStyle = 'bg-[#ff4b4b] border-[#ff4b4b] text-white';
-                    }
+                    btnStyle = opt.correct
+                      ? 'bg-[#58cc02] border-[#58cc02] text-white'
+                      : 'bg-[#ff4b4b] border-[#ff4b4b] text-white';
+                  } else if (feedback === 'wrong' && opt.correct) {
+                    btnStyle = 'border-[#58cc02] bg-[#58cc02]/15 text-[#58cc02]';
                   }
 
                   return (
                     <button
                       key={i}
                       onClick={() => handleSelectOption(opt)}
+                      disabled={!!feedback}
                       className={`w-full p-4 rounded-2xl border-2 font-bold text-base transition shadow-sm active:translate-y-1 cursor-pointer flex items-center justify-between ${btnStyle}`}
                     >
                       <span>{opt.text}</span>
                       {selectedAnswer === opt && opt.correct && (
-                        <CheckCircle2 className="w-5 h-5 text-white" />
+                        <CheckCircle2 className="w-5 h-5 text-white shrink-0" />
                       )}
                     </button>
                   );
                 })}
               </div>
+
+              {feedback && currentMistake.meaning && (
+                <div className={`p-3 rounded-2xl text-xs font-bold ${
+                  feedback === 'correct'
+                    ? 'bg-[#58cc02]/15 text-[#58cc02]'
+                    : 'bg-rose-500/15 text-rose-500'
+                }`}>
+                  {currentMistake.meaning}
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-6 animate-in zoom-in-95 duration-300">
@@ -210,22 +275,21 @@ export default function MistakesInboxView({
     );
   }
 
-  // Mistakes Inbox Main Dashboard (Duolingo Style)
+  // Mistakes Inbox Main Dashboard
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-16 select-none">
-      {/* Duolingo Mistakes Inbox Header */}
       <div className="bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-700 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
         <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur flex items-center gap-1.5 w-fit">
               <AlertCircle className="w-3.5 h-3.5" />
-              <span>Duolingo Practice Hub</span>
+              <span>Practice Hub • {selectedLanguage?.name}</span>
             </span>
             <h1 className="text-2xl sm:text-3xl font-black mt-2">
               Mistakes Inbox
             </h1>
             <p className="text-xs sm:text-sm text-white/90 font-semibold mt-1 max-w-xl">
-              Review mistakes from your recent lessons to reinforce your memory and refill hearts for free!
+              Review mistakes from your recent lessons to reinforce memory and refill hearts for free!
             </p>
           </div>
 
@@ -235,7 +299,6 @@ export default function MistakesInboxView({
         </div>
       </div>
 
-      {/* Main Inbox Card */}
       {activeMistakes.length > 0 ? (
         <div className={`rounded-3xl p-6 sm:p-8 border-2 space-y-6 ${
           isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200 shadow-sm'
@@ -250,7 +313,7 @@ export default function MistakesInboxView({
                   {activeMistakes.length} {activeMistakes.length === 1 ? 'Mistake' : 'Mistakes'} to Review
                 </h3>
                 <p className="text-xs font-semibold text-slate-400 mt-0.5">
-                  Clear these questions to regain full confidence and refill +1 Heart!
+                  Clear these questions to regain confidence and refill +1 Heart!
                 </p>
               </div>
             </div>
@@ -264,7 +327,6 @@ export default function MistakesInboxView({
             </button>
           </div>
 
-          {/* List of Captured Mistakes */}
           <div className="space-y-3">
             <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">
               Questions in your queue:
@@ -286,20 +348,17 @@ export default function MistakesInboxView({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => sounds.speak(m.nativeWord || m.answer, selectedLanguage?.code || 'hi-IN')}
-                    className="p-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:text-white transition cursor-pointer"
-                  >
-                    <Volume2 className="w-4 h-4" />
-                  </button>
-                </div>
+                <button
+                  onClick={() => sounds.speak(m.nativeWord || m.answer, selectedLanguage?.code || 'hi-IN')}
+                  className="p-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:text-white transition cursor-pointer"
+                >
+                  <Volume2 className="w-4 h-4" />
+                </button>
               </div>
             ))}
           </div>
         </div>
       ) : (
-        /* Zero-State: Inbox is completely empty */
         <div className={`rounded-3xl p-8 sm:p-12 border-2 text-center space-y-5 ${
           isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200 shadow-sm'
         }`}>
@@ -316,7 +375,7 @@ export default function MistakesInboxView({
               Your Mistakes Inbox is Empty!
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 font-semibold max-w-md mx-auto mt-1 leading-relaxed">
-              Great job! Whenever you make a mistake in any lesson, it will appear here so you can review and practice it anytime.
+              Great job! Whenever you miss a question in any {selectedLanguage?.name} lesson, it appears here so you can practice and master it anytime.
             </p>
           </div>
 

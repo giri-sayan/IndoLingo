@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import LessonPath from './components/LessonPath';
@@ -6,59 +6,152 @@ import RightSidebar from './components/RightSidebar';
 import LessonModal from './components/LessonModal';
 import GuidebookModal from './components/GuidebookModal';
 import LanguageSelectorModal from './components/LanguageSelectorModal';
-import AksharaTrainer from './components/AksharaTrainer';
-import CulturalStories from './components/CulturalStories';
-import Leaderboard from './components/Leaderboard';
-import QuestsView from './components/QuestsView';
-import ShopView from './components/ShopView';
-import ProfileView from './components/ProfileView';
 import SettingsModal from './components/SettingsModal';
 import InstallAppModal from './components/InstallAppModal';
-import { INDIAN_LANGUAGES } from './data/languages';
+import { INDIAN_LANGUAGES_META, getCourseMeta, loadCourse } from './data/coursesMeta';
 import { sounds } from './utils/audio';
 
+const AksharaTrainer = lazy(() => import('./components/AksharaTrainer'));
+const CulturalStories = lazy(() => import('./components/CulturalStories'));
+const Leaderboard = lazy(() => import('./components/Leaderboard'));
+const QuestsView = lazy(() => import('./components/QuestsView'));
+const ShopView = lazy(() => import('./components/ShopView'));
+const ProfileView = lazy(() => import('./components/ProfileView'));
+
+const HEART_REGEN_MS = 30 * 60 * 1000; // 1 heart every 30 minutes
+
+function getTodayKey() {
+  return new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local timezone
+}
+
+function getYesterdayKey() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d.toLocaleDateString('en-CA');
+}
+
+const VALID_TABS = [
+  'learn', 'letters', 'practice', 'akshara', 'mistakes',
+  'roleplay', 'matrix', 'leaderboard', 'quests', 'shop', 'profile', 'stories'
+];
+
+function ViewLoader() {
+  return (
+    <div className="max-w-4xl mx-auto py-16 flex flex-col items-center justify-center gap-3 text-slate-400">
+      <div className="w-10 h-10 rounded-full border-4 border-emerald-500/30 border-t-emerald-500 animate-spin" />
+      <p className="text-xs font-black uppercase tracking-wider">Loading studio...</p>
+    </div>
+  );
+}
+
 export default function App() {
-  // Theme state: 'light' | 'dark' (Defaulting to Duolingo dark mode, strictly sanitizing any legacy 'saffron' values)
+  // Theme state: 'light' | 'dark'
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('bhasha_theme');
     return saved === 'light' ? 'light' : 'dark';
   });
 
-
-  // Selected Indian language (defaults to Hindi, supports ?lang= URL query param)
-  const [selectedLanguage, setSelectedLanguage] = useState(() => {
+  // Selected Indian language ID (lazy-loaded full course data)
+  const [selectedLangId, setSelectedLangId] = useState(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const langParam = params.get('lang');
       if (langParam) {
-        const found = INDIAN_LANGUAGES.find(l => l.id.toLowerCase() === langParam.toLowerCase());
-        if (found) return found;
+        const found = INDIAN_LANGUAGES_META.find(l => l.id.toLowerCase() === langParam.toLowerCase());
+        if (found) return found.id;
       }
     }
     const saved = localStorage.getItem('bhasha_lang');
-    if (saved) {
-      const found = INDIAN_LANGUAGES.find(l => l.id === saved);
-      if (found) return found;
+    if (saved && INDIAN_LANGUAGES_META.some(l => l.id === saved)) {
+      return saved;
     }
-    return INDIAN_LANGUAGES[0];
+    return 'hindi';
   });
 
-  // Navigation tab: 'learn' | 'letters' | 'practice' | 'mistakes' | 'roleplay' | 'matrix' | 'leaderboard' | 'quests' | 'shop' | 'stories' | 'profile'
+  const [courseMap, setCourseMap] = useState({});
+  const selectedMeta = getCourseMeta(selectedLangId);
+  const activeCourse = courseMap[selectedLangId] || null;
+  const isCourseLoading = !activeCourse;
+  const selectedLanguage = activeCourse || { ...selectedMeta, units: [], alphabet: [] };
+
+  // Navigation tab
   const [activeTab, setActiveTab] = useState(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get('tab');
-      if (tabParam && ['learn', 'letters', 'practice', 'akshara', 'mistakes', 'roleplay', 'matrix', 'leaderboard', 'quests', 'shop', 'profile', 'stories'].includes(tabParam)) {
+      if (tabParam && VALID_TABS.includes(tabParam)) {
         return tabParam;
       }
     }
     return 'learn';
   });
 
-  // Gamification states
-  const [streak, setStreak] = useState(() => Number(localStorage.getItem('bhasha_streak') || 3));
+  // Completed lessons persistence
+  const [completedLessons, setCompletedLessons] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('bhasha_completed') || '{}');
+    } catch {
+      return {};
+    }
+  });
+
+  const completedLessonsCount = Object.keys(completedLessons).filter(k => !k.startsWith('chest_')).length;
+
+  // Real XP, Streak & Freeze, Daily Goal, Gems, and Hearts states
+  const [totalXP, setTotalXP] = useState(() => {
+    const saved = localStorage.getItem('bhasha_xp');
+    if (saved !== null && !Number.isNaN(Number(saved))) {
+      return Number(saved);
+    }
+    try {
+      const completed = JSON.parse(localStorage.getItem('bhasha_completed') || '{}');
+      const count = Object.keys(completed).filter(k => !k.startsWith('chest_')).length;
+      return 350 + count * 50;
+    } catch {
+      return 350;
+    }
+  });
+
+  const [streakFreezes, setStreakFreezes] = useState(() => {
+    const saved = localStorage.getItem('bhasha_streak_freezes');
+    return saved !== null && !Number.isNaN(Number(saved)) ? Number(saved) : 1;
+  });
+
+  const [streak, setStreak] = useState(() => {
+    const saved = Number(localStorage.getItem('bhasha_streak') || 3);
+    const lastActive = localStorage.getItem('bhasha_last_active_date');
+    const today = getTodayKey();
+    const yesterday = getYesterdayKey();
+    if (!lastActive || lastActive === today || lastActive === yesterday) {
+      return saved;
+    }
+    const freezes = Number(localStorage.getItem('bhasha_streak_freezes') || 0);
+    if (freezes > 0) {
+      localStorage.setItem('bhasha_streak_freezes', String(freezes - 1));
+      localStorage.setItem('bhasha_last_active_date', yesterday);
+      return saved;
+    }
+    return 0;
+  });
+
+  const [dailyStats, setDailyStats] = useState(() => {
+    const today = getTodayKey();
+    try {
+      const parsed = JSON.parse(localStorage.getItem('bhasha_daily_stats') || 'null');
+      if (parsed && parsed.date === today) {
+        return { date: today, xp: parsed.xp || 0, lessons: parsed.lessons || 0, comboXp: parsed.comboXp || 0 };
+      }
+    } catch {}
+    return { date: today, xp: 0, lessons: 0, comboXp: 0 };
+  });
+
   const [gems, setGems] = useState(() => Number(localStorage.getItem('bhasha_gems') || 280));
   const [hearts, setHearts] = useState(() => Number(localStorage.getItem('bhasha_hearts') || 5));
+  const [lastHeartLostAt, setLastHeartLostAt] = useState(() => {
+    const saved = localStorage.getItem('bhasha_heart_lost_at');
+    return saved ? Number(saved) : null;
+  });
+
   const [dailyGoalXP, setDailyGoalXP] = useState(() => Number(localStorage.getItem('bhasha_daily_goal') || 20));
   const [equippedOutfit, setEquippedOutfit] = useState(() => localStorage.getItem('bhasha_outfit') || 'default');
   const [unlockedOutfits, setUnlockedOutfits] = useState(() => {
@@ -66,14 +159,6 @@ export default function App() {
       return JSON.parse(localStorage.getItem('bhasha_outfits') || '["default"]');
     } catch {
       return ['default'];
-    }
-  });
-
-  const [completedLessons, setCompletedLessons] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('bhasha_completed') || '{}');
-    } catch {
-      return {};
     }
   });
 
@@ -89,6 +174,19 @@ export default function App() {
   const [activeUnit, setActiveUnit] = useState(null);
   const [guidebookUnit, setGuidebookUnit] = useState(null);
 
+  // Lazy load active course module
+  useEffect(() => {
+    let cancelled = false;
+    if (!courseMap[selectedLangId]) {
+      loadCourse(selectedLangId).then((course) => {
+        if (!cancelled && course) {
+          setCourseMap(prev => ({ ...prev, [selectedLangId]: course }));
+        }
+      });
+    }
+    return () => { cancelled = true; };
+  }, [selectedLangId, courseMap]);
+
   // Apply theme to <html> element
   useEffect(() => {
     const root = document.documentElement;
@@ -101,26 +199,72 @@ export default function App() {
     localStorage.setItem('bhasha_theme', theme);
   }, [theme]);
 
-  // Sync to localStorage
+  // Sync selected course ID
   useEffect(() => {
-    localStorage.setItem('bhasha_lang', selectedLanguage.id);
-  }, [selectedLanguage]);
+    localStorage.setItem('bhasha_lang', selectedLangId);
+  }, [selectedLangId]);
 
-  // Synchronize deep-linking on browser history navigation
+  // Sync gamification states to localStorage
+  useEffect(() => {
+    localStorage.setItem('bhasha_streak', streak);
+    localStorage.setItem('bhasha_streak_freezes', streakFreezes);
+    localStorage.setItem('bhasha_xp', totalXP);
+    localStorage.setItem('bhasha_daily_stats', JSON.stringify(dailyStats));
+    localStorage.setItem('bhasha_gems', gems);
+    localStorage.setItem('bhasha_hearts', hearts);
+    if (lastHeartLostAt) {
+      localStorage.setItem('bhasha_heart_lost_at', String(lastHeartLostAt));
+    } else {
+      localStorage.removeItem('bhasha_heart_lost_at');
+    }
+    localStorage.setItem('bhasha_daily_goal', dailyGoalXP);
+    localStorage.setItem('bhasha_outfit', equippedOutfit);
+    localStorage.setItem('bhasha_outfits', JSON.stringify(unlockedOutfits));
+    localStorage.setItem('bhasha_completed', JSON.stringify(completedLessons));
+  }, [streak, streakFreezes, totalXP, dailyStats, gems, hearts, lastHeartLostAt, dailyGoalXP, equippedOutfit, unlockedOutfits, completedLessons]);
+
+  // Passive Heart Regeneration check (every 30s when < 5 hearts)
+  useEffect(() => {
+    if (hearts >= 5 || !lastHeartLostAt) return;
+
+    const checkRegen = () => {
+      const now = Date.now();
+      const elapsed = now - lastHeartLostAt;
+      if (elapsed >= HEART_REGEN_MS) {
+        const gained = Math.floor(elapsed / HEART_REGEN_MS);
+        setHearts(prev => {
+          const next = Math.min(5, prev + gained);
+          setLastHeartLostAt(next >= 5 ? null : lastHeartLostAt + gained * HEART_REGEN_MS);
+          return next;
+        });
+      }
+    };
+
+    checkRegen();
+    const timer = setInterval(checkRegen, 30000);
+    return () => clearInterval(timer);
+  }, [hearts, lastHeartLostAt]);
+
+  // Deep-link synchronization on popstate
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = () => {
       const params = new URLSearchParams(window.location.search);
+      const langParam = params.get('lang');
+      if (langParam) {
+        const found = INDIAN_LANGUAGES_META.find(l => l.id.toLowerCase() === langParam.toLowerCase());
+        if (found) setSelectedLangId(found.id);
+      }
       const tabParam = params.get('tab');
-      if (tabParam && ['learn', 'letters', 'practice', 'akshara', 'mistakes', 'roleplay', 'matrix', 'leaderboard', 'quests', 'shop', 'profile', 'stories'].includes(tabParam)) {
+      if (tabParam && VALID_TABS.includes(tabParam)) {
         setActiveTab(tabParam);
       }
       const lessonParam = params.get('lesson');
-      if (lessonParam) {
-        const allLessons = selectedLanguage.units?.flatMap(u => u.lessons || []) || [];
+      if (lessonParam && activeCourse) {
+        const allLessons = activeCourse.units?.flatMap(u => u.lessons || []) || [];
         const targetLesson = allLessons.find(l => l.id === lessonParam);
         if (targetLesson) {
-          const targetUnit = selectedLanguage.units.find(u => u.lessons?.some(l => l.id === targetLesson.id));
+          const targetUnit = activeCourse.units.find(u => u.lessons?.some(l => l.id === targetLesson.id));
           setActiveLesson(targetLesson);
           setActiveUnit(targetUnit);
         }
@@ -128,28 +272,18 @@ export default function App() {
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [selectedLanguage]);
+  }, [activeCourse]);
 
-  // Synchronize URL query params whenever activeTab or selectedLanguage changes
+  // Sync URL query params cleanly
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
-    if (url.searchParams.get('tab') !== activeTab || url.searchParams.get('lang') !== selectedLanguage.id) {
+    if (url.searchParams.get('tab') !== activeTab || url.searchParams.get('lang') !== selectedLangId) {
       url.searchParams.set('tab', activeTab);
-      url.searchParams.set('lang', selectedLanguage.id);
+      url.searchParams.set('lang', selectedLangId);
       window.history.replaceState(null, '', url.toString());
     }
-  }, [activeTab, selectedLanguage]);
-
-  useEffect(() => {
-    localStorage.setItem('bhasha_streak', streak);
-    localStorage.setItem('bhasha_gems', gems);
-    localStorage.setItem('bhasha_hearts', hearts);
-    localStorage.setItem('bhasha_daily_goal', dailyGoalXP);
-    localStorage.setItem('bhasha_outfit', equippedOutfit);
-    localStorage.setItem('bhasha_outfits', JSON.stringify(unlockedOutfits));
-    localStorage.setItem('bhasha_completed', JSON.stringify(completedLessons));
-  }, [streak, gems, hearts, dailyGoalXP, equippedOutfit, unlockedOutfits, completedLessons]);
+  }, [activeTab, selectedLangId]);
 
   // Toggle Theme
   const handleToggleTheme = () => {
@@ -167,23 +301,51 @@ export default function App() {
     setShowTransliteration(prev => !prev);
   };
 
+  // Unified reward & daily goal progression
+  const recordActivityReward = useCallback(({ xp = 0, earnedGems = 0, comboXp = 0, countLesson = false }) => {
+    const today = getTodayKey();
+    const lastActive = localStorage.getItem('bhasha_last_active_date');
+    if (lastActive !== today) {
+      localStorage.setItem('bhasha_last_active_date', today);
+      setStreak(prev => Math.max(1, prev + 1));
+    }
+
+    if (xp > 0) {
+      setTotalXP(prev => prev + xp);
+    }
+    if (earnedGems > 0) {
+      setGems(prev => prev + earnedGems);
+    }
+
+    setDailyStats(prev => {
+      const base = prev.date === today ? prev : { date: today, xp: 0, lessons: 0, comboXp: 0 };
+      return {
+        date: today,
+        xp: base.xp + xp,
+        lessons: base.lessons + (countLesson ? 1 : 0),
+        comboXp: base.comboXp + comboXp
+      };
+    });
+  }, []);
+
   // Start a lesson
   const handleStartLesson = (lesson, unit) => {
     if (hearts <= 0) {
       setHearts(5);
+      setLastHeartLostAt(null);
     }
     setActiveLesson(lesson);
     setActiveUnit(unit);
   };
 
-  // Jump to lesson & unlock prior lessons in path
+  // Jump to lesson / test-out unlock prior lessons in path
   const handleUnlockUpToLesson = (targetLessonId) => {
     const allLessons = selectedLanguage.units?.flatMap(u => u.lessons || []) || [];
     const targetIdx = allLessons.findIndex(l => l.id === targetLessonId);
     if (targetIdx !== -1) {
       setCompletedLessons(prev => {
         const next = { ...prev };
-        for (let i = 0; i <= targetIdx; i++) {
+        for (let i = 0; i < targetIdx; i++) {
           next[allLessons[i].id] = true;
         }
         return next;
@@ -195,31 +357,56 @@ export default function App() {
   // Practice to earn +1 heart for free
   const handlePracticeHeart = () => {
     sounds.playCorrect();
-    setHearts(prev => Math.min(5, prev + 1));
+    setHearts(prev => {
+      const next = Math.min(5, prev + 1);
+      if (next >= 5) setLastHeartLostAt(null);
+      return next;
+    });
   };
 
   // Complete a lesson
-  const handleCompleteLesson = (lessonId, _xp, isFlawless = false) => {
+  const handleCompleteLesson = (lessonId, earnedXp = 20, isFlawless = false, comboXp = 0) => {
     setCompletedLessons(prev => ({ ...prev, [lessonId]: true }));
-    setGems(prev => prev + 25 + (isFlawless ? 5 : 0));
-    setStreak(prev => prev + 1);
+    const rewardGems = 25 + (isFlawless ? 5 : 0);
+    recordActivityReward({
+      xp: earnedXp,
+      earnedGems: rewardGems,
+      comboXp,
+      countLesson: true
+    });
   };
 
   // Deduct heart on mistake
   const handleDeductHeart = () => {
-    setHearts(prev => Math.max(0, prev - 1));
+    setHearts(prev => {
+      const next = Math.max(0, prev - 1);
+      if (next < 5) {
+        setLastHeartLostAt(curr => curr || Date.now());
+      }
+      return next;
+    });
   };
 
-  // Refill hearts with Chai points (20 gems)
+  // Refill hearts with Gems (20 gems)
   const handleRefillHearts = () => {
     if (gems >= 20 && hearts < 5) {
       sounds.playCorrect();
       setGems(prev => prev - 20);
       setHearts(5);
+      setLastHeartLostAt(null);
     }
   };
 
-  // Spend gems for shop items
+  // Buy Streak Freeze in Shop (50 gems, max 2)
+  const handleBuyStreakFreeze = () => {
+    if (gems >= 50 && streakFreezes < 2) {
+      sounds.playFanfare();
+      setGems(prev => prev - 50);
+      setStreakFreezes(prev => Math.min(2, prev + 1));
+    }
+  };
+
+  // Spend gems for shop outfits
   const handleSpendGems = (amount, outfitId) => {
     if (gems >= amount) {
       setGems(prev => prev - amount);
@@ -244,8 +431,12 @@ export default function App() {
   const handleResetProgress = () => {
     setCompletedLessons({});
     setStreak(1);
+    setTotalXP(0);
+    setDailyStats({ date: getTodayKey(), xp: 0, lessons: 0, comboXp: 0 });
+    setStreakFreezes(1);
     setGems(100);
     setHearts(5);
+    setLastHeartLostAt(null);
     setEquippedOutfit('default');
     setUnlockedOutfits(['default']);
     localStorage.removeItem('bhasha_completed');
@@ -254,18 +445,24 @@ export default function App() {
     localStorage.removeItem('bhasha_flawless');
     localStorage.removeItem('bhasha_akshara_count');
     localStorage.removeItem('bhasha_audio_count');
+    localStorage.removeItem('bhasha_letter_mastery');
+    localStorage.removeItem('bhasha_srs_mistakes');
+    localStorage.removeItem('bhasha_xp');
+    localStorage.removeItem('bhasha_daily_stats');
+    localStorage.removeItem('bhasha_last_active_date');
+    localStorage.removeItem('bhasha_heart_lost_at');
     sounds.playPop();
   };
 
-  const completedLessonsCount = Object.keys(completedLessons).filter(k => !k.startsWith('chest_')).length;
+  const nextHeartAt = hearts < 5 && lastHeartLostAt ? lastHeartLostAt + HEART_REGEN_MS : null;
 
   return (
     <div className={`min-h-screen flex flex-row font-sans transition-colors duration-200 overflow-x-clip max-w-full w-full ${
-      theme === 'light' 
+      theme === 'light'
         ? 'bg-white text-slate-800'
         : 'bg-[#131f24] text-white'
     }`}>
-      
+
       {/* Duolingo Left Fixed Navigation Sidebar */}
       <Sidebar
         activeTab={activeTab}
@@ -280,21 +477,23 @@ export default function App() {
         onOpenInstallModal={() => setIsInstallModalOpen(true)}
       />
 
-      {/* Main Column (Header + Content Area) */}
+      {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0 max-w-full overflow-x-clip">
-        
-        {/* Top Header Bar (Mobile/Tablet only for Learn view, or compact top bar for other full-width views) */}
+
+        {/* Top Header Bar */}
         <Header
           selectedLanguage={selectedLanguage}
-          allLanguages={INDIAN_LANGUAGES}
+          allLanguages={INDIAN_LANGUAGES_META}
           onSelectLanguage={(lang) => {
-            setSelectedLanguage(lang);
+            setSelectedLangId(lang.id);
             setActiveTab('learn');
           }}
           onOpenLanguageSelector={() => setIsLangModalOpen(true)}
           streak={streak}
+          streakFreezes={streakFreezes}
           gems={gems}
           hearts={hearts}
+          nextHeartAt={nextHeartAt}
           completedLessonsCount={completedLessonsCount}
           onRefillHearts={handleRefillHearts}
           onPracticeHeart={handlePracticeHeart}
@@ -312,14 +511,14 @@ export default function App() {
 
         {/* Dynamic Main View */}
         <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 lg:pb-12 max-w-full overflow-x-clip">
-          
+
           {activeTab === 'learn' && (
             <div className="flex flex-col xl:flex-row gap-6 xl:gap-8 items-start justify-center w-full">
-              {/* Central Duolingo Snake Path */}
               <div className="flex-1 w-full max-w-xl mx-auto">
                 <LessonPath
-                  key={selectedLanguage.id}
+                  key={selectedLangId}
                   selectedLanguage={selectedLanguage}
+                  isLoading={isCourseLoading}
                   completedLessons={completedLessons}
                   onStartLesson={handleStartLesson}
                   onUnlockUpToLesson={handleUnlockUpToLesson}
@@ -330,18 +529,25 @@ export default function App() {
                 />
               </div>
 
-              {/* Right Gamification Sidebar */}
               <RightSidebar
                 selectedLanguage={selectedLanguage}
                 onOpenLanguageSelector={() => setIsLangModalOpen(true)}
                 streak={streak}
+                streakFreezes={streakFreezes}
                 hearts={hearts}
+                nextHeartAt={nextHeartAt}
                 gems={gems}
+                totalXP={totalXP}
+                dailyXP={dailyStats.xp}
+                dailyGoalXP={dailyGoalXP}
+                dailyLessons={dailyStats.lessons}
+                dailyComboXP={dailyStats.comboXp}
                 onRefillHearts={handleRefillHearts}
                 onPracticeHeart={handlePracticeHeart}
                 onOpenLeagues={() => setActiveTab('leaderboard')}
                 onOpenQuests={() => setActiveTab('quests')}
                 onOpenShop={() => setActiveTab('shop')}
+                onSelectTab={setActiveTab}
                 equippedOutfit={equippedOutfit}
                 completedLessonsCount={completedLessonsCount}
                 theme={theme}
@@ -350,69 +556,88 @@ export default function App() {
           )}
 
           {['letters', 'practice', 'akshara', 'mistakes', 'roleplay', 'matrix'].includes(activeTab) && (
-            <AksharaTrainer
-              key={selectedLanguage.id}
-              selectedLanguage={selectedLanguage}
-              onAddGems={(amount) => setGems(prev => prev + amount)}
-              onPracticeHeart={handlePracticeHeart}
-              onNavigateLearn={() => setActiveTab('learn')}
-              initialSubMode={
-                activeTab === 'mistakes' ? 'mistakes' :
-                activeTab === 'roleplay' ? 'roleplay' :
-                activeTab === 'matrix' ? 'matrix' : 'letters'
-              }
-              theme={theme}
-            />
+            <Suspense fallback={<ViewLoader />}>
+              <AksharaTrainer
+                key={selectedLangId}
+                selectedLanguage={selectedLanguage}
+                onAddGems={(amount) => recordActivityReward({ earnedGems: amount })}
+                onAwardActivity={(xpAmt, gemsAmt = 5) => recordActivityReward({ xp: xpAmt, earnedGems: gemsAmt })}
+                onPracticeHeart={handlePracticeHeart}
+                onNavigateLearn={() => setActiveTab('learn')}
+                initialSubMode={
+                  activeTab === 'mistakes' ? 'mistakes' :
+                  activeTab === 'roleplay' ? 'roleplay' :
+                  activeTab === 'matrix' ? 'matrix' : 'letters'
+                }
+                theme={theme}
+              />
+            </Suspense>
           )}
 
           {activeTab === 'leaderboard' && (
-            <Leaderboard
-              userXP={350 + completedLessonsCount * 50}
-              completedLessonsCount={completedLessonsCount}
-              equippedOutfit={equippedOutfit}
-              theme={theme}
-            />
+            <Suspense fallback={<ViewLoader />}>
+              <Leaderboard
+                userXP={totalXP}
+                completedLessonsCount={completedLessonsCount}
+                equippedOutfit={equippedOutfit}
+                theme={theme}
+              />
+            </Suspense>
           )}
 
-
           {activeTab === 'quests' && (
-            <QuestsView
-              completedLessonsCount={completedLessonsCount}
-              onAddGems={(amount) => setGems(prev => prev + amount)}
-              theme={theme}
-            />
+            <Suspense fallback={<ViewLoader />}>
+              <QuestsView
+                completedLessonsCount={completedLessonsCount}
+                dailyXP={dailyStats.xp}
+                dailyGoalXP={dailyGoalXP}
+                dailyLessons={dailyStats.lessons}
+                dailyComboXP={dailyStats.comboXp}
+                onAddGems={(amount) => setGems(prev => prev + amount)}
+                theme={theme}
+              />
+            </Suspense>
           )}
 
           {activeTab === 'shop' && (
-            <ShopView
-              gems={gems}
-              hearts={hearts}
-              onRefillHearts={handleRefillHearts}
-              onSpendGems={handleSpendGems}
-              equippedOutfit={equippedOutfit}
-              onEquipOutfit={(id) => setEquippedOutfit(id)}
-              unlockedOutfits={unlockedOutfits}
-              theme={theme}
-            />
+            <Suspense fallback={<ViewLoader />}>
+              <ShopView
+                gems={gems}
+                hearts={hearts}
+                streakFreezes={streakFreezes}
+                onBuyStreakFreeze={handleBuyStreakFreeze}
+                onRefillHearts={handleRefillHearts}
+                onSpendGems={handleSpendGems}
+                equippedOutfit={equippedOutfit}
+                onEquipOutfit={(id) => setEquippedOutfit(id)}
+                unlockedOutfits={unlockedOutfits}
+                theme={theme}
+              />
+            </Suspense>
           )}
 
           {activeTab === 'stories' && (
-            <CulturalStories
-              onEarnChaiPoints={(amount) => setGems(prev => prev + amount)}
-              theme={theme}
-            />
+            <Suspense fallback={<ViewLoader />}>
+              <CulturalStories
+                selectedLanguage={selectedLanguage}
+                onEarnRewards={(xpAmt, gemsAmt = 5) => recordActivityReward({ xp: xpAmt, earnedGems: gemsAmt })}
+                theme={theme}
+              />
+            </Suspense>
           )}
 
           {activeTab === 'profile' && (
-            <ProfileView
-              streak={streak}
-              _gems={gems}
-              _hearts={hearts}
-              completedLessonsCount={completedLessonsCount}
-              selectedLanguage={selectedLanguage}
-              equippedOutfit={equippedOutfit}
-              theme={theme}
-            />
+            <Suspense fallback={<ViewLoader />}>
+              <ProfileView
+                streak={streak}
+                totalXP={totalXP}
+                gems={gems}
+                completedLessonsCount={completedLessonsCount}
+                selectedLanguage={selectedLanguage}
+                equippedOutfit={equippedOutfit}
+                theme={theme}
+              />
+            </Suspense>
           )}
 
         </main>
@@ -424,7 +649,7 @@ export default function App() {
           key={activeLesson.id}
           isOpen={!!activeLesson}
           lesson={activeLesson}
-          unit={activeUnit}
+          _unit={activeUnit}
           selectedLanguage={selectedLanguage}
           hearts={hearts}
           onDeductHeart={handleDeductHeart}
@@ -460,10 +685,11 @@ export default function App() {
         onClose={() => setIsLangModalOpen(false)}
         selectedLanguage={selectedLanguage}
         onSelectLanguage={(lang) => {
-          setSelectedLanguage(lang);
+          setSelectedLangId(lang.id);
           setActiveTab('learn');
           if (hearts <= 0) {
             setHearts(5);
+            setLastHeartLostAt(null);
           }
         }}
         theme={theme}
@@ -486,7 +712,7 @@ export default function App() {
         onOpenInstallModal={() => setIsInstallModalOpen(true)}
       />
 
-      {/* Free Progressive Web App (PWA) Install Modal */}
+      {/* Install PWA Mobile App Modal */}
       <InstallAppModal
         isOpen={isInstallModalOpen}
         onClose={() => setIsInstallModalOpen(false)}

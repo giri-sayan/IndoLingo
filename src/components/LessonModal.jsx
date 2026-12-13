@@ -1,8 +1,31 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { X, Heart, Volume2, CheckCircle2, XCircle, ArrowRight, Keyboard, Share2, Timer, Turtle } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import Mascot from './Mascot';
 import { sounds } from '../utils/audio';
+
+function normalizeTypedAnswer(str) {
+  return (str || '')
+    .toLowerCase()
+    .replace(/[.,!?।|'"()]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function deterministicShuffle(items, seedNumber = 1) {
+  const arr = [...items];
+  let seed = Math.abs(seedNumber) + 17;
+  for (let i = arr.length - 1; i > 0; i--) {
+    seed = (seed * 9301 + 49297) % 233280;
+    const j = Math.floor((seed / 233280) * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  // Ensure right column isn't accidentally identical order to left column
+  if (arr.length > 1 && arr.every((el, idx) => el === items[idx])) {
+    [arr[0], arr[1]] = [arr[1], arr[0]];
+  }
+  return arr;
+}
 
 export default function LessonModal({
   isOpen,
@@ -29,6 +52,8 @@ export default function LessonModal({
   // Interaction states
   const [selectedOption, setSelectedOption] = useState(null); // for multiple-choice & fill-blank & listening
   const [selectedSentenceWords, setSelectedSentenceWords] = useState([]); // for sentence-builder
+  const [useTypingMode, setUseTypingMode] = useState(false);
+  const [typedSentence, setTypedSentence] = useState('');
   const [matchedPairs, setMatchedPairs] = useState([]); // for match-pairs
   const [selectedPairLeft, setSelectedPairLeft] = useState(null);
   const [selectedPairRight, setSelectedPairRight] = useState(null);
@@ -38,8 +63,9 @@ export default function LessonModal({
   const [status, setStatus] = useState(hearts <= 0 ? 'failed' : 'idle'); // 'idle' | 'correct' | 'wrong' | 'completed' | 'failed'
   const [_correctCount, setCorrectCount] = useState(0);
   const [showQuitConfirm, setShowQuitConfirm] = useState(false);
-  const [_combo, setCombo] = useState(0);
-  const [_maxCombo, setMaxCombo] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
+  const [voiceFallbackNotice, setVoiceFallbackNotice] = useState(false);
 
   // Reset or initialize question queue on lesson change
   useEffect(() => {
@@ -59,10 +85,17 @@ export default function LessonModal({
   const currentQ = questionsList[currentIdx];
   const progressPercent = questionsList.length > 0 ? ((currentIdx) / questionsList.length) * 100 : 0;
 
+  const shuffledRightPairs = useMemo(() => {
+    if (!currentQ?.pairs) return [];
+    const seed = currentIdx * 31 + (lesson?.id?.length || 5) * 13 + currentQ.pairs.length * 7;
+    return deterministicShuffle(currentQ.pairs, seed);
+  }, [currentQ, currentIdx, lesson?.id]);
+
   // Speak prompt on change if audio exists
   useEffect(() => {
     if (isOpen && currentQ?.audioText) {
-      sounds.speak(currentQ.audioText, selectedLanguage?.code);
+      const res = sounds.speak(currentQ.audioText, selectedLanguage?.code);
+      setVoiceFallbackNotice(Boolean(res && res.ok && !res.hasVoice));
     }
   }, [isOpen, currentIdx, currentQ, selectedLanguage?.code]);
 
@@ -70,6 +103,8 @@ export default function LessonModal({
   const resetQuestionState = () => {
     setSelectedOption(null);
     setSelectedSentenceWords([]);
+    setTypedSentence('');
+    setUseTypingMode(false);
     setMatchedPairs([]);
     setSelectedPairLeft(null);
     setSelectedPairRight(null);
@@ -87,10 +122,22 @@ export default function LessonModal({
         isCorrect = true;
       }
     } else if (currentQ.type === 'sentence-builder') {
-      const built = selectedSentenceWords.join(' ').trim();
-      const target = currentQ.correctSequence.join(' ').trim();
-      if (built === target) {
-        isCorrect = true;
+      if (useTypingMode) {
+        const typedNorm = normalizeTypedAnswer(typedSentence);
+        const candidates = [
+          normalizeTypedAnswer(currentQ.targetSentence),
+          normalizeTypedAnswer(currentQ.targetRoman),
+          normalizeTypedAnswer((currentQ.correctSequence || []).join(' '))
+        ].filter(Boolean);
+        if (typedNorm && candidates.includes(typedNorm)) {
+          isCorrect = true;
+        }
+      } else {
+        const built = selectedSentenceWords.join(' ').trim();
+        const target = currentQ.correctSequence.join(' ').trim();
+        if (built === target) {
+          isCorrect = true;
+        }
       }
     } else if (currentQ.type === 'match-pairs') {
       if (matchedPairs.length === currentQ.pairs.length) {
@@ -141,7 +188,11 @@ export default function LessonModal({
         }
       } catch {}
     }
-  }, [currentQ, status, selectedOption, selectedSentenceWords, matchedPairs, onDeductHeart, selectedLanguage]);
+  }, [currentQ, status, selectedOption, selectedSentenceWords, useTypingMode, typedSentence, matchedPairs, onDeductHeart, selectedLanguage]);
+
+  const comboBonusXP = maxCombo >= 2 ? Math.min(15, maxCombo * 3) : 0;
+  const isFlawlessRun = questionsList.length === baseQuestionsCount;
+  const totalLessonEarnedXP = (lesson?.xp || 20) + (isFlawlessRun ? 5 : 0) + comboBonusXP;
 
   // Move to next question or complete lesson
   const handleContinue = useCallback(() => {
@@ -171,16 +222,16 @@ export default function LessonModal({
         const prev = Number(localStorage.getItem('bhasha_flawless') || 0);
         localStorage.setItem('bhasha_flawless', prev + 1);
       }
-      onCompleteLesson(lesson.id, lesson.xp || 20, isFlawless);
+      onCompleteLesson(lesson.id, totalLessonEarnedXP, isFlawless, comboBonusXP);
     }
-  }, [hearts, currentIdx, questionsList.length, baseQuestionsCount, lesson, onCompleteLesson]);
+  }, [hearts, currentIdx, questionsList.length, baseQuestionsCount, lesson, onCompleteLesson, totalLessonEarnedXP, comboBonusXP]);
 
   // Keyboard Shortcuts: 1-9 for choices, Enter for Check / Continue
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (e) => {
-      // Don't intercept if typing in an input
+      const tag = e.target?.tagName?.toLowerCase();
       if (e.key === 'Escape') {
         e.preventDefault();
         setShowQuitConfirm(prev => !prev);
@@ -191,12 +242,11 @@ export default function LessonModal({
           return;
         }
         if (status === 'idle') {
-          // Check answer if valid option selected
           if (
             (currentQ?.type === 'multiple-choice' || currentQ?.type === 'listening' || currentQ?.type === 'fill-blank') && selectedOption
           ) {
             handleCheckAnswer();
-          } else if (currentQ?.type === 'sentence-builder' && selectedSentenceWords.length > 0) {
+          } else if (currentQ?.type === 'sentence-builder' && (useTypingMode ? typedSentence.trim().length > 0 : selectedSentenceWords.length > 0)) {
             handleCheckAnswer();
           } else if (currentQ?.type === 'match-pairs' && matchedPairs.length === currentQ.pairs.length) {
             handleCheckAnswer();
@@ -204,7 +254,7 @@ export default function LessonModal({
         } else if (status === 'correct' || status === 'wrong') {
           handleContinue();
         }
-      } else if (status === 'idle' && (currentQ?.type === 'multiple-choice' || currentQ?.type === 'listening' || currentQ?.type === 'fill-blank')) {
+      } else if (tag !== 'input' && tag !== 'textarea' && status === 'idle' && (currentQ?.type === 'multiple-choice' || currentQ?.type === 'listening' || currentQ?.type === 'fill-blank')) {
         const num = parseInt(e.key, 10);
         if (!isNaN(num) && num >= 1 && num <= (currentQ.options?.length || 0)) {
           e.preventDefault();
@@ -216,7 +266,7 @@ export default function LessonModal({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, status, currentQ, selectedOption, selectedSentenceWords, matchedPairs, showQuitConfirm, handleCheckAnswer, handleContinue]);
+  }, [isOpen, status, currentQ, selectedOption, selectedSentenceWords, useTypingMode, typedSentence, matchedPairs, showQuitConfirm, handleCheckAnswer, handleContinue]);
 
   if (!isOpen || !lesson) return null;
 
@@ -282,7 +332,7 @@ export default function LessonModal({
       return !selectedOption;
     }
     if (currentQ?.type === 'sentence-builder') {
-      return selectedSentenceWords.length === 0;
+      return useTypingMode ? !typedSentence.trim() : selectedSentenceWords.length === 0;
     }
     if (currentQ?.type === 'match-pairs') {
       return matchedPairs.length !== currentQ.pairs.length;
@@ -355,25 +405,36 @@ export default function LessonModal({
               </p>
             </div>
 
-            {/* Duolingo 2-Card Horizontal Split (Video Frame 102 Match) */}
+            {/* Duolingo 2-Card Horizontal Split */}
             <div className="grid grid-cols-2 gap-3.5 w-full">
-              {/* Card 1: TOTAL XP / COMBO with Yellow Header */}
-              <div className="rounded-2xl border-2 border-[#e5a500] bg-[#18262d] overflow-hidden shadow-lg flex flex-col">
+              {/* Card 1: TOTAL XP with Yellow Header */}
+              <div className={`rounded-2xl border-2 border-[#e5a500] overflow-hidden shadow-lg flex flex-col ${
+                isDark ? 'bg-[#18262d]' : 'bg-white'
+              }`}>
                 <div className="bg-[#ffc800] py-1.5 px-3 text-center">
                   <p className="text-[11px] font-black uppercase tracking-wider text-[#4a2e00]">
                     TOTAL XP
                   </p>
                 </div>
-                <div className="p-4 flex items-center justify-center gap-2">
-                  <span className="text-2xl text-[#ffc800]">⚡</span>
-                  <span className="text-3xl font-black text-white">
-                    +{lesson.xp + (questionsList.length === baseQuestionsCount ? 5 : 0)}
-                  </span>
+                <div className="p-4 flex flex-col items-center justify-center">
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl text-[#ffc800]">⚡</span>
+                    <span className="text-3xl font-black text-slate-900 dark:text-white">
+                      +{totalLessonEarnedXP}
+                    </span>
+                  </div>
+                  {comboBonusXP > 0 && (
+                    <span className="text-[10px] font-black text-amber-500 mt-1">
+                      Includes +{comboBonusXP} Combo Bonus!
+                    </span>
+                  )}
                 </div>
               </div>
 
               {/* Card 2: AMAZING / Accuracy with Green Header */}
-              <div className="rounded-2xl border-2 border-[#46a302] bg-[#18262d] overflow-hidden shadow-lg flex flex-col">
+              <div className={`rounded-2xl border-2 border-[#46a302] overflow-hidden shadow-lg flex flex-col ${
+                isDark ? 'bg-[#18262d]' : 'bg-white'
+              }`}>
                 <div className="bg-[#58cc02] py-1.5 px-3 text-center">
                   <p className="text-[11px] font-black uppercase tracking-wider text-white">
                     {Math.round((baseQuestionsCount / Math.max(1, questionsList.length)) * 100) >= 90 ? 'AMAZING' : 'ACCURACY'}
@@ -381,7 +442,7 @@ export default function LessonModal({
                 </div>
                 <div className="p-4 flex items-center justify-center gap-2">
                   <Timer className="w-6 h-6 text-[#58cc02]" />
-                  <span className="text-3xl font-black text-white">
+                  <span className="text-3xl font-black text-slate-900 dark:text-white">
                     {Math.round((baseQuestionsCount / Math.max(1, questionsList.length)) * 100)}%
                   </span>
                 </div>
@@ -396,14 +457,18 @@ export default function LessonModal({
                   if (navigator.share) {
                     navigator.share({
                       title: 'IndoLingo Achievement',
-                      text: `I just earned +${lesson.xp} XP in ${selectedLanguage.name} on IndoLingo!`,
+                      text: `I just earned +${totalLessonEarnedXP} XP in ${selectedLanguage.name} on IndoLingo!`,
                       url: window.location.origin
                     }).catch(() => {});
-                  } else {
-                    navigator.clipboard.writeText(`I just earned +${lesson.xp} XP in ${selectedLanguage.name} on IndoLingo!`);
+                  } else if (navigator?.clipboard?.writeText) {
+                    navigator.clipboard.writeText(`I just earned +${totalLessonEarnedXP} XP in ${selectedLanguage.name} on IndoLingo!`);
                   }
                 }}
-                className="w-14 h-14 rounded-2xl bg-[#18262d] hover:bg-[#20333d] border-2 border-[#2b3e48] text-slate-300 hover:text-white flex items-center justify-center shrink-0 shadow-md transition active:scale-95 cursor-pointer"
+                className={`w-14 h-14 rounded-2xl border-2 flex items-center justify-center shrink-0 shadow-md transition active:scale-95 cursor-pointer ${
+                  isDark
+                    ? 'bg-[#18262d] hover:bg-[#20333d] border-[#2b3e48] text-slate-300 hover:text-white'
+                    : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900'
+                }`}
                 title="Share Lesson Achievement"
               >
                 <Share2 className="w-6 h-6 stroke-[2.5]" />
@@ -433,7 +498,7 @@ export default function LessonModal({
                 Don't Give Up! कोई बात नहीं!
               </h2>
               <p className="text-sm font-bold text-slate-500 dark:text-slate-400 mt-1">
-                Practice to regain a heart for free, or refill all hearts with Chai points!
+                Practice to regain a heart for free, or refill all hearts with Gems!
               </p>
             </div>
 
@@ -460,7 +525,7 @@ export default function LessonModal({
                   }}
                   className="flex-1 py-3.5 rounded-2xl font-black text-xs uppercase tracking-wider btn-duo-blue text-white cursor-pointer shadow-md"
                 >
-                  REFILL ALL (20 🫖)
+                  REFILL ALL (20 💎)
                 </button>
               ) : onOpenShop ? (
                 <button
@@ -500,6 +565,7 @@ export default function LessonModal({
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-black uppercase tracking-wider text-slate-400">
                     Question {currentIdx + 1} of {questionsList.length}
+                    {combo >= 2 && <span className="ml-2 text-amber-500">🔥 {combo}x Streak</span>}
                   </span>
                   <span className="text-xs font-bold text-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-lg uppercase">
                     {currentQ.type.replace('-', ' ')}
@@ -549,6 +615,11 @@ export default function LessonModal({
                       /{currentQ.targetRoman}/
                     </p>
                   )}
+                  {voiceFallbackNotice && (
+                    <p className="text-[10px] font-bold text-amber-500 mt-0.5">
+                      Device {selectedLanguage?.name} voice unavailable — use phonetic guide above.
+                    </p>
+                  )}
                 </div>
               </div>
             )}
@@ -596,74 +667,96 @@ export default function LessonModal({
               </div>
             )}
 
-            {/* 2. SENTENCE BUILDER (Notebook Underscore Slots & Duolingo Layout) */}
+            {/* 2. SENTENCE BUILDER (Word Tiles or Keyboard Typing Mode) */}
             {currentQ.type === 'sentence-builder' && (
               <div className="space-y-6 pt-2">
-                {/* Target Sentence Notebook Lines Area */}
-                <div className={`min-h-[90px] p-4 rounded-2xl border-b-2 flex flex-wrap gap-2.5 items-center transition-colors ${
-                  isDark ? 'bg-[#18262d]/60 border-[#38464f]' : 'bg-slate-50 border-slate-300'
-                }`}>
-                  {selectedSentenceWords.length === 0 ? (
-                    <div className="w-full flex items-center justify-center py-4">
-                      <span className="text-xs sm:text-sm font-bold text-slate-400 italic">
-                        Tap words below to form the sentence...
-                      </span>
+                {useTypingMode ? (
+                  <div className="space-y-3">
+                    <textarea
+                      value={typedSentence}
+                      onChange={(e) => setTypedSentence(e.target.value)}
+                      disabled={status !== 'idle'}
+                      rows={3}
+                      placeholder={`Type your ${selectedLanguage?.name || ''} translation (script or romanized)...`}
+                      className={`w-full p-4 rounded-2xl border-2 font-bold text-base focus:outline-none transition ${
+                        isDark
+                          ? 'bg-[#18262d] border-[#38464f] text-white focus:border-[#1cb0f6] placeholder:text-slate-500'
+                          : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-[#1cb0f6] placeholder:text-slate-400'
+                      }`}
+                    />
+                    <p className="text-[11px] font-bold text-slate-400">
+                      Tip: Both native {selectedLanguage?.name} script and English phonetics are accepted!
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {/* Target Sentence Notebook Lines Area */}
+                    <div className={`min-h-[90px] p-4 rounded-2xl border-b-2 flex flex-wrap gap-2.5 items-center transition-colors ${
+                      isDark ? 'bg-[#18262d]/60 border-[#38464f]' : 'bg-slate-50 border-slate-300'
+                    }`}>
+                      {selectedSentenceWords.length === 0 ? (
+                        <div className="w-full flex items-center justify-center py-4">
+                          <span className="text-xs sm:text-sm font-bold text-slate-400 italic">
+                            Tap words below to form the sentence...
+                          </span>
+                        </div>
+                      ) : (
+                        selectedSentenceWords.map((word, wIdx) => (
+                          <button
+                            key={wIdx}
+                            onClick={() => {
+                              if (status === 'idle') {
+                                sounds.playPop();
+                                setSelectedSentenceWords(prev => prev.filter((_, i) => i !== wIdx));
+                              }
+                            }}
+                            className={`px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base border-2 border-b-4 transition cursor-pointer shadow-sm active:scale-95 ${
+                              isDark
+                                ? 'bg-[#18262d] border-[#38464f] border-b-[#202f36] text-white hover:border-rose-400'
+                                : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-rose-400'
+                            }`}
+                            title="Click to return word"
+                          >
+                            {word}
+                          </button>
+                        ))
+                      )}
                     </div>
-                  ) : (
-                    selectedSentenceWords.map((word, wIdx) => (
-                      <button
-                        key={wIdx}
-                        onClick={() => {
-                          if (status === 'idle') {
-                            sounds.playPop();
-                            setSelectedSentenceWords(prev => prev.filter((_, i) => i !== wIdx));
-                          }
-                        }}
-                        className={`px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base border-2 border-b-4 transition cursor-pointer shadow-sm active:scale-95 ${
-                          isDark
-                            ? 'bg-[#18262d] border-[#38464f] border-b-[#202f36] text-white hover:border-rose-400'
-                            : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-rose-400'
-                        }`}
-                        title="Click to return word"
-                      >
-                        {word}
-                      </button>
-                    ))
-                  )}
-                </div>
 
-                {/* Word Bank with Static Placeholder Slots */}
-                <div className="flex flex-wrap gap-2.5 justify-center pt-2">
-                  {currentQ.wordBank.map((word, bIdx) => {
-                    const timesInSentence = selectedSentenceWords.filter(w => w === word).length;
-                    const timesInBank = currentQ.wordBank.filter(w => w === word).length;
-                    const isExhausted = timesInSentence >= timesInBank;
+                    {/* Word Bank with Static Placeholder Slots */}
+                    <div className="flex flex-wrap gap-2.5 justify-center pt-2">
+                      {currentQ.wordBank.map((word, bIdx) => {
+                        const timesInSentence = selectedSentenceWords.filter(w => w === word).length;
+                        const timesInBank = currentQ.wordBank.filter(w => w === word).length;
+                        const isExhausted = timesInSentence >= timesInBank;
 
-                    return (
-                      <button
-                        key={bIdx}
-                        onClick={() => {
-                          if (status === 'idle' && !isExhausted) {
-                            sounds.playPop();
-                            setSelectedSentenceWords(prev => [...prev, word]);
-                          }
-                        }}
-                        disabled={isExhausted || status !== 'idle'}
-                        className={`px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base transition-all border-2 border-b-4 cursor-pointer select-none ${
-                          isExhausted
-                            ? isDark
-                              ? 'bg-[#202f36]/60 border-[#2b3e48] border-b-[#2b3e48] text-transparent shadow-none cursor-default'
-                              : 'bg-slate-100 border-slate-200 border-b-slate-200 text-transparent shadow-none cursor-default'
-                            : isDark
-                            ? 'bg-[#18262d] border-[#38464f] border-b-[#202f36] text-white hover:border-[#1cb0f6] active:translate-y-1'
-                            : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-emerald-400 hover:bg-emerald-50 active:translate-y-1'
-                        }`}
-                      >
-                        {word}
-                      </button>
-                    );
-                  })}
-                </div>
+                        return (
+                          <button
+                            key={bIdx}
+                            onClick={() => {
+                              if (status === 'idle' && !isExhausted) {
+                                sounds.playPop();
+                                setSelectedSentenceWords(prev => [...prev, word]);
+                              }
+                            }}
+                            disabled={isExhausted || status !== 'idle'}
+                            className={`px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base transition-all border-2 border-b-4 cursor-pointer select-none ${
+                              isExhausted
+                                ? isDark
+                                  ? 'bg-[#202f36]/60 border-[#2b3e48] border-b-[#2b3e48] text-transparent shadow-none cursor-default'
+                                  : 'bg-slate-100 border-slate-200 border-b-slate-200 text-transparent shadow-none cursor-default'
+                                : isDark
+                                ? 'bg-[#18262d] border-[#38464f] border-b-[#202f36] text-white hover:border-[#1cb0f6] active:translate-y-1'
+                                : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-emerald-400 hover:bg-emerald-50 active:translate-y-1'
+                            }`}
+                          >
+                            {word}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
@@ -703,7 +796,7 @@ export default function LessonModal({
 
                   {/* Right Column */}
                   <div className="space-y-2.5">
-                    {currentQ.pairs.slice().reverse().map((p, idx) => {
+                    {shuffledRightPairs.map((p, idx) => {
                       const isMatched = matchedPairs.some(
                         key => currentQ.pairs.find(item => item.left === key)?.right === p.right
                       );
@@ -800,11 +893,21 @@ export default function LessonModal({
               {status === 'idle' && currentQ?.type === 'sentence-builder' && (
                 <button
                   type="button"
-                  onClick={() => sounds.playPop()}
-                  className="p-3.5 rounded-2xl border-2 border-[#2b3e48] bg-[#18262d] text-slate-400 hover:text-white transition cursor-pointer shadow-sm active:scale-95 shrink-0"
-                  title="Keyboard input"
+                  onClick={() => {
+                    sounds.playPop();
+                    setUseTypingMode(prev => !prev);
+                  }}
+                  className={`p-3.5 rounded-2xl border-2 transition cursor-pointer shadow-sm active:scale-95 shrink-0 flex items-center gap-1.5 font-black text-xs uppercase ${
+                    useTypingMode
+                      ? 'border-[#1cb0f6] bg-[#1cb0f6]/15 text-[#1cb0f6]'
+                      : isDark
+                      ? 'border-[#2b3e48] bg-[#18262d] text-slate-400 hover:text-white'
+                      : 'border-slate-200 bg-white text-slate-500 hover:text-slate-900'
+                  }`}
+                  title={useTypingMode ? 'Switch to word tiles' : 'Use keyboard'}
                 >
                   <Keyboard className="w-5 h-5" />
+                  <span className="hidden md:inline">{useTypingMode ? 'TILES' : 'KEYBOARD'}</span>
                 </button>
               )}
 

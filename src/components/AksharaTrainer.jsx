@@ -9,13 +9,13 @@ import LanguageMatrixView from './LanguageMatrixView';
 export default function AksharaTrainer({
   selectedLanguage,
   onAddGems,
+  onAwardActivity,
   onPracticeHeart,
   onNavigateLearn,
   initialSubMode = 'letters',
   theme = 'dark'
 }) {
   const isDark = theme === 'dark';
-  // Sub-modes: 'letters' (Duolingo Letters) | 'mistakes' (Mistakes Inbox) | 'roleplay' (Spoken Scenarios) | 'matrix' (9-Language Matrix)
   const [subMode, setSubMode] = useState(initialSubMode);
   const [prevInitial, setPrevInitial] = useState(initialSubMode);
 
@@ -23,6 +23,14 @@ export default function AksharaTrainer({
     setPrevInitial(initialSubMode);
     setSubMode(initialSubMode);
   }
+
+  const handleReward = (xp, gems = 5) => {
+    if (onAwardActivity) {
+      onAwardActivity(xp, gems);
+    } else if (onAddGems) {
+      onAddGems(gems);
+    }
+  };
 
   const inactiveBtnStyle = isDark
     ? 'text-slate-400 hover:text-white hover:bg-[#20333d]'
@@ -87,7 +95,7 @@ export default function AksharaTrainer({
       {subMode === 'letters' && (
         <LettersView
           selectedLanguage={selectedLanguage}
-          onAddGems={onAddGems}
+          onAwardActivity={handleReward}
           theme={theme}
         />
       )}
@@ -95,7 +103,7 @@ export default function AksharaTrainer({
       {subMode === 'mistakes' && (
         <MistakesInboxView
           selectedLanguage={selectedLanguage}
-          onAddGems={onAddGems}
+          onAwardActivity={handleReward}
           onPracticeHeart={onPracticeHeart}
           onNavigateLearn={onNavigateLearn}
           theme={theme}
@@ -105,7 +113,7 @@ export default function AksharaTrainer({
       {subMode === 'roleplay' && (
         <RoleplayView
           selectedLanguage={selectedLanguage}
-          onAddGems={onAddGems}
+          onAwardActivity={handleReward}
           theme={theme}
         />
       )}

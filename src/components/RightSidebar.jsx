@@ -1,29 +1,50 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Flame, Heart, Zap, Target, ChevronDown, X } from 'lucide-react';
+import { Flame, Heart, Zap, Target, ChevronDown, X, Shield } from 'lucide-react';
 import { sounds } from '../utils/audio';
 import { DESI_LEAGUES } from '../data/innovations';
+import { LEADERBOARD_USERS } from '../data/languages';
+
+function formatCountdown(msRemaining) {
+  if (!msRemaining || msRemaining <= 0) return '0m 00s';
+  const totalSec = Math.max(0, Math.floor(msRemaining / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}m ${String(secs).padStart(2, '0')}s`;
+}
 
 export default function RightSidebar({
   selectedLanguage,
   onOpenLanguageSelector,
   streak = 3,
+  streakFreezes = 1,
   hearts = 5,
+  nextHeartAt = null,
   gems = 280,
+  totalXP = 350,
+  dailyXP = 0,
+  dailyGoalXP = 20,
+  dailyLessons = 0,
+  dailyComboXP = 0,
   onRefillHearts,
   onOpenLeagues,
   onOpenQuests,
   onOpenShop,
+  onSelectTab,
   onPracticeHeart,
   _equippedOutfit = 'default',
-  completedLessonsCount = 1,
   theme = 'dark'
 }) {
   const isDark = theme === 'dark';
   const [activePopover, setActivePopover] = useState(null);
+  const [nowTick, setNowTick] = useState(() => Date.now());
   const statsRef = useRef(null);
 
-  const userXP = completedLessonsCount * 50 + 350;
-  const currentLeague = DESI_LEAGUES.slice().reverse().find(l => userXP >= l.minXp) || DESI_LEAGUES[0];
+  const currentLeague = DESI_LEAGUES.slice().reverse().find(l => totalXP >= l.minXp) || DESI_LEAGUES[0];
+
+  const userRank = (() => {
+    const scores = [...LEADERBOARD_USERS.map(u => u.xp), totalXP].sort((a, b) => b - a);
+    return scores.indexOf(totalXP) + 1;
+  })();
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -34,6 +55,24 @@ export default function RightSidebar({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (activePopover !== 'hearts' || hearts >= 5 || !nextHeartAt) return;
+    const id = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [activePopover, hearts, nextHeartAt]);
+
+  const popoverSurface = isDark
+    ? 'bg-[#18262d] text-white border-[#38464f]'
+    : 'bg-white text-slate-800 border-slate-200';
+
+  const statPillHover = isDark
+    ? 'hover:bg-[#18262d] hover:border-[#38464f]'
+    : 'hover:bg-slate-100 hover:border-slate-200';
+
+  const quest1Pct = Math.min(100, Math.round((dailyXP / Math.max(1, dailyGoalXP)) * 100));
+  const quest2Pct = dailyLessons >= 1 ? 100 : 0;
+  const quest3Pct = Math.min(100, Math.round((dailyComboXP / 15) * 100));
 
   return (
     <aside className="w-full xl:w-80 2xl:w-92 space-y-4 select-none shrink-0 max-w-full">
@@ -47,16 +86,14 @@ export default function RightSidebar({
             if (onOpenLanguageSelector) onOpenLanguageSelector();
           }}
           className={`flex items-center gap-2.5 px-3 py-1.5 rounded-2xl transition border-2 cursor-pointer ${
-            isDark 
-              ? 'bg-[#18262d] border-[#38464f] hover:border-[#1cb0f6] text-slate-200' 
+            isDark
+              ? 'bg-[#18262d] border-[#38464f] hover:border-[#1cb0f6] text-slate-200'
               : 'bg-white border-slate-200 hover:border-emerald-400 text-slate-800 shadow-sm'
           }`}
           title={`Active course: ${selectedLanguage.name} (Click to switch)`}
         >
           <span className="text-2xl leading-none">{selectedLanguage.flagEmoji}</span>
-          <span className="font-black text-sm">
-            {selectedLanguage.name}
-          </span>
+          <span className="font-black text-sm">{selectedLanguage.name}</span>
           <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
         </button>
 
@@ -67,21 +104,20 @@ export default function RightSidebar({
               sounds.playPop();
               setActivePopover(activePopover === 'streak' ? null : 'streak');
             }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl hover:bg-[#18262d] transition border-2 border-transparent hover:border-[#38464f] cursor-pointer"
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl transition border-2 border-transparent cursor-pointer ${statPillHover}`}
             title={`${streak} Day Streak`}
           >
             <Flame className="w-5 h-5 fill-[#ff9600] text-[#ff9600]" />
             <span className="font-black text-sm text-[#ff9600]">{streak}</span>
           </button>
 
-          {/* Streak Popover */}
           {activePopover === 'streak' && (
-            <div className="absolute top-full mt-3 right-0 w-72 bg-[#18262d] text-white rounded-2xl border-2 border-[#38464f] shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150">
+            <div className={`absolute top-full mt-3 right-0 w-72 rounded-2xl border-2 shadow-2xl p-4 z-50 animate-in fade-in zoom-in-95 duration-150 ${popoverSurface}`}>
               <div className="flex justify-between items-start mb-2">
-                <h3 className="font-black text-lg flex items-center gap-2 text-white">
+                <h3 className="font-black text-lg flex items-center gap-2">
                   <Flame className="w-5 h-5 fill-[#ff9600] text-[#ff9600]" /> {streak} Day Streak!
                 </h3>
-                <button onClick={() => setActivePopover(null)} className="text-slate-400 hover:text-white cursor-pointer">
+                <button onClick={() => setActivePopover(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -98,7 +134,7 @@ export default function RightSidebar({
                           ? 'bg-[#ff9600] text-white shadow-sm'
                           : isPast
                           ? 'bg-emerald-500 text-white'
-                          : 'bg-[#20333d] text-slate-500'
+                          : isDark ? 'bg-[#20333d] text-slate-500' : 'bg-slate-200 text-slate-400'
                       }`}>
                         {isToday ? '🔥' : isPast ? '✓' : ''}
                       </div>
@@ -106,34 +142,37 @@ export default function RightSidebar({
                   );
                 })}
               </div>
-              <p className="text-xs font-bold text-slate-400">Practice today to extend your streak and keep Sheru roaring!</p>
+              <div className="flex items-center justify-between text-xs font-bold text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 px-2.5 py-1.5 rounded-xl mb-2">
+                <span className="flex items-center gap-1.5"><Shield className="w-3.5 h-3.5" /> Streak Freezes Equipped</span>
+                <span>{streakFreezes} / 2</span>
+              </div>
+              <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Practice today to extend your streak and keep Sheru roaring!</p>
             </div>
           )}
         </div>
 
-        {/* Chai Points / Gems */}
+        {/* Gems */}
         <div className="relative">
           <button
             onClick={() => {
               sounds.playPop();
               setActivePopover(activePopover === 'gems' ? null : 'gems');
             }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl hover:bg-[#18262d] transition border-2 border-transparent hover:border-[#38464f] cursor-pointer"
-            title={`${gems} Chai Points / Gems`}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl transition border-2 border-transparent cursor-pointer ${statPillHover}`}
+            title={`${gems} Gems`}
           >
             <span className="text-lg">💎</span>
             <span className="font-black text-sm text-[#1cb0f6]">{gems}</span>
           </button>
 
-          {/* Gems Popover */}
           {activePopover === 'gems' && (
-            <div className="absolute top-full mt-3 right-0 w-68 bg-[#18262d] text-white rounded-2xl border-2 border-[#38464f] shadow-2xl p-4 z-50 text-center animate-in fade-in zoom-in-95 duration-150">
-              <button onClick={() => setActivePopover(null)} className="absolute top-3 right-3 text-slate-400 hover:text-white cursor-pointer">
+            <div className={`absolute top-full mt-3 right-0 w-68 rounded-2xl border-2 shadow-2xl p-4 z-50 text-center animate-in fade-in zoom-in-95 duration-150 ${popoverSurface}`}>
+              <button onClick={() => setActivePopover(null)} className="absolute top-3 right-3 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
               <div className="text-4xl mb-2">💎</div>
-              <h3 className="font-black text-xl mb-1">{gems} Chai Gems</h3>
-              <p className="text-xs text-slate-400 mb-4 font-semibold">Earn gems by finishing lessons, quizzes, and daily quests.</p>
+              <h3 className="font-black text-xl mb-1">{gems} Gems</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-4 font-semibold">Earn gems from lessons, quizzes, and quests. Spend in the Shop for outfits and freezes.</p>
               <button
                 onClick={() => {
                   setActivePopover(null);
@@ -152,27 +191,29 @@ export default function RightSidebar({
           <button
             onClick={() => {
               sounds.playPop();
+              setNowTick(Date.now());
               setActivePopover(activePopover === 'hearts' ? null : 'hearts');
             }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl hover:bg-[#18262d] transition border-2 border-transparent hover:border-[#38464f] cursor-pointer"
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl transition border-2 border-transparent cursor-pointer ${statPillHover}`}
             title={`${hearts}/5 Hearts`}
           >
             <Heart className="w-5 h-5 fill-[#ff4b4b] text-[#ff4b4b]" />
             <span className="font-black text-sm text-[#ff4b4b]">{hearts}</span>
           </button>
 
-          {/* Hearts Popover */}
           {activePopover === 'hearts' && (
-            <div className="absolute top-full mt-3 right-0 w-68 bg-[#18262d] text-white rounded-2xl border-2 border-[#38464f] shadow-2xl p-4 z-50 text-center animate-in fade-in zoom-in-95 duration-150">
-              <button onClick={() => setActivePopover(null)} className="absolute top-3 right-3 text-slate-400 hover:text-white cursor-pointer">
+            <div className={`absolute top-full mt-3 right-0 w-68 rounded-2xl border-2 shadow-2xl p-4 z-50 text-center animate-in fade-in zoom-in-95 duration-150 ${popoverSurface}`}>
+              <button onClick={() => setActivePopover(null)} className="absolute top-3 right-3 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
               <div className="flex justify-center mb-2">
                 <Heart className="w-10 h-10 fill-[#ff4b4b] text-[#ff4b4b]" />
               </div>
               <h3 className="font-black text-lg mb-1">{hearts} / 5 Hearts</h3>
-              <p className="text-xs text-slate-400 mb-4 font-semibold">
-                {hearts >= 5 ? 'All hearts full! Ready for lessons.' : 'Hearts protect you from making mistakes.'}
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-4 font-semibold">
+                {hearts >= 5
+                  ? 'All hearts full! Ready for lessons.'
+                  : `Refills 1 heart every 30m • Next in ${formatCountdown(nextHeartAt ? nextHeartAt - nowTick : 0)}`}
               </p>
               {hearts < 5 ? (
                 <div className="space-y-2">
@@ -195,7 +236,7 @@ export default function RightSidebar({
                     disabled={gems < 20}
                     className="w-full py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider bg-[#1cb0f6] hover:bg-[#1899d6] text-white cursor-pointer disabled:opacity-50"
                   >
-                    REFILL FULL HEARTS (20 🫖)
+                    REFILL FULL HEARTS (20 💎)
                   </button>
                 </div>
               ) : (
@@ -208,7 +249,7 @@ export default function RightSidebar({
         </div>
       </div>
 
-      {/* 2. Leaderboard League Card (Duolingo Style synced with user XP) */}
+      {/* 2. Leaderboard League Card (Live Rank & Total XP) */}
       <div className={`rounded-3xl p-5 border-2 transition-colors ${
         isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200'
       }`}>
@@ -237,16 +278,16 @@ export default function RightSidebar({
 
           <div>
             <p className="text-sm font-black text-slate-900 dark:text-white">
-              You're ranked <span className="text-[#58cc02]">#4</span>
+              Ranked <span className="text-[#58cc02]">#{userRank}</span> • <span className="text-amber-500">{totalXP} XP</span>
             </p>
             <p className="text-xs text-slate-400 font-bold mt-0.5">
-              Top 7 advance to the next league!
+              {userRank <= 3 ? 'In the Promotion Zone! Keep going!' : 'Top 3 advance to the next league!'}
             </p>
           </div>
         </div>
       </div>
 
-      {/* 4. Daily Quests Card (Image 2) */}
+      {/* 3. Live Daily Quests Card (Synced with Settings Daily Goal & Lesson Combos) */}
       <div className={`rounded-3xl p-5 border-2 transition-colors ${
         isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200'
       }`}>
@@ -264,91 +305,87 @@ export default function RightSidebar({
         </div>
 
         <div className="space-y-4">
-          {/* Quest 1: Earn 20 XP */}
+          {/* Quest 1: Daily XP Goal */}
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-xl bg-[#ff9600]/20 flex items-center justify-center text-[#ff9600] shrink-0">
               <Zap className="w-5 h-5 fill-[#ff9600]" />
             </div>
             <div className="flex-1 space-y-1">
               <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-200">
-                <span>Earn 20 XP</span>
-                <span className="text-[10px] text-slate-400">{Math.min(20, completedLessonsCount * 15)} / 20</span>
+                <span>Earn {dailyGoalXP} XP today</span>
+                <span className="text-[10px] text-slate-400">{Math.min(dailyGoalXP, dailyXP)} / {dailyGoalXP}</span>
               </div>
               <div className="w-full bg-slate-200 dark:bg-[#2b3e48] h-3 rounded-full overflow-hidden">
                 <div
                   className="bg-[#ff9600] h-full rounded-full transition-all duration-500"
-                  style={{ width: `${Math.min(100, Math.round((Math.min(20, completedLessonsCount * 15) / 20) * 100))}%` }}
+                  style={{ width: `${quest1Pct}%` }}
                 />
               </div>
             </div>
-            <div className="text-xl shrink-0" title="Chest Reward">
-              📦
+            <div className="text-xl shrink-0" title="Reward Chest">
+              {dailyXP >= dailyGoalXP ? '✨' : '📦'}
             </div>
           </div>
 
-          {/* Quest 2: Complete 1 perfect lesson */}
+          {/* Quest 2: Complete 1 lesson today */}
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-xl bg-[#58cc02]/20 flex items-center justify-center text-[#58cc02] shrink-0">
               <Target className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div className="flex-1 space-y-1">
               <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-200">
-                <span>Complete 1 perfect lesson</span>
-                <span className="text-[10px] text-slate-400">{Math.min(1, completedLessonsCount > 0 ? 1 : 0)} / 1</span>
+                <span>Complete 1 lesson today</span>
+                <span className="text-[10px] text-slate-400">{Math.min(1, dailyLessons)} / 1</span>
               </div>
               <div className="w-full bg-slate-200 dark:bg-[#2b3e48] h-3 rounded-full overflow-hidden">
                 <div
                   className="bg-[#58cc02] h-full rounded-full transition-all duration-500"
-                  style={{ width: `${completedLessonsCount > 0 ? 100 : 0}%` }}
+                  style={{ width: `${quest2Pct}%` }}
                 />
               </div>
             </div>
-            <div className="text-xl shrink-0" title="Chest Reward">
-              📦
+            <div className="text-xl shrink-0" title="Reward Chest">
+              {dailyLessons >= 1 ? '✨' : '📦'}
             </div>
           </div>
 
           {/* Quest 3: Earn 15 Combo Bonus XP */}
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-[#ff9600]/20 flex items-center justify-center text-[#ff9600] shrink-0">
-              <Zap className="w-5 h-5 fill-[#ff9600]" />
+            <div className="w-8 h-8 rounded-xl bg-[#1cb0f6]/20 flex items-center justify-center text-[#1cb0f6] shrink-0">
+              <Zap className="w-5 h-5 fill-[#1cb0f6]" />
             </div>
             <div className="flex-1 space-y-1">
               <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-200">
                 <span>Earn 15 Combo Bonus XP</span>
-                <span className="text-[10px] text-slate-400">0 / 15</span>
+                <span className="text-[10px] text-slate-400">{Math.min(15, dailyComboXP)} / 15</span>
               </div>
               <div className="w-full bg-slate-200 dark:bg-[#2b3e48] h-3 rounded-full overflow-hidden">
-                <div className="bg-[#ff9600] h-full rounded-full w-0" />
+                <div
+                  className="bg-[#1cb0f6] h-full rounded-full transition-all duration-500"
+                  style={{ width: `${quest3Pct}%` }}
+                />
               </div>
             </div>
-            <div className="text-xl shrink-0" title="Chest Reward">
-              📦
+            <div className="text-xl shrink-0" title="Reward Chest">
+              {dailyComboXP >= 15 ? '✨' : '📦'}
             </div>
           </div>
         </div>
       </div>
 
-      {/* 5. Duolingo Footer Links (Image 2) */}
-      <footer className="pt-2 text-center text-[10px] font-black uppercase tracking-wider text-slate-500 space-x-2 leading-relaxed">
-        <a href="#about" onClick={(e) => e.preventDefault()} className="hover:text-slate-300">ABOUT</a>
+      {/* 4. Functional Quick Studio Shortcuts */}
+      <footer className="pt-2 text-center text-[10px] font-black uppercase tracking-wider text-slate-500 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 leading-relaxed">
+        <button type="button" onClick={() => onSelectTab?.('letters')} className="hover:text-[#1cb0f6] cursor-pointer">LETTERS</button>
         <span>·</span>
-        <a href="#blog" onClick={(e) => e.preventDefault()} className="hover:text-slate-300">BLOG</a>
+        <button type="button" onClick={() => onSelectTab?.('mistakes')} className="hover:text-rose-400 cursor-pointer">MISTAKES</button>
         <span>·</span>
-        <a href="#store" onClick={(e) => e.preventDefault()} className="hover:text-slate-300">STORE</a>
+        <button type="button" onClick={() => onSelectTab?.('roleplay')} className="hover:text-cyan-400 cursor-pointer">ROLEPLAY</button>
         <span>·</span>
-        <a href="#efficacy" onClick={(e) => e.preventDefault()} className="hover:text-slate-300">EFFICACY</a>
+        <button type="button" onClick={() => onSelectTab?.('matrix')} className="hover:text-purple-400 cursor-pointer">9-LANG MATRIX</button>
         <span>·</span>
-        <a href="#careers" onClick={(e) => e.preventDefault()} className="hover:text-slate-300">CAREERS</a>
-        <span>·</span>
-        <a href="#investors" onClick={(e) => e.preventDefault()} className="hover:text-slate-300">INVESTORS</a>
-        <span>·</span>
-        <a href="#terms" onClick={(e) => e.preventDefault()} className="hover:text-slate-300">TERMS</a>
-        <span>·</span>
-        <a href="#privacy" onClick={(e) => e.preventDefault()} className="hover:text-slate-300">PRIVACY</a>
+        <button type="button" onClick={() => onSelectTab?.('stories')} className="hover:text-amber-400 cursor-pointer">STORIES</button>
       </footer>
 
     </aside>
   );
 }
-
