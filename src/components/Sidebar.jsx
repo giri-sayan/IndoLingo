@@ -284,8 +284,8 @@ export default function Sidebar({
 
   return (
     <>
-      {/* Desktop Fixed Left Sidebar */}
-      <aside className={`hidden lg:flex flex-col justify-between w-64 xl:w-68 shrink-0 h-screen sticky top-0 px-4 py-6 border-r transition-colors z-40 select-none ${
+      {/* Desktop Fixed Left Sidebar (Icon rail at lg 1024-1279px like Duolingo Web, full labels at xl 1280px+) */}
+      <aside className={`hidden lg:flex flex-col justify-between w-20 xl:w-64 2xl:w-68 shrink-0 h-screen sticky top-0 px-2.5 xl:px-4 py-6 border-r transition-colors z-40 select-none ${
         isDark ? 'bg-[#131f24] border-[#2b3e48] text-slate-100' : 'bg-white border-slate-200 text-slate-800'
       }`}>
         <div className="space-y-4">
@@ -295,10 +295,11 @@ export default function Sidebar({
               sounds.playPop();
               onSelectTab('learn');
             }}
-            className="flex items-center gap-3 px-3 py-1 cursor-pointer group"
+            className="flex items-center justify-center xl:justify-start gap-3 px-1 xl:px-3 py-1 cursor-pointer group"
+            title="IndoLingo Home"
           >
-            <TigerLogo size={42} className="group-hover:scale-105 transition-transform" />
-            <div>
+            <TigerLogo size={42} className="group-hover:scale-105 transition-transform shrink-0" />
+            <div className="hidden xl:block">
               <span className="font-black text-2xl tracking-tight text-[#58cc02] group-hover:brightness-110 transition">
                 IndoLingo
               </span>
@@ -312,18 +313,18 @@ export default function Sidebar({
                 sounds.playPop();
                 if (onOpenLanguageSelector) onOpenLanguageSelector();
               }}
-              className={`p-3 rounded-2xl border-2 transition-all cursor-pointer group flex items-center justify-between shadow-sm ${
+              className={`p-2 xl:p-3 rounded-2xl border-2 transition-all cursor-pointer group flex items-center justify-center xl:justify-between shadow-sm ${
                 isDark
                   ? 'bg-[#18262d] border-[#38464f] hover:border-[#1cb0f6]'
                   : 'bg-emerald-50/80 border-emerald-200 hover:border-emerald-400'
               }`}
               title={`Current Course: ${selectedLanguage.name}. Click to switch!`}
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="text-3xl leading-none shrink-0 group-hover:scale-110 transition-transform">
+              <div className="flex items-center justify-center xl:justify-start gap-2.5 min-w-0">
+                <span className="text-2xl xl:text-3xl leading-none shrink-0 group-hover:scale-110 transition-transform">
                   {selectedLanguage.flagEmoji}
                 </span>
-                <div className="min-w-0">
+                <div className="hidden xl:block min-w-0">
                   <div className="flex items-center gap-1.5">
                     <p className={`font-black text-sm truncate ${
                       isDark ? 'text-white' : 'text-slate-800'
@@ -357,7 +358,9 @@ export default function Sidebar({
                       onSelectTab(item.id);
                     }
                   }}
-                  className={`w-full flex items-center gap-4 px-4 py-3 rounded-2xl font-black text-sm tracking-wider uppercase transition-all text-left cursor-pointer border-2 relative ${
+                  title={item.label}
+                  aria-label={item.label}
+                  className={`w-full flex items-center justify-center xl:justify-start gap-4 px-2 xl:px-4 py-3 rounded-2xl font-black text-sm tracking-wider uppercase transition-all text-left cursor-pointer border-2 relative ${
                     isActive
                       ? isDark
                         ? 'border-[#38464f] bg-[#18262d] text-[#1cb0f6]'
@@ -372,9 +375,9 @@ export default function Sidebar({
                       ? (isDark ? 'text-[#1cb0f6]' : 'text-emerald-600') 
                       : (item.id === 'learn' ? 'text-amber-500' : item.id === 'courses' ? 'text-emerald-400' : item.id === 'letters' ? 'text-[#1cb0f6]' : item.id === 'leaderboard' ? 'text-amber-400' : item.id === 'quests' ? 'text-amber-500' : item.id === 'shop' ? 'text-rose-500' : 'text-slate-400')
                   }`} />
-                  <span className="truncate">{item.label}</span>
+                  <span className="hidden xl:inline truncate">{item.label}</span>
                   {item.badge && (
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-[#131f24]" />
+                    <span className="absolute right-2 xl:right-3 top-2 xl:top-1/2 xl:-translate-y-1/2 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-[#131f24]" />
                   )}
                 </button>
               );
@@ -387,7 +390,9 @@ export default function Sidebar({
                   sounds.playPop();
                   setIsMoreOpen(!isMoreOpen);
                 }}
-                className={`w-full flex items-center gap-4 px-4 py-3 rounded-2xl font-black text-sm tracking-wider uppercase transition-all text-left cursor-pointer border-2 ${
+                title="MORE"
+                aria-label="More options"
+                className={`w-full flex items-center justify-center xl:justify-start gap-4 px-2 xl:px-4 py-3 rounded-2xl font-black text-sm tracking-wider uppercase transition-all text-left cursor-pointer border-2 ${
                   isMoreOpen
                     ? isDark ? 'border-[#38464f] bg-[#18262d] text-purple-400' : 'border-purple-400 bg-purple-50 text-purple-700'
                     : isDark ? 'border-transparent text-slate-400 hover:bg-[#18262d] hover:text-slate-200' : 'border-transparent text-slate-500 hover:bg-slate-100'
@@ -396,7 +401,7 @@ export default function Sidebar({
                 <div className="w-6 h-6 rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
                   <MoreHorizontal className="w-4 h-4" />
                 </div>
-                <span>MORE</span>
+                <span className="hidden xl:inline">MORE</span>
               </button>
 
               {/* MORE Menu Popover (anchors upward so items never clip at bottom of short viewports) */}

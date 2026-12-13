@@ -109,7 +109,7 @@ export default function Header({
       </div>
 
       {/* 2. DUOLINGO TOP STATS BAR */}
-      <div className={`max-w-7xl mx-auto flex items-center justify-between gap-1.5 sm:gap-4 px-2.5 py-2 sm:px-6 sm:py-2.5 w-full ${activeTab === 'learn' ? 'xl:hidden' : ''}`}>
+      <div className={`max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-3 py-2 sm:px-5 sm:py-2.5 w-full ${activeTab === 'learn' ? 'xl:hidden' : ''}`}>
 
         {/* Left: Course Flag & Level */}
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink">
@@ -144,21 +144,21 @@ export default function Header({
         </div>
 
         {/* Right: Gamification Stats */}
-        <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink min-w-0 flex-wrap justify-end">
 
           {/* Script Transliteration Toggle */}
           <button
             onClick={onToggleTransliteration}
-            className={`hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-black border transition-colors cursor-pointer shrink-0 ${
+            className={`hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-black border transition-colors cursor-pointer shrink-0 ${
               showTransliteration
                 ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'
                 : 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
             }`}
             title="Toggle English phonetic transliteration"
           >
-            <span>Aa / {selectedLanguage?.firstChar || selectedLanguage?.alphabet?.[0]?.char || 'अ'}</span>
+            <span>Aa/{selectedLanguage?.firstChar || selectedLanguage?.alphabet?.[0]?.char || 'अ'}</span>
             <span className="text-[10px] px-1 py-0.2 rounded bg-emerald-200/60 dark:bg-emerald-800/60 text-emerald-800 dark:text-emerald-200 uppercase">
-              {showTransliteration ? 'Phonetics: ON' : 'Native'}
+              <span className="hidden xl:inline">{showTransliteration ? 'Phonetics: ' : ''}</span>{showTransliteration ? 'ON' : 'OFF'}
             </span>
           </button>
 
@@ -324,11 +324,11 @@ export default function Header({
                 sounds.playPop();
                 onOpenInstallModal();
               }}
-              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl border text-xs font-black transition cursor-pointer bg-emerald-500/15 border-emerald-500/40 text-emerald-500 hover:bg-emerald-500 hover:text-white shrink-0"
+              className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-2xl border text-xs font-black transition cursor-pointer bg-emerald-500/15 border-emerald-500/40 text-emerald-500 hover:bg-emerald-500 hover:text-white shrink-0"
               title="Install IndoLingo App on Android / iOS (₹0 Free)"
             >
               <Smartphone className="w-4 h-4" />
-              <span className="hidden md:inline">App</span>
+              <span className="hidden xl:inline">App</span>
             </button>
           )}
 

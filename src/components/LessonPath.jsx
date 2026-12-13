@@ -215,13 +215,13 @@ export default function LessonPath({
   return (
     <div className="space-y-8 pb-32 max-w-xl mx-auto select-none relative w-full">
       {/* Duolingo Compact Course Progress & Quick Jump Bar */}
-      <div className="hidden sm:flex flex-row items-start justify-between gap-2.5 px-1 py-1 mb-2">
-        <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0 py-0.5">
+      <div className="hidden sm:flex flex-row items-center justify-between gap-2 px-1 py-1 mb-2">
+        <div className="flex flex-nowrap items-center gap-1 flex-1 min-w-0 overflow-x-auto no-scrollbar py-0.5">
           {selectedLanguage.units.map((u, i) => (
             <button
               key={u.id}
               onClick={() => scrollToUnit(u.id)}
-              className={`px-2.5 py-1.5 rounded-xl border text-xs font-black transition whitespace-nowrap cursor-pointer shrink-0 shadow-sm ${
+              className={`px-2 py-1 rounded-xl border text-[11px] font-black transition whitespace-nowrap cursor-pointer shrink-0 shadow-sm ${
                 isDark
                   ? 'bg-[#18262d] hover:bg-[#20333d] border-[#2b3e48] hover:border-[#1cb0f6] text-slate-300 hover:text-white'
                   : 'bg-white hover:bg-slate-50 border-slate-200 hover:border-emerald-400 text-slate-600 hover:text-slate-900'
@@ -368,13 +368,11 @@ export default function LessonPath({
               </div>
             </div>
 
-            {/* Duolingo Semicircular Banner Connector Tab (frame 004 match) */}
-            <div className="flex justify-center -mt-0.5 mb-7 pointer-events-none">
-              <div className={`w-16 h-3.5 ${unitTheme.bg} rounded-b-2xl shadow-xs`} />
-            </div>
+            {/* Clean headroom below Unit Banner so floating START bubble never collides */}
+            <div className="h-6 pointer-events-none" />
 
             {/* Stepping Stones Path */}
-            <div className={`py-4 relative flex flex-col items-center gap-5 w-full overflow-visible ${selectedNode?.unit.id === unit.id ? 'z-50' : 'z-20'}`}>
+            <div className={`pt-8 pb-4 relative flex flex-col items-center gap-5 w-full overflow-visible ${selectedNode?.unit.id === unit.id ? 'z-50' : 'z-20'}`}>
               {unitLessons.map((lesson, lessonIdx) => {
                 const isCompleted = !!completedLessons[lesson.id];
                 const isPrevCompleted = lessonIdx === 0 
