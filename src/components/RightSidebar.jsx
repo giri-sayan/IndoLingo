@@ -310,10 +310,10 @@ export default function RightSidebar({
             <div className="w-8 h-8 rounded-xl bg-[#ff9600]/20 flex items-center justify-center text-[#ff9600] shrink-0">
               <Zap className="w-5 h-5 fill-[#ff9600]" />
             </div>
-            <div className="flex-1 space-y-1">
-              <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-200">
-                <span>Earn {dailyGoalXP} XP today</span>
-                <span className="text-[10px] text-slate-400">{Math.min(dailyGoalXP, dailyXP)} / {dailyGoalXP}</span>
+            <div className="flex-1 min-w-0 space-y-1">
+              <div className="flex justify-between items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+                <span className="truncate">Earn {dailyGoalXP} XP today</span>
+                <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0">{Math.min(dailyGoalXP, dailyXP)} / {dailyGoalXP}</span>
               </div>
               <div className="w-full bg-slate-200 dark:bg-[#2b3e48] h-3 rounded-full overflow-hidden">
                 <div
@@ -332,10 +332,10 @@ export default function RightSidebar({
             <div className="w-8 h-8 rounded-xl bg-[#58cc02]/20 flex items-center justify-center text-[#58cc02] shrink-0">
               <Target className="w-5 h-5 stroke-[2.5]" />
             </div>
-            <div className="flex-1 space-y-1">
-              <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-200">
-                <span>Complete 2 lessons today</span>
-                <span className="text-[10px] text-slate-400">{Math.min(2, dailyLessons)} / 2</span>
+            <div className="flex-1 min-w-0 space-y-1">
+              <div className="flex justify-between items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+                <span className="truncate">Complete 2 lessons today</span>
+                <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0">{Math.min(2, dailyLessons)} / 2</span>
               </div>
               <div className="w-full bg-slate-200 dark:bg-[#2b3e48] h-3 rounded-full overflow-hidden">
                 <div
@@ -354,10 +354,10 @@ export default function RightSidebar({
             <div className="w-8 h-8 rounded-xl bg-[#1cb0f6]/20 flex items-center justify-center text-[#1cb0f6] shrink-0">
               <Zap className="w-5 h-5 fill-[#1cb0f6]" />
             </div>
-            <div className="flex-1 space-y-1">
-              <div className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-200">
-                <span>Earn 15 Combo Bonus XP</span>
-                <span className="text-[10px] text-slate-400">{Math.min(15, dailyComboXP)} / 15</span>
+            <div className="flex-1 min-w-0 space-y-1">
+              <div className="flex justify-between items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+                <span className="truncate">Earn 15 Combo Bonus XP</span>
+                <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0">{Math.min(15, dailyComboXP)} / 15</span>
               </div>
               <div className="w-full bg-slate-200 dark:bg-[#2b3e48] h-3 rounded-full overflow-hidden">
                 <div

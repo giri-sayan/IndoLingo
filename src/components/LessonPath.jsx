@@ -221,7 +221,7 @@ export default function LessonPath({
             <button
               key={u.id}
               onClick={() => scrollToUnit(u.id)}
-              className={`px-2 py-1 rounded-xl border text-[11px] font-black transition whitespace-nowrap cursor-pointer shrink-0 shadow-sm ${
+              className={`px-1.5 xl:px-2 py-1 rounded-xl border text-[10px] xl:text-[11px] font-black transition whitespace-nowrap cursor-pointer shrink-0 shadow-sm ${
                 isDark
                   ? 'bg-[#18262d] hover:bg-[#20333d] border-[#2b3e48] hover:border-[#1cb0f6] text-slate-300 hover:text-white'
                   : 'bg-white hover:bg-slate-50 border-slate-200 hover:border-emerald-400 text-slate-600 hover:text-slate-900'
@@ -235,7 +235,7 @@ export default function LessonPath({
         {/* Free Study Mode Toggle Pill */}
         <button
           onClick={toggleFreeStudyMode}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm shrink-0 ${
+          className={`flex items-center gap-1 px-2.5 py-1 xl:py-1.5 rounded-xl border text-[10px] xl:text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm shrink-0 ${
             freeStudyMode
               ? 'bg-amber-500/20 border-amber-400 text-amber-500 dark:text-amber-300 ring-2 ring-amber-400/20'
               : isDark
