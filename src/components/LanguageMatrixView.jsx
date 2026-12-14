@@ -86,7 +86,7 @@ export default function LanguageMatrixView({ selectedLanguage, theme = 'dark' })
       {subTab === 'sentences' && (
         <div className="space-y-4">
           {/* Category Filter Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <div className="flex flex-wrap items-center gap-2 pb-1">
             {BHASHA_SANGAM_CATEGORIES.map(cat => (
               <button
                 key={cat.id}

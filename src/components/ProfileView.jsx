@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Share2, X, Check, Sparkles, MessageCircle } from 'lucide-react';
 import Mascot from './Mascot';
+import CourseFlagIcon from './CourseFlagIcon';
 import { DESI_LEAGUES } from '../data/innovations';
 import { sounds } from '../utils/audio';
 
@@ -108,17 +109,7 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
         <h2 className="text-xl font-bold mb-4">Active Course</h2>
         <div className={`p-4 rounded-2xl border-2 flex items-center justify-between ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'}`}>
           <div className="flex items-center gap-4">
-            {selectedLanguage?.id === 'hindi' || selectedLanguage?.flagEmoji === '🇮🇳' ? (
-              <svg viewBox="0 0 900 600" className="w-8 h-6 rounded-md overflow-hidden shadow-sm shrink-0">
-                <rect width="900" height="200" fill="#FF9933" />
-                <rect y="200" width="900" height="200" fill="#FFFFFF" />
-                <rect y="400" width="900" height="200" fill="#138808" />
-                <circle cx="450" cy="300" r="80" fill="none" stroke="#000080" strokeWidth="10" />
-                <circle cx="450" cy="300" r="16" fill="#000080" />
-              </svg>
-            ) : (
-              <span className="text-3xl">{selectedLanguage?.flagEmoji || '🇮🇳'}</span>
-            )}
+            <CourseFlagIcon language={selectedLanguage} className="w-8 h-6" emojiClassName="text-3xl leading-none" />
             <div>
               <h3 className="font-bold">{selectedLanguage?.name || 'Hindi'}</h3>
               <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{selectedLanguage?.family || 'Indian Language'}</p>

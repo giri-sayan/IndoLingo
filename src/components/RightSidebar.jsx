@@ -3,6 +3,7 @@ import { Flame, Heart, Zap, Target, ChevronDown, X, Shield } from 'lucide-react'
 import { sounds } from '../utils/audio';
 import { DESI_LEAGUES } from '../data/innovations';
 import { LEADERBOARD_USERS } from '../data/languages';
+import CourseFlagIcon from './CourseFlagIcon';
 
 function formatCountdown(msRemaining) {
   if (!msRemaining || msRemaining <= 0) return '0m 00s';
@@ -92,7 +93,7 @@ export default function RightSidebar({
           }`}
           title={`Active course: ${selectedLanguage.name} (Click to switch)`}
         >
-          <span className="text-xl leading-none shrink-0">{selectedLanguage.flagEmoji}</span>
+          <CourseFlagIcon language={selectedLanguage} className="w-5 h-3.5" emojiClassName="text-xl leading-none" />
           <span className="font-black text-xs truncate max-w-[78px]">{selectedLanguage.name}</span>
           <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
         </button>

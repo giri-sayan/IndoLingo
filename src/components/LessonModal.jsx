@@ -466,7 +466,7 @@ export default function LessonModal({
       </div>
 
       {/* Main Interactive Stage */}
-      <div className="flex-1 max-w-2xl mx-auto w-full px-4 sm:px-8 py-6 flex flex-col justify-center overflow-y-auto overscroll-contain">
+      <div className="flex-1 max-w-2xl mx-auto w-full px-4 sm:px-8 py-6 flex flex-col justify-center overflow-y-auto no-scrollbar overscroll-contain">
 
         {/* COMPLETED SUCCESS SCREEN (Exact Duolingo Match: frame_102) */}
         {status === 'completed' && (

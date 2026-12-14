@@ -16,6 +16,7 @@ import {
   X
 } from 'lucide-react';
 import TigerLogo from './TigerLogo';
+import CourseFlagIcon from './CourseFlagIcon';
 import { sounds } from '../utils/audio';
 
 function DuoLettersIcon({ className = "w-5 h-5" }) {
@@ -321,9 +322,11 @@ export default function Sidebar({
               title={`Current Course: ${selectedLanguage.name}. Click to switch!`}
             >
               <div className="flex items-center justify-center min-[1100px]:justify-start gap-2.5 min-w-0">
-                <span className="text-2xl min-[1100px]:text-3xl leading-none shrink-0 group-hover:scale-110 transition-transform">
-                  {selectedLanguage.flagEmoji}
-                </span>
+                <CourseFlagIcon
+                  language={selectedLanguage}
+                  className="w-7 h-5 min-[1100px]:w-8 min-[1100px]:h-5.5"
+                  emojiClassName="text-2xl min-[1100px]:text-3xl leading-none"
+                />
                 <div className="hidden min-[1100px]:block min-w-0">
                   <div className="flex items-center gap-1.5">
                     <p className={`font-black text-sm truncate ${

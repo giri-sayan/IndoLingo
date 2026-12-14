@@ -197,7 +197,7 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
         </div>
 
         {/* Story Scroll Content Area */}
-        <div className="flex-1 max-w-2xl w-full mx-auto px-4 py-6 overflow-y-auto space-y-6">
+        <div className="flex-1 max-w-2xl w-full mx-auto px-4 py-6 overflow-y-auto no-scrollbar space-y-6">
           {/* Story Title & Cover */}
           <div className="text-center pb-4 border-b border-slate-100 dark:border-[#2b3e48]">
             <span className="text-4xl sm:text-5xl inline-block drop-shadow-md">

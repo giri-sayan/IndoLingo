@@ -2,21 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Flame, Heart, Sun, Moon, Settings, ChevronDown, X, Smartphone, Shield } from 'lucide-react';
 import { sounds } from '../utils/audio';
 import TigerLogo from './TigerLogo';
-
-function LanguageFlagIcon({ language }) {
-  if (language?.id === 'hindi' || language?.flagEmoji === '🇮🇳') {
-    return (
-      <svg viewBox="0 0 900 600" className="w-5 h-3.5 rounded-[3px] overflow-hidden shadow-xs shrink-0">
-        <rect width="900" height="200" fill="#FF9933" />
-        <rect y="200" width="900" height="200" fill="#FFFFFF" />
-        <rect y="400" width="900" height="200" fill="#138808" />
-        <circle cx="450" cy="300" r="80" fill="none" stroke="#000080" strokeWidth="10" />
-        <circle cx="450" cy="300" r="16" fill="#000080" />
-      </svg>
-    );
-  }
-  return <span className="text-base sm:text-lg leading-none">{language?.flagEmoji || '🇮🇳'}</span>;
-}
+import CourseFlagIcon from './CourseFlagIcon';
 
 function formatCountdown(msRemaining) {
   if (!msRemaining || msRemaining <= 0) return '0m 00s';
@@ -75,36 +61,101 @@ export default function Header({
       isDark ? 'bg-[#0d171c]/98 border-[#202f36] text-white' : 'bg-white/98 border-slate-200 text-slate-800'
     } ${className}`}>
 
-      {/* 1. DUOLINGO TOP COURSE TABS */}
-      <div className={`w-full border-b px-4 sm:px-6 py-1.5 overflow-x-auto no-scrollbar flex items-center gap-4 sm:gap-6 text-xs font-black uppercase tracking-wider overscroll-contain transition-colors ${
+      {/* 1. DUOLINGO TOP COURSE TABS + DESKTOP QUICK CONTROLS */}
+      <div className={`w-full border-b px-3 sm:px-5 py-1.5 flex items-center justify-between gap-3 transition-colors ${
         isDark ? 'bg-[#0e161b] border-[#202f36]' : 'bg-slate-50 border-slate-200'
       }`}>
-        {allLanguages && allLanguages.length > 0 ? (
-          allLanguages.map((lang) => {
-            const isSelected = lang.id === selectedLanguage.id;
-            return (
+        <div className="overflow-x-auto no-scrollbar flex items-center gap-3.5 sm:gap-5 text-xs font-black uppercase tracking-wider overscroll-contain min-w-0 flex-1">
+          {allLanguages && allLanguages.length > 0 ? (
+            allLanguages.map((lang) => {
+              const isSelected = lang.id === selectedLanguage.id;
+              return (
+                <button
+                  key={lang.id}
+                  onClick={() => {
+                    sounds.playPop();
+                    if (onSelectLanguage) onSelectLanguage(lang);
+                  }}
+                  className={`pb-1 whitespace-nowrap transition-all cursor-pointer shrink-0 border-b-2 ${
+                    isSelected
+                      ? isDark
+                        ? 'border-[#1cb0f6] text-white font-black'
+                        : 'border-emerald-500 text-emerald-700 font-black'
+                      : isDark
+                      ? 'border-transparent text-slate-400 hover:text-slate-200 font-bold'
+                      : 'border-transparent text-slate-500 hover:text-slate-900 font-bold'
+                  }`}
+                >
+                  {lang.name.toUpperCase()}
+                </button>
+              );
+            })
+          ) : (
+            <span className="font-black">{selectedLanguage.name.toUpperCase()}</span>
+          )}
+        </div>
+
+        {/* Always-accessible Desktop Learn Controls (Phonetics, Install App, Theme, Settings) */}
+        {activeTab === 'learn' && (
+          <div className="hidden min-[1100px]:flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={onToggleTransliteration}
+              className={`flex items-center gap-1 px-2 py-1 rounded-xl text-[11px] font-black border transition-colors cursor-pointer shrink-0 ${
+                showTransliteration
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'
+                  : 'bg-white text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+              }`}
+              title="Toggle English phonetic transliteration"
+            >
+              <span>Aa/{selectedLanguage?.firstChar || selectedLanguage?.alphabet?.[0]?.char || 'अ'}</span>
+              <span className="text-[10px] px-1 rounded bg-emerald-200/60 dark:bg-emerald-800/60 text-emerald-800 dark:text-emerald-200 uppercase">
+                {showTransliteration ? 'ON' : 'OFF'}
+              </span>
+            </button>
+
+            {onOpenInstallModal && (
               <button
-                key={lang.id}
                 onClick={() => {
                   sounds.playPop();
-                  if (onSelectLanguage) onSelectLanguage(lang);
+                  onOpenInstallModal();
                 }}
-                className={`pb-1 whitespace-nowrap transition-all cursor-pointer shrink-0 border-b-2 ${
-                  isSelected
-                    ? isDark
-                      ? 'border-[#1cb0f6] text-white font-black'
-                      : 'border-emerald-500 text-emerald-700 font-black'
-                    : isDark
-                    ? 'border-transparent text-slate-400 hover:text-slate-200 font-bold'
-                    : 'border-transparent text-slate-500 hover:text-slate-900 font-bold'
-                }`}
+                className="p-1.5 rounded-xl border text-xs font-black transition cursor-pointer bg-emerald-500/15 border-emerald-500/40 text-emerald-500 hover:bg-emerald-500 hover:text-white shrink-0"
+                title="Install IndoLingo App on Android / iOS (₹0 Free)"
               >
-                {lang.name.toUpperCase()}
+                <Smartphone className="w-3.5 h-3.5" />
               </button>
-            );
-          })
-        ) : (
-          <span className="font-black">{selectedLanguage.name.toUpperCase()}</span>
+            )}
+
+            <button
+              onClick={() => {
+                sounds.playPop();
+                onToggleTheme();
+              }}
+              className={`p-1.5 rounded-xl border transition-all cursor-pointer flex items-center justify-center shrink-0 ${
+                isDark
+                  ? 'border-slate-700 bg-slate-800 text-amber-300 hover:bg-slate-700 hover:border-amber-400'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+              }`}
+              title={`Switch to ${isDark ? 'Light' : 'Dark'} Theme`}
+            >
+              {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            </button>
+
+            <button
+              onClick={() => {
+                sounds.playPop();
+                onOpenSettings();
+              }}
+              className={`p-1.5 rounded-xl border transition cursor-pointer flex items-center justify-center shrink-0 ${
+                isDark
+                  ? 'border-slate-700 bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700'
+                  : 'border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+              title="Settings & Audio"
+            >
+              <Settings className="w-3.5 h-3.5" />
+            </button>
+          </div>
         )}
       </div>
 
@@ -135,7 +186,7 @@ export default function Header({
             }`}
             title="Switch Course"
           >
-            <LanguageFlagIcon language={selectedLanguage} />
+            <CourseFlagIcon language={selectedLanguage} className="w-5 h-3.5" emojiClassName="text-base sm:text-lg leading-none" />
             <span className="text-xs sm:text-sm font-black text-slate-800 dark:text-white tracking-tight">
               {Math.max(1, completedLessonsCount || 1)}
             </span>
@@ -144,12 +195,12 @@ export default function Header({
         </div>
 
         {/* Right: Gamification Stats */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink min-w-0 flex-wrap justify-end">
+        <div className="flex items-center gap-1 sm:gap-2 shrink min-w-0 flex-wrap justify-end">
 
-          {/* Script Transliteration Toggle */}
+          {/* Script Transliteration Toggle (compact on phone, expanded on md+) */}
           <button
             onClick={onToggleTransliteration}
-            className={`hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-black border transition-colors cursor-pointer shrink-0 ${
+            className={`flex items-center gap-1 px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-black border transition-colors cursor-pointer shrink-0 ${
               showTransliteration
                 ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'
                 : 'bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
@@ -157,7 +208,7 @@ export default function Header({
             title="Toggle English phonetic transliteration"
           >
             <span>Aa/{selectedLanguage?.firstChar || selectedLanguage?.alphabet?.[0]?.char || 'अ'}</span>
-            <span className="text-[10px] px-1 py-0.2 rounded bg-emerald-200/60 dark:bg-emerald-800/60 text-emerald-800 dark:text-emerald-200 uppercase">
+            <span className="hidden sm:inline text-[10px] px-1 py-0.2 rounded bg-emerald-200/60 dark:bg-emerald-800/60 text-emerald-800 dark:text-emerald-200 uppercase">
               <span className="hidden xl:inline">{showTransliteration ? 'Phonetics: ' : ''}</span>{showTransliteration ? 'ON' : 'OFF'}
             </span>
           </button>
@@ -332,13 +383,13 @@ export default function Header({
             </button>
           )}
 
-          {/* Dark / Light Theme Quick Toggle */}
+          {/* Dark / Light Theme Quick Toggle (visible on mobile + desktop) */}
           <button
             onClick={() => {
               sounds.playPop();
               onToggleTheme();
             }}
-            className={`hidden sm:flex p-2 rounded-2xl border transition-all cursor-pointer items-center justify-center shrink-0 ${
+            className={`flex p-1.5 sm:p-2 rounded-2xl border transition-all cursor-pointer items-center justify-center shrink-0 ${
               isDark
                 ? 'border-slate-700 bg-slate-800 text-amber-300 hover:bg-slate-700 hover:border-amber-400 shadow-sm'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 hover:border-slate-300 shadow-sm'

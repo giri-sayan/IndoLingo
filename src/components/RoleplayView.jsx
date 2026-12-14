@@ -300,7 +300,7 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
         </div>
 
         {/* Chat Stream Body */}
-        <div className="max-w-xl w-full mx-auto flex-1 px-4 py-6 overflow-y-auto space-y-4">
+        <div className="max-w-xl w-full mx-auto flex-1 px-4 py-6 overflow-y-auto no-scrollbar space-y-4">
           <div className="text-center pb-2">
             <span className="text-3xl">{activeConv.icon}</span>
             <h2 className="text-xl font-black text-slate-900 dark:text-white mt-1">

@@ -19,7 +19,7 @@ export const LEADERBOARD_USERS = [
 export const DAILY_QUESTS = [
   { id: 'q1', text: 'Earn 50 XP today', target: 50, reward: 15, icon: 'Zap' },
   { id: 'q2', text: 'Complete 2 perfect lessons', target: 2, reward: 20, icon: 'Award' },
-  { id: 'q3', text: 'Practice 10 Akshara (alphabet letters)', target: 10, reward: 10, icon: 'BookOpen' },
+  { id: 'q3', text: 'Practice 10 Characters & Letters', target: 10, reward: 10, icon: 'BookOpen' },
   { id: 'q4', text: 'Listen to 5 audio phrases', target: 5, reward: 10, icon: 'Volume2' },
 ];
 

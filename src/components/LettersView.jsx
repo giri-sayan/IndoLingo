@@ -569,8 +569,8 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
         <div className="flex items-center gap-2 flex-wrap">
           {[
             { id: 'all', label: 'All Letters' },
-            { id: 'vowel', label: 'Vowels (स्वर)' },
-            { id: 'consonant', label: 'Consonants (व्यंजन)' }
+            { id: 'vowel', label: 'Vowels' },
+            { id: 'consonant', label: 'Consonants' }
           ].map(t => (
             <button
               key={t.id}

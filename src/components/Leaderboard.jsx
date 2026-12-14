@@ -37,7 +37,7 @@ export default function Leaderboard({
       icon: '🌍'
     },
     {
-      title: 'Akshara Scholar 📜',
+      title: 'Character Scholar 📜',
       desc: 'Mastered the vowels & consonants in Characters & Letters',
       unlocked: true,
       icon: '✍️'

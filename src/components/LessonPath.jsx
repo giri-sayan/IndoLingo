@@ -79,21 +79,29 @@ export default function LessonPath({
   theme = 'dark'
 }) {
   const isDark = theme === 'dark';
-  // Active selected node popover state: { lesson, unit } (Supports URL helper ?test_node= for testing)
-  const [selectedNode, setSelectedNode] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const testNodeParam = params.get('test_node');
-      if (testNodeParam !== null) {
-        const idx = parseInt(testNodeParam, 10);
-        const l = selectedLanguage?.units[0]?.lessons[idx];
-        if (l) {
-          return { lesson: l, unit: selectedLanguage.units[0] };
-        }
+  const [selectedNode, setSelectedNode] = useState(null);
+  const [showScrollBtn, setShowScrollBtn] = useState(false);
+
+  // Resolve URL helper ?test_node= once lazy course data loads
+  React.useEffect(() => {
+    if (typeof window === 'undefined' || !selectedLanguage?.units?.length) return;
+    const params = new URLSearchParams(window.location.search);
+    const testNodeParam = params.get('test_node');
+    if (testNodeParam !== null) {
+      const idx = parseInt(testNodeParam, 10);
+      const l = selectedLanguage.units[0]?.lessons?.[idx];
+      if (l) {
+        setSelectedNode({ lesson: l, unit: selectedLanguage.units[0] });
       }
     }
-    return null;
-  });
+  }, [selectedLanguage]);
+
+  // Show floating jump-to-current button only after scrolling down the path
+  React.useEffect(() => {
+    const onScroll = () => setShowScrollBtn(window.scrollY > 320);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const [freeStudyMode, setFreeStudyMode] = useState(() => {
     return localStorage.getItem('bhasha_free_study_mode') === 'true';
   });
@@ -215,7 +223,7 @@ export default function LessonPath({
   return (
     <div className="space-y-8 pb-32 max-w-xl mx-auto select-none relative w-full">
       {/* Duolingo Compact Course Progress & Quick Jump Bar */}
-      <div className="hidden sm:flex flex-row items-center justify-between gap-2 px-1 py-1 mb-2">
+      <div className="flex flex-row items-center justify-between gap-2 px-1 py-1 mb-2">
         <div className="flex flex-nowrap items-center gap-1 flex-1 min-w-0 overflow-x-auto no-scrollbar py-0.5">
           {selectedLanguage.units.map((u, i) => (
             <button
@@ -417,21 +425,9 @@ export default function LessonPath({
                       id={isCurrent ? 'active-lesson-node' : `lesson-node-${lesson.id}`}
                       className={`relative flex items-center justify-center transition-transform ${offsetClass}`}
                     >
-                      {/* Left Quest Avatar Badge (Exact Match to Duolingo App Screenshot) */}
-                      {lessonIdx === 0 && (
-                        <div className="absolute right-[calc(100%+1.25rem)] top-1 z-10 flex flex-col items-center select-none pointer-events-auto">
-                          <div className="p-1 sm:p-1.5 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-700 border-2 border-indigo-300 shadow-xl flex flex-col items-center animate-bounce-subtle cursor-pointer hover:scale-105 transition pointer-events-auto">
-                            <span className="text-xl sm:text-2xl">🧙‍♀️</span>
-                            <span className="text-[8px] sm:text-[9px] font-black uppercase text-white bg-indigo-950/90 px-1.5 py-0.5 rounded-full mt-0.5 shadow-sm">
-                              20 days
-                            </span>
-                          </div>
-                        </div>
-                      )}
-
                       {/* Right Companion Mascot Silhouette (Exact Match to Duolingo App Screenshot) */}
                       {lessonIdx === 2 && (
-                        <div className="absolute left-[calc(100%+1.25rem)] top-0 z-10 flex flex-col items-center select-none opacity-80 hover:opacity-100 transition pointer-events-auto">
+                        <div className="hidden sm:flex absolute left-[calc(100%+1.5rem)] top-0 z-10 flex-col items-center select-none opacity-85 hover:opacity-100 transition pointer-events-auto">
                           <div className="relative">
                             <Mascot mood="idle" size={48} outfit={equippedOutfit} />
                           </div>
@@ -691,18 +687,20 @@ export default function LessonPath({
         </div>
       </div>
 
-      {/* Floating Scroll to Active Node Button */}
-      <button
-        onClick={scrollToActiveNode}
-        className={`fixed bottom-20 lg:bottom-8 right-4 lg:right-8 z-30 w-12 h-12 rounded-full border-2 text-[#1cb0f6] hover:border-[#1cb0f6] flex items-center justify-center shadow-2xl transition hover:scale-110 active:scale-95 cursor-pointer ${
-          isDark
-            ? 'bg-[#18262d] border-[#2b3e48] hover:text-white'
-            : 'bg-white border-slate-200 hover:bg-sky-50'
-        }`}
-        title="Jump to current lesson"
-      >
-        <ChevronDown className="w-6 h-6 stroke-[3]" />
-      </button>
+      {/* Floating Scroll to Active Node Button (shown when scrolled down the path) */}
+      {showScrollBtn && (
+        <button
+          onClick={scrollToActiveNode}
+          className={`fixed bottom-20 lg:bottom-8 right-4 lg:right-8 z-30 w-12 h-12 rounded-full border-2 text-[#1cb0f6] hover:border-[#1cb0f6] flex items-center justify-center shadow-2xl transition hover:scale-110 active:scale-95 cursor-pointer ${
+            isDark
+              ? 'bg-[#18262d] border-[#2b3e48] hover:text-white'
+              : 'bg-white border-slate-200 hover:bg-sky-50'
+          }`}
+          title="Jump to current lesson"
+        >
+          <ChevronDown className="w-6 h-6 stroke-[3]" />
+        </button>
+      )}
 
     </div>
   );
