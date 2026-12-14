@@ -109,7 +109,7 @@ export default function Header({
       </div>
 
       {/* 2. DUOLINGO TOP STATS BAR */}
-      <div className={`max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-3 py-2 sm:px-5 sm:py-2.5 w-full ${activeTab === 'learn' ? 'min-[1120px]:hidden' : ''}`}>
+      <div className={`max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-3 py-2 sm:px-5 sm:py-2.5 w-full ${activeTab === 'learn' ? 'min-[1100px]:hidden' : ''}`}>
 
         {/* Left: Course Flag & Level */}
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 shrink">

@@ -10,8 +10,14 @@ if (typeof window !== 'undefined') {
   }
 }
 
-// Register Service Worker for 100% Free PWA & Offline Support
+// Register Network-Fresh Service Worker (PWA) & purge any legacy cached bundles
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  if ('caches' in window) {
+    caches.keys()
+      .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+      .catch(() => {});
+  }
+
   window.addEventListener('load', () => {
     const hadController = !!navigator.serviceWorker.controller;
     let refreshing = false;
@@ -22,8 +28,17 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
       window.location.reload();
     });
 
-    navigator.serviceWorker.register('/sw.js').then((reg) => {
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then((reg) => {
+      if (reg.waiting) {
+        reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+      }
       reg.update();
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          reg.update();
+        }
+      });
     }).catch((err) => {
       console.warn('Service worker registration failed:', err);
     });

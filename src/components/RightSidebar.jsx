@@ -75,10 +75,10 @@ export default function RightSidebar({
   const quest3Pct = Math.min(100, Math.round((dailyComboXP / 15) * 100));
 
   return (
-    <aside className="w-full lg:max-[1119px]:w-72 min-[1120px]:w-80 xl:w-80 2xl:w-92 space-y-4 select-none shrink-0 max-w-full">
+    <aside className="w-full lg:max-[1099px]:w-72 min-[1100px]:w-80 xl:w-80 2xl:w-92 space-y-4 select-none shrink-0 max-w-full">
 
       {/* 1. Duolingo Top Stats Row (Desktop Header Replacement) */}
-      <div ref={statsRef} className="hidden min-[1120px]:flex items-center justify-between gap-1 px-0.5 py-1 relative">
+      <div ref={statsRef} className="hidden min-[1100px]:flex items-center justify-between gap-1 px-0.5 py-1 relative">
         {/* Course Flag Selector */}
         <button
           onClick={() => {
@@ -288,7 +288,7 @@ export default function RightSidebar({
       </div>
 
       {/* 3. Live Daily Quests Card (Synced with Settings Daily Goal & Lesson Combos) */}
-      <div className={`rounded-3xl p-4 min-[1120px]:p-5 border-2 transition-colors ${
+      <div className={`rounded-3xl p-4 min-[1100px]:p-5 border-2 transition-colors ${
         isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200'
       }`}>
         <div className="flex items-center justify-between mb-4">
@@ -306,12 +306,12 @@ export default function RightSidebar({
 
         <div className="space-y-4">
           {/* Quest 1: Daily XP Goal */}
-          <div className="flex items-center gap-2.5 min-[1120px]:gap-3">
+          <div className="flex items-center gap-2.5 min-[1100px]:gap-3">
             <div className="w-8 h-8 rounded-xl bg-[#ff9600]/20 flex items-center justify-center text-[#ff9600] shrink-0">
               <Zap className="w-5 h-5 fill-[#ff9600]" />
             </div>
             <div className="flex-1 min-w-0 space-y-1">
-              <div className="flex justify-between items-center gap-1.5 text-[11px] min-[1120px]:text-xs font-bold text-slate-700 dark:text-slate-200">
+              <div className="flex justify-between items-center gap-1.5 text-[11px] min-[1100px]:text-xs font-bold text-slate-700 dark:text-slate-200">
                 <span className="truncate">Earn {dailyGoalXP} XP today</span>
                 <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0">{Math.min(dailyGoalXP, dailyXP)} / {dailyGoalXP}</span>
               </div>
@@ -328,12 +328,12 @@ export default function RightSidebar({
           </div>
 
           {/* Quest 2: Complete 2 lessons today */}
-          <div className="flex items-center gap-2.5 min-[1120px]:gap-3">
+          <div className="flex items-center gap-2.5 min-[1100px]:gap-3">
             <div className="w-8 h-8 rounded-xl bg-[#58cc02]/20 flex items-center justify-center text-[#58cc02] shrink-0">
               <Target className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div className="flex-1 min-w-0 space-y-1">
-              <div className="flex justify-between items-center gap-1.5 text-[11px] min-[1120px]:text-xs font-bold text-slate-700 dark:text-slate-200">
+              <div className="flex justify-between items-center gap-1.5 text-[11px] min-[1100px]:text-xs font-bold text-slate-700 dark:text-slate-200">
                 <span className="truncate">Complete 2 lessons today</span>
                 <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0">{Math.min(2, dailyLessons)} / 2</span>
               </div>
@@ -350,12 +350,12 @@ export default function RightSidebar({
           </div>
 
           {/* Quest 3: Earn 15 Combo Bonus XP */}
-          <div className="flex items-center gap-2.5 min-[1120px]:gap-3">
+          <div className="flex items-center gap-2.5 min-[1100px]:gap-3">
             <div className="w-8 h-8 rounded-xl bg-[#1cb0f6]/20 flex items-center justify-center text-[#1cb0f6] shrink-0">
               <Zap className="w-5 h-5 fill-[#1cb0f6]" />
             </div>
             <div className="flex-1 min-w-0 space-y-1">
-              <div className="flex justify-between items-center gap-1.5 text-[11px] min-[1120px]:text-xs font-bold text-slate-700 dark:text-slate-200">
+              <div className="flex justify-between items-center gap-1.5 text-[11px] min-[1100px]:text-xs font-bold text-slate-700 dark:text-slate-200">
                 <span className="truncate">Earn 15 Combo Bonus XP</span>
                 <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0">{Math.min(15, dailyComboXP)} / 15</span>
               </div>

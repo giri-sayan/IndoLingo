@@ -540,7 +540,7 @@ export default function App() {
         <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-5 xl:px-8 py-4 sm:py-6 pb-28 lg:pb-12 max-w-full overflow-x-clip">
 
           {activeTab === 'learn' && (
-            <div className="flex flex-col lg:flex-row gap-4 min-[1120px]:gap-6 xl:gap-8 items-start justify-center w-full">
+            <div className="flex flex-col lg:flex-row gap-4 min-[1100px]:gap-6 xl:gap-8 items-start justify-center w-full">
               <div className="flex-1 w-full min-w-0 max-w-xl mx-auto">
                 <LessonPath
                   key={selectedLangId}
