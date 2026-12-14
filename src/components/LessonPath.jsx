@@ -80,21 +80,24 @@ export default function LessonPath({
 }) {
   const isDark = theme === 'dark';
   const [selectedNode, setSelectedNode] = useState(null);
+  const [prevLangUnitsKey, setPrevLangUnitsKey] = useState('');
   const [showScrollBtn, setShowScrollBtn] = useState(false);
 
-  // Resolve URL helper ?test_node= once lazy course data loads
-  React.useEffect(() => {
-    if (typeof window === 'undefined' || !selectedLanguage?.units?.length) return;
-    const params = new URLSearchParams(window.location.search);
-    const testNodeParam = params.get('test_node');
-    if (testNodeParam !== null) {
-      const idx = parseInt(testNodeParam, 10);
-      const l = selectedLanguage.units[0]?.lessons?.[idx];
-      if (l) {
-        setSelectedNode({ lesson: l, unit: selectedLanguage.units[0] });
+  // Sync URL helper ?test_node= once lazy course data loads without triggering setState-in-effect
+  const langUnitsKey = `${selectedLanguage?.id || ''}:${selectedLanguage?.units?.length || 0}`;
+  if (selectedLanguage?.units?.length && langUnitsKey !== prevLangUnitsKey) {
+    setPrevLangUnitsKey(langUnitsKey);
+    if (typeof window !== 'undefined') {
+      const testNodeParam = new URLSearchParams(window.location.search).get('test_node');
+      if (testNodeParam !== null) {
+        const idx = parseInt(testNodeParam, 10);
+        const l = selectedLanguage.units[0]?.lessons?.[idx];
+        if (l) {
+          setSelectedNode({ lesson: l, unit: selectedLanguage.units[0] });
+        }
       }
     }
-  }, [selectedLanguage]);
+  }
 
   // Show floating jump-to-current button only after scrolling down the path
   React.useEffect(() => {
