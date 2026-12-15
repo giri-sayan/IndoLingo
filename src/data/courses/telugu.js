@@ -2106,7 +2106,7 @@ export const TELUGU_COURSE = {
         {
           "id": "te-l24",
           "title": "Mastery & The Lifetime Telugu Title (జీవితకాల తెలుగు బిడ్డ)",
-          "description": "Final graduation milestone to earn your lifetime certificate",
+          "description": "Final graduation milestone celebrating your Telugu mastery",
           "xp": 35,
           "questions": [
             {

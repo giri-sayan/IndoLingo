@@ -2025,7 +2025,7 @@ export const PUNJABI_COURSE = {
       "color": "from-purple-600 to-indigo-700",
       "guidebook": {
         "title": "Summit of Punjabi: Literary Mastery & Lifetime Native Honour",
-        "explanation": "Reach the crowning pinnacle of Punjabi fluency. Savor the sublime verses of Waris Shah, Baba Farid, Bulleh Shah, and Amrita Pritam, engage in high-level debates, and claim your Lifetime Native Diploma.",
+        "explanation": "Reach the crowning pinnacle of Punjabi fluency. Savor the sublime verses of Waris Shah, Baba Farid, Bulleh Shah, and Amrita Pritam, engage in high-level debates, and complete your Punjabi Champion milestone.",
         "tips": [
           "Waris Shah's 'Heer' is regarded as the Shakespearean masterpiece of Punjabi literature.",
           "Reciting classical poetry with proper cadence and emotion demonstrates true native mastery."
