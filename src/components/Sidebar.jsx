@@ -145,10 +145,10 @@ export default function Sidebar({
           <Globe className="w-4 h-4 text-emerald-400" />
           <span>ALL 9 COURSES</span>
         </span>
-        <span className="text-base">{selectedLanguage?.flagEmoji || '🇮🇳'}</span>
+        <CourseFlagIcon language={selectedLanguage} className="w-5 h-3.5" emojiClassName="text-base leading-none" />
       </button>
 
-      {/* Duolingo Stories */}
+      {/* Chai Stories */}
       <button
         onClick={() => {
           sounds.playPop();
@@ -160,7 +160,7 @@ export default function Sidebar({
         }`}
       >
         <Coffee className="w-4 h-4 text-amber-400" />
-        <span>DUOLINGO STORIES</span>
+        <span>CHAI STORIES</span>
       </button>
 
       {/* Mistakes Inbox */}
@@ -286,7 +286,7 @@ export default function Sidebar({
   return (
     <>
       {/* Desktop Fixed Left Sidebar (Icon rail 1024-1099px, full labeled sidebar 1100px+) */}
-      <aside className={`hidden lg:flex flex-col justify-between w-20 min-[1100px]:w-52 min-[1180px]:w-56 xl:w-64 2xl:w-68 shrink-0 h-screen sticky top-0 px-2.5 min-[1100px]:px-3 xl:px-4 py-6 border-r transition-colors z-40 select-none ${
+      <aside className={`hidden lg:flex flex-col justify-between w-20 min-[1100px]:w-56 xl:w-64 2xl:w-68 shrink-0 h-screen sticky top-0 px-2.5 min-[1100px]:px-3 xl:px-4 py-6 border-r transition-colors z-40 select-none ${
         isDark ? 'bg-[#131f24] border-[#2b3e48] text-slate-100' : 'bg-white border-slate-200 text-slate-800'
       }`}>
         <div className="space-y-4">
@@ -363,7 +363,7 @@ export default function Sidebar({
                   }}
                   title={item.label}
                   aria-label={item.label}
-                  className={`w-full flex items-center justify-center min-[1100px]:justify-start gap-3 xl:gap-4 px-2 min-[1100px]:px-3 xl:px-4 py-3 rounded-2xl font-black text-sm tracking-wider uppercase transition-all text-left cursor-pointer border-2 relative ${
+                  className={`w-full flex items-center justify-center min-[1100px]:justify-start gap-2.5 xl:gap-4 px-2 min-[1100px]:px-2.5 xl:px-4 py-3 rounded-2xl font-black text-xs min-[1220px]:text-sm tracking-wide xl:tracking-wider uppercase transition-all text-left cursor-pointer border-2 relative ${
                     isActive
                       ? isDark
                         ? 'border-[#38464f] bg-[#18262d] text-[#1cb0f6]'
@@ -380,7 +380,7 @@ export default function Sidebar({
                   }`} />
                   <span className="hidden min-[1100px]:inline truncate">{item.label}</span>
                   {item.badge && (
-                    <span className="absolute right-2 min-[1100px]:right-3 top-2 min-[1100px]:top-1/2 min-[1100px]:-translate-y-1/2 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-[#131f24]" />
+                    <span className={`absolute right-2 min-[1100px]:right-2.5 top-2 min-[1100px]:top-1/2 min-[1100px]:-translate-y-1/2 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ${isDark ? 'ring-[#131f24]' : 'ring-white'}`} />
                   )}
                 </button>
               );
@@ -409,7 +409,7 @@ export default function Sidebar({
 
               {/* MORE Menu Popover (anchors upward so items never clip at bottom of short viewports) */}
               {isMoreOpen && (
-                <div className="absolute left-full ml-3 bottom-0 max-h-[calc(100vh-2rem)] overflow-y-auto">
+                <div className="absolute left-full ml-3 bottom-0 max-h-[calc(100vh-2rem)] overflow-y-auto no-scrollbar">
                   {renderMenuContent()}
                 </div>
               )}
@@ -439,12 +439,14 @@ export default function Sidebar({
                   ? isDark
                     ? 'border-2 border-[#1cb0f6] bg-[#1cb0f6]/15 text-[#1cb0f6]'
                     : 'border-2 border-emerald-500 bg-emerald-50 text-emerald-600'
-                  : 'border-2 border-transparent text-slate-400 hover:text-slate-200'
+                  : isDark
+                  ? 'border-2 border-transparent text-slate-400 hover:text-slate-200'
+                  : 'border-2 border-transparent text-slate-400 hover:text-slate-700'
               }`}
             >
               <Icon className="w-6 h-6 shrink-0" />
               {item.badge && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#131f24]" />
+                <span className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ${isDark ? 'ring-[#131f24]' : 'ring-white'}`} />
               )}
             </button>
           );
@@ -459,11 +461,13 @@ export default function Sidebar({
           aria-label="More options"
           title="More"
           className={`flex items-center justify-center p-2 rounded-2xl transition-all cursor-pointer relative min-h-[44px] min-w-[44px] ${
-            activeTab === 'stories' || activeTab === 'shop'
+            ['stories', 'shop', 'mistakes', 'roleplay', 'matrix'].includes(activeTab)
               ? isDark
                 ? 'border-2 border-purple-400 bg-purple-500/20 text-purple-400'
                 : 'border-2 border-purple-500 bg-purple-50 text-purple-600'
-              : 'border-2 border-transparent text-slate-400 hover:text-slate-200'
+              : isDark
+              ? 'border-2 border-transparent text-slate-400 hover:text-slate-200'
+              : 'border-2 border-transparent text-slate-400 hover:text-slate-700'
           }`}
         >
           <MoreHorizontal className="w-6 h-6 shrink-0" />
@@ -492,7 +496,8 @@ export default function Sidebar({
               </h3>
               <button 
                 onClick={() => setIsMoreOpen(false)}
-                className="p-1 rounded-full text-slate-400 hover:text-white"
+                aria-label="Close menu"
+                className="p-1 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -534,7 +539,7 @@ export default function Sidebar({
                   <Coffee className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="font-black text-xs uppercase">Stories</p>
+                  <p className="font-black text-xs uppercase">Chai Stories</p>
                   <p className="text-[10px] text-slate-400">9 Languages</p>
                 </div>
               </button>
@@ -591,7 +596,7 @@ export default function Sidebar({
                 }`}
               >
                 <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 text-lg">
-                  {selectedLanguage?.flagEmoji || '🇮🇳'}
+                  <CourseFlagIcon language={selectedLanguage} className="w-6 h-4" emojiClassName="text-lg leading-none" />
                 </div>
                 <div>
                   <p className="font-black text-xs uppercase">All 9 Courses</p>
@@ -658,7 +663,7 @@ export default function Sidebar({
                     : 'bg-slate-100 border-slate-200 text-slate-500'
                 }`}
               >
-                Aa/अ {showTransliteration ? 'Phonetics ON' : 'Native'}
+                Aa/{selectedLanguage?.firstChar || 'अ'} {showTransliteration ? 'Phonetics ON' : 'Native'}
               </button>
 
               <button

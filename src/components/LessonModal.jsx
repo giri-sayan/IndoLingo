@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { X, Heart, Volume2, CheckCircle2, XCircle, ArrowRight, Keyboard, Share2, Timer, Turtle } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { X, Heart, Volume2, CheckCircle2, XCircle, ArrowRight, Keyboard, Share2, Timer, Turtle, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import Mascot from './Mascot';
 import { sounds } from '../utils/audio';
@@ -15,7 +16,7 @@ function normalizeTypedAnswer(str) {
 function transliterateIndic(str) {
   const blocks = [0x0900, 0x0980, 0x0A00, 0x0A80, 0x0B80, 0x0C00, 0x0C80, 0x0D00];
   const baseVowels = { 0x05: 'a', 0x06: 'aa', 0x07: 'i', 0x08: 'ee', 0x09: 'u', 0x0A: 'oo', 0x0B: 'ri', 0x0E: 'e', 0x0F: 'e', 0x10: 'ai', 0x12: 'o', 0x13: 'o', 0x14: 'au' };
-  const matras = { 0x3E: 'aa', 0x3F: 'i', 0x40: 'ee', 0x41: 'u', 0x42: 'oo', 0x43: 'ri', 0x46: 'e', 0x47: 'e', 0x48: 'ai', 0x4A: 'o', 0x4B: 'o', 0x4C: 'au', 0x4D: '', 0x02: 'n', 0x01: 'n', 0x03: 'h' };
+  const matras = { 0x3E: 'aa', 0x3F: 'i', 0x40: 'ee', 0x41: 'u', 0x42: 'oo', 0x43: 'ri', 0x46: 'e', 0x47: 'e', 0x48: 'ai', 0x4A: 'o', 0x4B: 'o', 0x4C: 'au', 0x4D: '', 0x02: 'n', 0x01: 'n', 0x03: 'h', 0x70: 'n' };
   const cons = { 0x15: 'k', 0x16: 'kh', 0x17: 'g', 0x18: 'gh', 0x19: 'ng', 0x1A: 'ch', 0x1B: 'chh', 0x1C: 'j', 0x1D: 'jh', 0x1E: 'ny', 0x1F: 't', 0x20: 'th', 0x21: 'd', 0x22: 'dh', 0x23: 'n', 0x24: 't', 0x25: 'th', 0x26: 'd', 0x27: 'dh', 0x28: 'n', 0x29: 'n', 0x2A: 'p', 0x2B: 'ph', 0x2C: 'b', 0x2D: 'bh', 0x2E: 'm', 0x2F: 'y', 0x30: 'r', 0x31: 'r', 0x32: 'l', 0x33: 'l', 0x34: 'zh', 0x35: 'v', 0x36: 'sh', 0x37: 'sh', 0x38: 's', 0x39: 'h', 0x5C: 'd', 0x5D: 'dh', 0x5E: 'f', 0x5F: 'y' };
   const words = (str || '').trim().split(/\s+/);
   return words.map(w => {
@@ -32,7 +33,7 @@ function transliterateIndic(str) {
       if (baseVowels[off]) {
         out += baseVowels[off];
       } else if (matras[off] !== undefined) {
-        out += matras[off];
+        out += (off === 0x02 && blk >= 0x0B80 && i === chars.length - 1) ? 'm' : matras[off];
       } else if (cons[off]) {
         out += cons[off];
         const nextCp = chars[i + 1]?.codePointAt(0);
@@ -45,6 +46,23 @@ function transliterateIndic(str) {
     }
     return out;
   }).join(' ');
+}
+
+function formatPromptByPhonetics(prompt, showTransliteration, q) {
+  if (!prompt || showTransliteration) return prompt;
+  // Strip romanized pronunciation hints right after Indic quoted phrases: `'बड़ा भाई' (Bada Bhai)` -> `'बड़ा भाई'`
+  let out = prompt
+    .replace(/(['"][^'"]*[\u0900-\u0D7F][^'"]*['"])\s*\([A-Za-z0-9\s,'’"?!.-]+\)/g, '$1')
+    .replace(/([\u0900-\u0D7F]+)\s*\([A-Za-z0-9\s,'’"?!.-]+\)/g, '$1');
+  if (q?.type === 'sentence-builder') {
+    out = out.replace(/\s*\(([A-Za-z][A-Za-z\s,'’"?!.-]+)\)/g, (full, inner) => {
+      if (/\b(tense|plural|singular|formal|informal|polite|casual|feminine|masculine|person|literal)\b/i.test(inner)) {
+        return full;
+      }
+      return '';
+    });
+  }
+  return out.replace(/\s+([:?!.,])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 }
 
 function phoneticNormalize(str) {
@@ -112,6 +130,7 @@ export default function LessonModal({
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
   const [voiceFallbackNotice, setVoiceFallbackNotice] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
 
   // Reset or initialize question queue on lesson change
   useEffect(() => {
@@ -256,6 +275,7 @@ export default function LessonModal({
             nativeWord: currentQ.audioText || (correctAns.includes('(') ? correctAns.split('(')[0].trim() : correctAns),
             roman: currentQ.targetRoman || (correctAns.includes('(') ? correctAns.split('(')[1].replace(')', '').trim() : ''),
             meaning: currentQ.explanation || currentQ.prompt,
+            originalOptions: Array.isArray(currentQ.options) ? currentQ.options.map(o => o.text).filter(Boolean) : undefined,
             langId: selectedLanguage?.id || 'tamil',
             langCode: selectedLanguage?.code || 'ta-IN',
             easeFactor: 2.5,
@@ -419,10 +439,15 @@ export default function LessonModal({
     return true;
   };
 
-  return (
-    <div className={`fixed inset-0 z-50 flex flex-col justify-between overflow-hidden animate-in fade-in duration-200 select-none ${
-      isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
-    }`}>
+  const modalOverlay = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={lesson?.title || 'Lesson'}
+      className={`fixed inset-0 z-50 flex flex-col justify-between overflow-hidden animate-in fade-in duration-200 select-none ${
+        isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
+      }`}
+    >
       
       {/* Top Header Bar */}
       <div className={`shrink-0 max-w-4xl mx-auto w-full px-4 sm:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-4 border-b ${
@@ -434,6 +459,7 @@ export default function LessonModal({
             sounds.playPop();
             setShowQuitConfirm(true);
           }}
+          aria-label="Quit lesson"
           className={`p-2 rounded-2xl transition cursor-pointer ${
             isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
           }`}
@@ -541,16 +567,19 @@ export default function LessonModal({
                     }).catch(() => {});
                   } else if (navigator?.clipboard?.writeText) {
                     navigator.clipboard.writeText(`I just earned +${totalLessonEarnedXP} XP in ${selectedLanguage.name} on IndoLingo!`);
+                    setCopiedShare(true);
+                    setTimeout(() => setCopiedShare(false), 2000);
                   }
                 }}
+                aria-label="Share Lesson Achievement"
                 className={`w-14 h-14 rounded-2xl border-2 flex items-center justify-center shrink-0 shadow-md transition active:scale-95 cursor-pointer ${
                   isDark
                     ? 'bg-[#18262d] hover:bg-[#20333d] border-[#2b3e48] text-slate-300 hover:text-white'
                     : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900'
                 }`}
-                title="Share Lesson Achievement"
+                title={copiedShare ? 'Copied!' : 'Share Lesson Achievement'}
               >
-                <Share2 className="w-6 h-6 stroke-[2.5]" />
+                {copiedShare ? <Check className="w-6 h-6 text-emerald-500 stroke-[3]" /> : <Share2 className="w-6 h-6 stroke-[2.5]" />}
               </button>
 
               <button
@@ -586,6 +615,9 @@ export default function LessonModal({
                 <button
                   onClick={() => {
                     onPracticeHeart();
+                    if (currentIdx + 1 < questionsList.length) {
+                      setCurrentIdx(prev => prev + 1);
+                    }
                     resetQuestionState();
                     setStatus('idle');
                   }}
@@ -599,6 +631,9 @@ export default function LessonModal({
                 <button
                   onClick={() => {
                     onRefillHearts();
+                    if (currentIdx + 1 < questionsList.length) {
+                      setCurrentIdx(prev => prev + 1);
+                    }
                     resetQuestionState();
                     setStatus('idle');
                   }}
@@ -651,7 +686,7 @@ export default function LessonModal({
                   </span>
                 </div>
                 <h3 className="text-2xl font-black leading-snug">
-                  {currentQ.prompt}
+                  {formatPromptByPhonetics(currentQ.prompt, showTransliteration, currentQ)}
                 </h3>
               </div>
             </div>
@@ -667,6 +702,7 @@ export default function LessonModal({
                     localStorage.setItem('bhasha_audio_count', prev + 1);
                     sounds.speak(currentQ.audioText, selectedLanguage.code);
                   }}
+                  aria-label="Listen (Native Speed)"
                   className="p-3 rounded-xl btn-duo-blue text-white cursor-pointer"
                   title="Listen (Native Speed)"
                 >
@@ -678,6 +714,7 @@ export default function LessonModal({
                     localStorage.setItem('bhasha_audio_count', prev + 1);
                     sounds.speak(currentQ.audioText, selectedLanguage.code, 0.6);
                   }}
+                  aria-label="Listen slower"
                   className={`p-3 rounded-xl border-2 transition cursor-pointer ${
                     isDark ? 'border-slate-700 hover:bg-slate-700 text-slate-300' : 'border-slate-200 hover:bg-slate-100 text-slate-600'
                   }`}
@@ -698,7 +735,7 @@ export default function LessonModal({
                   )}
                   {voiceFallbackNotice && (
                     <p className="text-[10px] font-bold text-amber-500 mt-0.5">
-                      Device {selectedLanguage?.name} voice unavailable — use phonetic guide above.
+                      Device {selectedLanguage?.name} voice unavailable{!hideAudioSpoiler ? ' — use phonetic guide above.' : '.'}
                     </p>
                   )}
                 </div>
@@ -710,6 +747,9 @@ export default function LessonModal({
               <div className="space-y-3 pt-2">
                 {currentQ.options.map((opt, idx) => {
                   const isChosen = selectedOption === opt;
+                  const isWrongChoice = isChosen && status === 'wrong';
+                  const isCorrectReveal = status === 'wrong' && opt.correct;
+
                   return (
                     <button
                       key={idx}
@@ -721,7 +761,11 @@ export default function LessonModal({
                       }}
                       disabled={status !== 'idle'}
                       className={`w-full p-4 rounded-2xl border-2 font-bold text-base transition-all flex items-center justify-between group cursor-pointer btn-duo-card ${
-                        isChosen
+                        isWrongChoice
+                          ? isDark
+                            ? 'border-rose-500 bg-rose-950/50 text-rose-200 border-b-rose-600 ring-2 ring-rose-500/30'
+                            : 'border-rose-500 bg-rose-50 text-rose-900 border-b-rose-600 ring-2 ring-rose-400/30'
+                          : isChosen || isCorrectReveal
                           ? isDark
                             ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300 border-b-emerald-600 ring-2 ring-emerald-500/30'
                             : 'border-emerald-500 bg-emerald-50 text-emerald-900 border-b-emerald-600 ring-2 ring-emerald-400/30'
@@ -730,7 +774,9 @@ export default function LessonModal({
                     >
                       <div className="flex items-center gap-3">
                         <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black border ${
-                          isChosen
+                          isWrongChoice
+                            ? 'bg-rose-500 text-white border-rose-500'
+                            : isChosen || isCorrectReveal
                             ? 'bg-emerald-500 text-white border-emerald-500'
                             : isDark
                             ? 'bg-slate-800 text-slate-400 border-slate-700 group-hover:bg-slate-700'
@@ -782,25 +828,32 @@ export default function LessonModal({
                           </span>
                         </div>
                       ) : (
-                        selectedSentenceWords.map((word, wIdx) => (
-                          <button
-                            key={wIdx}
-                            onClick={() => {
-                              if (status === 'idle') {
-                                sounds.playPop();
-                                setSelectedSentenceWords(prev => prev.filter((_, i) => i !== wIdx));
-                              }
-                            }}
-                            className={`px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base border-2 border-b-4 transition cursor-pointer shadow-sm active:scale-95 ${
-                              isDark
-                                ? 'bg-[#18262d] border-[#38464f] border-b-[#202f36] text-white hover:border-rose-400'
-                                : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-rose-400'
-                            }`}
-                            title="Click to return word"
-                          >
-                            {word}
-                          </button>
-                        ))
+                        selectedSentenceWords.map((word, wIdx) => {
+                          const hasIndic = /[\u0900-\u0D7F]/.test(word) && !word.includes('(');
+                          const romanHint = showTransliteration && hasIndic ? transliterateIndic(word) : '';
+                          return (
+                            <button
+                              key={wIdx}
+                              onClick={() => {
+                                if (status === 'idle') {
+                                  sounds.playPop();
+                                  setSelectedSentenceWords(prev => prev.filter((_, i) => i !== wIdx));
+                                }
+                              }}
+                              className={`px-4 py-2 rounded-2xl font-black text-sm sm:text-base border-2 border-b-4 transition cursor-pointer shadow-sm active:scale-95 flex flex-col items-center leading-tight ${
+                                isDark
+                                  ? 'bg-[#18262d] border-[#38464f] border-b-[#202f36] text-white hover:border-rose-400'
+                                  : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-rose-400'
+                              }`}
+                              title="Click to return word"
+                            >
+                              <span>{word}</span>
+                              {romanHint && (
+                                <span className="text-[10px] font-bold text-[#1cb0f6] mt-0.5">{romanHint}</span>
+                              )}
+                            </button>
+                          );
+                        })
                       )}
                     </div>
 
@@ -810,6 +863,8 @@ export default function LessonModal({
                         const timesInSentence = selectedSentenceWords.filter(w => w === word).length;
                         const timesInBank = currentQ.wordBank.filter(w => w === word).length;
                         const isExhausted = timesInSentence >= timesInBank;
+                        const hasIndic = /[\u0900-\u0D7F]/.test(word) && !word.includes('(');
+                        const romanHint = showTransliteration && hasIndic ? transliterateIndic(word) : '';
 
                         return (
                           <button
@@ -821,7 +876,7 @@ export default function LessonModal({
                               }
                             }}
                             disabled={isExhausted || status !== 'idle'}
-                            className={`px-4 py-2.5 rounded-2xl font-black text-sm sm:text-base transition-all border-2 border-b-4 cursor-pointer select-none ${
+                            className={`px-4 py-2 rounded-2xl font-black text-sm sm:text-base transition-all border-2 border-b-4 cursor-pointer select-none flex flex-col items-center leading-tight ${
                               isExhausted
                                 ? isDark
                                   ? 'bg-[#202f36]/60 border-[#2b3e48] border-b-[#2b3e48] text-transparent shadow-none cursor-default'
@@ -831,7 +886,12 @@ export default function LessonModal({
                                 : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-emerald-400 hover:bg-emerald-50 active:translate-y-1'
                             }`}
                           >
-                            {word}
+                            <span>{word}</span>
+                            {romanHint && (
+                              <span className={`text-[10px] font-bold mt-0.5 ${isExhausted ? 'text-transparent' : 'text-[#1cb0f6]'}`}>
+                                {romanHint}
+                              </span>
+                            )}
                           </button>
                         );
                       })}
@@ -1062,4 +1122,6 @@ export default function LessonModal({
 
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalOverlay, document.body) : modalOverlay;
 }

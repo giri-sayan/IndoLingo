@@ -22,7 +22,7 @@ export default function Header({
   gems = 240,
   hearts = 5,
   nextHeartAt = null,
-  completedLessonsCount = 1,
+  completedLessonsCount: _completedLessonsCount = 1,
   onRefillHearts,
   onPracticeHeart,
   showTransliteration,
@@ -61,11 +61,11 @@ export default function Header({
       isDark ? 'bg-[#0d171c]/98 border-[#202f36] text-white' : 'bg-white/98 border-slate-200 text-slate-800'
     } ${className}`}>
 
-      {/* 1. DUOLINGO TOP COURSE TABS + DESKTOP QUICK CONTROLS */}
-      <div className={`w-full border-b px-3 sm:px-5 py-1.5 flex items-center justify-between gap-3 transition-colors ${
+      {/* 1. TOP COURSE TABS + DESKTOP QUICK CONTROLS */}
+      <div className={`w-full border-b px-3 sm:px-4 xl:px-5 py-1.5 flex items-center justify-between gap-2 xl:gap-3 transition-colors ${
         isDark ? 'bg-[#0e161b] border-[#202f36]' : 'bg-slate-50 border-slate-200'
       }`}>
-        <div className="overflow-x-auto no-scrollbar flex items-center gap-3.5 sm:gap-5 text-xs font-black uppercase tracking-wider overscroll-contain min-w-0 flex-1">
+        <div className="overflow-x-auto no-scrollbar flex items-center gap-2.5 sm:gap-3.5 min-[1240px]:gap-4 xl:gap-5 text-[11px] min-[1240px]:text-xs font-black uppercase tracking-normal min-[1240px]:tracking-wider overscroll-contain min-w-0 flex-1">
           {allLanguages && allLanguages.length > 0 ? (
             allLanguages.map((lang) => {
               const isSelected = lang.id === selectedLanguage.id;
@@ -187,8 +187,8 @@ export default function Header({
             title="Switch Course"
           >
             <CourseFlagIcon language={selectedLanguage} className="w-5 h-3.5" emojiClassName="text-base sm:text-lg leading-none" />
-            <span className="text-xs sm:text-sm font-black text-slate-800 dark:text-white tracking-tight">
-              {Math.max(1, completedLessonsCount || 1)}
+            <span className="text-xs sm:text-sm font-black text-slate-800 dark:text-white tracking-tight truncate max-w-[90px]">
+              {selectedLanguage?.name || 'Course'}
             </span>
             <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
           </button>

@@ -12,7 +12,6 @@ import { INDIAN_LANGUAGES_META, getCourseMeta, loadCourse } from './data/courses
 import { sounds } from './utils/audio';
 
 const AksharaTrainer = lazy(() => import('./components/AksharaTrainer'));
-const CulturalStories = lazy(() => import('./components/CulturalStories'));
 const Leaderboard = lazy(() => import('./components/Leaderboard'));
 const QuestsView = lazy(() => import('./components/QuestsView'));
 const ShopView = lazy(() => import('./components/ShopView'));
@@ -174,6 +173,7 @@ export default function App() {
   const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
   const [activeLesson, setActiveLesson] = useState(null);
   const [activeUnit, setActiveUnit] = useState(null);
+  const [pendingUnlockLessonId, setPendingUnlockLessonId] = useState(null);
   const [guidebookUnit, setGuidebookUnit] = useState(null);
 
   // Lazy load active course module
@@ -351,16 +351,17 @@ export default function App() {
   }, []);
 
   // Start a lesson
-  const handleStartLesson = (lesson, unit) => {
+  const handleStartLesson = (lesson, unit, opts = {}) => {
     if (hearts <= 0) {
       setHearts(5);
       setLastHeartLostAt(null);
     }
+    setPendingUnlockLessonId(opts.isJumpTest ? lesson.id : null);
     setActiveLesson(lesson);
     setActiveUnit(unit);
   };
 
-  // Jump to lesson / test-out unlock prior lessons in path
+  // Jump to lesson / test-out unlock prior lessons in path (only after passing!)
   const handleUnlockUpToLesson = (targetLessonId) => {
     const allLessons = selectedLanguage.units?.flatMap(u => u.lessons || []) || [];
     const targetIdx = allLessons.findIndex(l => l.id === targetLessonId);
@@ -389,6 +390,10 @@ export default function App() {
   // Complete a lesson
   const handleCompleteLesson = (lessonId, earnedXp = 20, isFlawless = false, comboXp = 0) => {
     setCompletedLessons(prev => ({ ...prev, [lessonId]: true }));
+    if (pendingUnlockLessonId === lessonId) {
+      handleUnlockUpToLesson(lessonId);
+      setPendingUnlockLessonId(null);
+    }
     const rewardGems = 25 + (isFlawless ? 5 : 0);
     recordActivityReward({
       xp: earnedXp,
@@ -537,10 +542,10 @@ export default function App() {
         />
 
         {/* Dynamic Main View */}
-        <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-5 xl:px-8 py-4 sm:py-6 pb-28 lg:pb-12 max-w-full overflow-x-clip">
+        <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-4 xl:px-8 py-4 sm:py-6 pb-28 lg:pb-12 max-w-full overflow-x-clip">
 
           {activeTab === 'learn' && (
-            <div className="flex flex-col lg:flex-row gap-4 min-[1100px]:gap-6 xl:gap-8 items-start justify-center w-full">
+            <div className="flex flex-col lg:flex-row gap-4 min-[1100px]:gap-4 xl:gap-8 items-start justify-center w-full">
               <div className="flex-1 w-full min-w-0 max-w-xl mx-auto">
                 <LessonPath
                   key={selectedLangId}
@@ -582,7 +587,7 @@ export default function App() {
             </div>
           )}
 
-          {['letters', 'practice', 'akshara', 'mistakes', 'roleplay', 'matrix'].includes(activeTab) && (
+          {['letters', 'practice', 'akshara', 'mistakes', 'roleplay', 'stories', 'matrix'].includes(activeTab) && (
             <Suspense fallback={<ViewLoader />}>
               <AksharaTrainer
                 key={selectedLangId}
@@ -594,6 +599,7 @@ export default function App() {
                 initialSubMode={
                   activeTab === 'mistakes' ? 'mistakes' :
                   activeTab === 'roleplay' ? 'roleplay' :
+                  activeTab === 'stories' ? 'stories' :
                   activeTab === 'matrix' ? 'matrix' : 'letters'
                 }
                 onSelectTab={setActiveTab}
@@ -645,16 +651,6 @@ export default function App() {
             </Suspense>
           )}
 
-          {activeTab === 'stories' && (
-            <Suspense fallback={<ViewLoader />}>
-              <CulturalStories
-                selectedLanguage={selectedLanguage}
-                onEarnRewards={(xpAmt, gemsAmt = 5) => recordActivityReward({ xp: xpAmt, earnedGems: gemsAmt })}
-                theme={theme}
-              />
-            </Suspense>
-          )}
-
           {activeTab === 'profile' && (
             <Suspense fallback={<ViewLoader />}>
               <ProfileView
@@ -683,7 +679,10 @@ export default function App() {
           hearts={hearts}
           onDeductHeart={handleDeductHeart}
           onCompleteLesson={handleCompleteLesson}
-          onClose={() => setActiveLesson(null)}
+          onClose={() => {
+            setPendingUnlockLessonId(null);
+            setActiveLesson(null);
+          }}
           showTransliteration={showTransliteration}
           equippedOutfit={equippedOutfit}
           theme={theme}

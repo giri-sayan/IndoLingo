@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Moon, Sun, Volume2, VolumeX, Target, RotateCcw, Check, Palette } from 'lucide-react';
 import { sounds } from '../utils/audio';
+import CourseFlagIcon from './CourseFlagIcon';
 
 export default function SettingsModal({
   isOpen,
@@ -19,6 +21,15 @@ export default function SettingsModal({
 }) {
   const [activeTab, setActiveTab] = useState('appearance'); // 'appearance' | 'audio' | 'learning' | 'account'
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const themes = [
@@ -31,8 +42,8 @@ export default function SettingsModal({
     },
     {
       id: 'dark',
-      name: 'Dark Night (Duo Style)',
-      desc: 'Sleek dark mode for late night study',
+      name: 'Dark Night',
+      desc: 'Sleek dark mode for comfortable night study',
       icon: Moon,
       color: 'bg-slate-900 text-slate-100 border-slate-700'
     }
@@ -45,11 +56,20 @@ export default function SettingsModal({
     { xp: 50, label: 'Polyglot', time: '20 mins / day' }
   ];
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className={`rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border ${
-        theme === 'dark' ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'
-      }`}>
+  const modalContent = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Settings and preferences"
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border ${
+          theme === 'dark' ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'
+        }`}
+      >
         
         {/* Header */}
         <div className={`px-6 py-5 border-b flex items-center justify-between ${
@@ -58,10 +78,10 @@ export default function SettingsModal({
           <div>
             <h2 className="text-xl font-black flex items-center gap-2">
               <span className="p-1.5 rounded-xl bg-emerald-500/10 text-emerald-600">⚙️</span>
-              Settings & Preferences
+              Settings &amp; Preferences
             </h2>
             <p className={`text-xs font-semibold mt-0.5 ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
-              Customize your learning experience just like Duolingo
+              Customize your IndoLingo learning experience
             </p>
           </div>
 
@@ -70,6 +90,7 @@ export default function SettingsModal({
               sounds.playPop();
               onClose();
             }}
+            aria-label="Close settings"
             className={`p-2 rounded-xl transition cursor-pointer ${
               theme === 'dark' ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
             }`}
@@ -125,7 +146,7 @@ export default function SettingsModal({
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 overflow-y-auto space-y-6">
+        <div className="p-6 overflow-y-auto no-scrollbar space-y-6">
 
           {/* 1. APPEARANCE TAB */}
           {activeTab === 'appearance' && (
@@ -265,9 +286,10 @@ export default function SettingsModal({
                     const code = selectedLanguage?.code || 'hi-IN';
                     sounds.speak(phrase, code);
                   }}
-                  className="px-3 py-1.5 rounded-xl text-xs font-bold btn-3d-blue text-white cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold btn-3d-blue text-white cursor-pointer flex items-center gap-1.5"
                 >
-                  Test {selectedLanguage?.flagEmoji || '🔊'} Audio
+                  <CourseFlagIcon language={selectedLanguage} className="w-4 h-2.5" emojiClassName="text-sm leading-none" />
+                  <span>Test Audio</span>
                 </button>
               </div>
             </div>
@@ -398,4 +420,6 @@ export default function SettingsModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

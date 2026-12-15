@@ -316,7 +316,8 @@ export const GUJARATI_COURSE = {
             {
               "id": "gu-q1",
               "type": "multiple-choice",
-              "prompt": "Which Gujarati letter represents 'Ka' (કમળ - Lotus)?",
+              "prompt": "Which Gujarati letter makes the 'Ka' sound?",
+              "explanation": "'ક' (Ka) is an unaspirated 'k' sound, as in કમળ (Kamal — Lotus).",
               "options": [
                 {
                   "text": "ક",

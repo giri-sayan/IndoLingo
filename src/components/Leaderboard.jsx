@@ -3,7 +3,13 @@ import { Trophy, Award, Clock, ArrowUp, ArrowDown } from 'lucide-react';
 import { LEADERBOARD_USERS } from '../data/languages';
 import { DESI_LEAGUES } from '../data/innovations';
 import Mascot from './Mascot';
+import CourseFlagIcon from './CourseFlagIcon';
 import { sounds } from '../utils/audio';
+
+function formatLeagueName(name) {
+  if (!name) return 'Ganga League';
+  return name.endsWith('League') ? name : `${name} League`;
+}
 
 export default function Leaderboard({ 
   userXP = 240, 
@@ -17,34 +23,61 @@ export default function Leaderboard({
   const currentLeague = DESI_LEAGUES.slice().reverse().find(l => userXP >= l.minXp) || DESI_LEAGUES[0];
   const [selectedLeagueId, setSelectedLeagueId] = useState(null);
   const activeLeague = DESI_LEAGUES.find(l => l.id === selectedLeagueId) || currentLeague;
+  const isViewingOwnLeague = activeLeague.id === currentLeague.id;
 
-  const allUsers = [
-    ...LEADERBOARD_USERS,
-    { rank: 8, name: 'You (Learner)', avatar: '🎯', xp: userXP, league: activeLeague.name, country: 'India', isUser: true }
-  ].sort((a, b) => b.xp - a.xp).map((u, i) => ({ ...u, rank: i + 1 }));
+  const leaguePeers = LEADERBOARD_USERS.map((u, idx) => ({
+    ...u,
+    xp: activeLeague.minXp === 0 ? u.xp : activeLeague.minXp + (LEADERBOARD_USERS.length - idx) * 90 + (idx % 2) * 35,
+    league: activeLeague.name
+  }));
+
+  const combinedUsers = isViewingOwnLeague
+    ? [
+        ...leaguePeers,
+        { rank: 8, name: 'You (Learner)', avatar: '🎯', xp: userXP, league: currentLeague.name, country: 'India', isUser: true }
+      ]
+    : leaguePeers;
+
+  const allUsers = combinedUsers
+    .sort((a, b) => b.xp - a.xp)
+    .map((u, i) => ({ ...u, rank: i + 1 }));
+
+  const { activeCoursesCount, practicedLettersCount } = (() => {
+    try {
+      const comp = JSON.parse(localStorage.getItem('bhasha_completed') || '{}');
+      const prefixes = new Set(Object.keys(comp).map(k => k.split('-')[0]).filter(p => p && !p.startsWith('chest')));
+      const letters = JSON.parse(localStorage.getItem('bhasha_letter_mastery') || '{}');
+      return {
+        activeCoursesCount: Math.max(1, prefixes.size),
+        practicedLettersCount: Object.keys(letters).length
+      };
+    } catch {
+      return { activeCoursesCount: 1, practicedLettersCount: 0 };
+    }
+  })();
 
   const badges = [
     {
       title: 'Chai Connoisseur ☕',
-      desc: 'Ordered cutting chai and mastered street food terms',
+      desc: 'Completed 2+ lessons and learned street greetings',
       unlocked: completedLessonsCount >= 2,
       icon: '🫖'
     },
     {
-      title: 'Indian Polyglot 🇮🇳',
-      desc: 'Explored multiple Indian language paths',
-      unlocked: true,
-      icon: '🌍'
+      title: 'Indian Polyglot',
+      desc: 'Explore 2 or more Indian language courses',
+      unlocked: activeCoursesCount >= 2,
+      icon: <CourseFlagIcon language={{ id: 'hindi', flagEmoji: '🇮🇳' }} className="w-7 h-5" />
     },
     {
       title: 'Character Scholar 📜',
-      desc: 'Mastered the vowels & consonants in Characters & Letters',
-      unlocked: true,
+      desc: 'Practice 5+ characters in Characters & Letters',
+      unlocked: practicedLettersCount >= 5,
       icon: '✍️'
     },
     {
       title: 'Rickshaw Navigator 🛺',
-      desc: 'Navigated meter rides and Indian street directions',
+      desc: 'Complete 4+ lessons across regional units',
       unlocked: completedLessonsCount >= 4,
       icon: '🛺'
     }
@@ -107,11 +140,15 @@ export default function Leaderboard({
           </div>
 
           <div className="bg-white/10 backdrop-blur-md px-6 py-4 rounded-3xl border border-white/20 text-center shrink-0">
-            <p className="text-[11px] font-black text-white/80 uppercase tracking-wider">Your Rank</p>
-            <p className="text-3xl font-black text-amber-300">
-              #{allUsers.find(u => u.isUser)?.rank || 4}
+            <p className="text-[11px] font-black text-white/80 uppercase tracking-wider">
+              {isViewingOwnLeague ? 'Your Rank' : 'Your League'}
             </p>
-            <p className="text-[10px] text-white/70 font-bold mt-0.5">{userXP} Total XP</p>
+            <p className="text-2xl sm:text-3xl font-black text-amber-300">
+              {isViewingOwnLeague ? `#${allUsers.find(u => u.isUser)?.rank || 1}` : currentLeague.icon}
+            </p>
+            <p className="text-[10px] text-white/80 font-bold mt-0.5">
+              {isViewingOwnLeague ? `${userXP} Total XP` : `${currentLeague.name} • ${userXP} XP`}
+            </p>
           </div>
         </div>
       </div>
@@ -194,7 +231,7 @@ export default function Leaderboard({
                           )}
                         </div>
                         <p className="text-[11px] sm:text-xs text-slate-400 font-semibold truncate">
-                          {learner.country} • {learner.league} League
+                          {learner.country} • {formatLeagueName(learner.league)}
                         </p>
                       </div>
                     </div>

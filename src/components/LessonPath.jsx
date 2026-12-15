@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { 
   X, 
+  ChevronUp,
   ChevronDown,
   Lock,
   Unlock,
@@ -72,7 +73,7 @@ export default function LessonPath({
   isLoading = false,
   completedLessons = {},
   onStartLesson,
-  onUnlockUpToLesson,
+  onUnlockUpToLesson: _onUnlockUpToLesson,
   onClaimChest,
   onOpenGuidebook,
   equippedOutfit = 'default',
@@ -81,7 +82,7 @@ export default function LessonPath({
   const isDark = theme === 'dark';
   const [selectedNode, setSelectedNode] = useState(null);
   const [prevLangUnitsKey, setPrevLangUnitsKey] = useState('');
-  const [showScrollBtn, setShowScrollBtn] = useState(false);
+  const [scrollDir, setScrollDir] = useState(null); // 'up' | 'down' | null
 
   // Sync URL helper ?test_node= once lazy course data loads without triggering setState-in-effect
   const langUnitsKey = `${selectedLanguage?.id || ''}:${selectedLanguage?.units?.length || 0}`;
@@ -99,12 +100,27 @@ export default function LessonPath({
     }
   }
 
-  // Show floating jump-to-current button only after scrolling down the path
+  // Show floating jump-to-current button pointing toward active lesson when scrolled off-screen
   React.useEffect(() => {
-    const onScroll = () => setShowScrollBtn(window.scrollY > 320);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    const updateScrollIndicator = () => {
+      const activeEl = document.getElementById('active-lesson-node');
+      if (!activeEl) {
+        setScrollDir(window.scrollY > 320 ? 'up' : null);
+        return;
+      }
+      const rect = activeEl.getBoundingClientRect();
+      if (rect.bottom < 80) {
+        setScrollDir('up');
+      } else if (rect.top > window.innerHeight - 60) {
+        setScrollDir('down');
+      } else {
+        setScrollDir(null);
+      }
+    };
+    updateScrollIndicator();
+    window.addEventListener('scroll', updateScrollIndicator, { passive: true });
+    return () => window.removeEventListener('scroll', updateScrollIndicator);
+  }, [selectedLanguage?.id, completedLessons]);
   const [freeStudyMode, setFreeStudyMode] = useState(() => {
     return localStorage.getItem('bhasha_free_study_mode') === 'true';
   });
@@ -163,7 +179,7 @@ export default function LessonPath({
 
   const courseLessons = selectedLanguage.units?.flatMap(u => u.lessons || []) || [];
   const completedCourseLessonsCount = courseLessons.filter(l => completedLessons[l.id]).length;
-  const isCourseGraduated = completedCourseLessonsCount >= Math.min(courseLessons.length, 8);
+  const isCourseGraduated = courseLessons.length > 0 && completedCourseLessonsCount >= courseLessons.length;
 
   const handleDismissPopover = () => {
     sounds.playPop();
@@ -225,14 +241,14 @@ export default function LessonPath({
 
   return (
     <div className="space-y-8 pb-32 max-w-xl mx-auto select-none relative w-full">
-      {/* Duolingo Compact Course Progress & Quick Jump Bar */}
-      <div className="flex flex-row items-center justify-between gap-2 px-1 py-1 mb-2">
+      {/* Compact Course Progress & Quick Jump Bar */}
+      <div className="flex flex-row items-center justify-between gap-1.5 py-1 mb-2">
         <div className="flex flex-nowrap items-center gap-1 flex-1 min-w-0 overflow-x-auto no-scrollbar py-0.5">
           {selectedLanguage.units.map((u, i) => (
             <button
               key={u.id}
               onClick={() => scrollToUnit(u.id)}
-              className={`px-1.5 xl:px-2 py-1 rounded-xl border text-[10px] xl:text-[11px] font-black transition whitespace-nowrap cursor-pointer shrink-0 shadow-sm ${
+              className={`px-1 sm:px-1.5 xl:px-2 py-1 rounded-xl border text-[10px] xl:text-[11px] font-black transition whitespace-nowrap cursor-pointer shrink-0 shadow-sm ${
                 isDark
                   ? 'bg-[#18262d] hover:bg-[#20333d] border-[#2b3e48] hover:border-[#1cb0f6] text-slate-300 hover:text-white'
                   : 'bg-white hover:bg-slate-50 border-slate-200 hover:border-emerald-400 text-slate-600 hover:text-slate-900'
@@ -246,7 +262,7 @@ export default function LessonPath({
         {/* Free Study Mode Toggle Pill */}
         <button
           onClick={toggleFreeStudyMode}
-          className={`flex items-center gap-1 px-2.5 py-1 xl:py-1.5 rounded-xl border text-[10px] xl:text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm shrink-0 ${
+          className={`flex items-center gap-1 px-2 xl:px-2.5 py-1 xl:py-1.5 rounded-xl border text-[10px] xl:text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer shadow-sm shrink-0 ${
             freeStudyMode
               ? 'bg-amber-500/20 border-amber-400 text-amber-500 dark:text-amber-300 ring-2 ring-amber-400/20'
               : isDark
@@ -532,26 +548,23 @@ export default function LessonPath({
                             </h3>
                             <p className="text-xs sm:text-sm font-bold text-white/80 mt-1">
                               {isLocked
-                                ? 'Complete previous levels or Jump Here'
+                                ? 'Pass this lesson to unlock prior units'
                                 : `Lesson ${lessonIdx + 1} of ${unitLessons.length}`}
                             </p>
                           </div>
 
-                          {/* Locked -> Jump Here / Free Study vs Unlocked -> Start */}
+                          {/* Locked -> Test to Jump vs Unlocked -> Start/Practice */}
                           {isLocked ? (
                             <div className="space-y-2">
                               <button
                                 onClick={() => {
-                                  if (onUnlockUpToLesson) {
-                                    onUnlockUpToLesson(lesson.id);
-                                  }
                                   setSelectedNode(null);
-                                  onStartLesson(lesson, unit);
+                                  onStartLesson(lesson, unit, { isJumpTest: true });
                                 }}
                                 className={`w-full py-3.5 px-6 rounded-2xl btn-popover-white font-black text-sm uppercase tracking-wider ${unitTheme.btnText} cursor-pointer flex items-center justify-center gap-2`}
                               >
                                 <Unlock className="w-4 h-4" />
-                                <span>JUMP HERE & START</span>
+                                <span>TEST TO JUMP HERE</span>
                               </button>
                             </div>
                           ) : (
@@ -562,7 +575,7 @@ export default function LessonPath({
                               }}
                               className={`w-full py-3.5 px-6 rounded-2xl btn-popover-white font-black text-sm uppercase tracking-wider ${unitTheme.btnText} cursor-pointer flex items-center justify-center gap-2`}
                             >
-                              <span>{isCompleted ? 'PRACTICE +10 XP' : `CONTINUE +${lesson.xp || 20} XP`}</span>
+                              <span>{isCompleted ? 'PRACTICE +10 XP' : `START +${lesson.xp || 20} XP`}</span>
                             </button>
                           )}
 
@@ -690,18 +703,23 @@ export default function LessonPath({
         </div>
       </div>
 
-      {/* Floating Scroll to Active Node Button (shown when scrolled down the path) */}
-      {showScrollBtn && (
+      {/* Floating Scroll to Active Node Button (shown when active lesson is off-screen) */}
+      {scrollDir && (
         <button
           onClick={scrollToActiveNode}
+          aria-label={scrollDir === 'up' ? 'Jump up to current lesson' : 'Jump down to current lesson'}
           className={`fixed bottom-20 lg:bottom-8 right-4 lg:right-8 z-30 w-12 h-12 rounded-full border-2 text-[#1cb0f6] hover:border-[#1cb0f6] flex items-center justify-center shadow-2xl transition hover:scale-110 active:scale-95 cursor-pointer ${
             isDark
               ? 'bg-[#18262d] border-[#2b3e48] hover:text-white'
               : 'bg-white border-slate-200 hover:bg-sky-50'
           }`}
-          title="Jump to current lesson"
+          title={scrollDir === 'up' ? 'Jump up to current lesson' : 'Jump down to current lesson'}
         >
-          <ChevronDown className="w-6 h-6 stroke-[3]" />
+          {scrollDir === 'up' ? (
+            <ChevronUp className="w-6 h-6 stroke-[3]" />
+          ) : (
+            <ChevronDown className="w-6 h-6 stroke-[3]" />
+          )}
         </button>
       )}
 

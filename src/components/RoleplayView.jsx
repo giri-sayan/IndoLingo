@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { MessageSquare, Mic, MicOff, Volume2, X, CheckCircle2, RotateCcw } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { MessageSquare, Mic, MicOff, Volume2, X, CheckCircle2, XCircle, RotateCcw, Eye } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
 import { loadRoleplays, getCachedRoleplays } from '../data/coursesMeta';
@@ -68,6 +69,7 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
   const [speechTranscript, setSpeechTranscript] = useState('');
   const [speechError, setSpeechError] = useState(null);
   const [voiceWarning, setVoiceWarning] = useState(false);
+  const [showTurnHint, setShowTurnHint] = useState(false);
   const recognitionRef = useRef(null);
   const bottomRef = useRef(null);
   const timersRef = useRef([]);
@@ -105,8 +107,8 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
   }, [activeConv]);
 
   useEffect(() => {
-    if (activeConv) {
-      bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (activeConv && (turnIdx > 0 || convCompleted)) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
   }, [turnIdx, activeConv, convCompleted]);
 
@@ -126,6 +128,7 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
     setSpeechTranscript('');
     setSpeechError(null);
     setVoiceWarning(false);
+    setShowTurnHint(false);
 
     if (conv.turns[0]?.speaker === 'partner') {
       const t = setTimeout(() => {
@@ -155,6 +158,7 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
     setSelectedOption(null);
     setSpeechTranscript('');
     setSpeechError(null);
+    setShowTurnHint(false);
 
     const nextTurn = turnIdx + 1;
     if (nextTurn < activeConv.turns.length) {
@@ -201,7 +205,10 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
     } else {
       sounds.playWrong();
       setFeedback('wrong');
-      const t = setTimeout(() => setFeedback(null), 1100);
+      const t = setTimeout(() => {
+        setFeedback(null);
+        setSelectedOption(null);
+      }, 1400);
       timersRef.current.push(t);
     }
   };
@@ -272,16 +279,22 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
     const userPhonetics = currentTurn ? getTurnPhonetics(currentTurn) : '';
     const turnOptions = currentTurn?.options || [];
 
-    return (
-      <div className={`fixed inset-0 z-50 flex flex-col justify-between select-none ${
-        isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
-      }`}>
+    const overlay = (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={activeConv.title}
+        className={`fixed inset-0 w-screen h-dvh z-50 flex flex-col justify-between select-none ${
+          isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
+        }`}
+      >
         {/* Top Header */}
-        <div className={`max-w-2xl w-full mx-auto px-4 py-4 flex items-center justify-between gap-4 ${
+        <div className={`shrink-0 max-w-2xl w-full mx-auto px-4 py-4 flex items-center justify-between gap-4 ${
           isDark ? 'border-b border-[#2b3e48]' : 'border-b border-slate-100'
         }`}>
           <button
             onClick={handleCloseConv}
+            aria-label="Close conversation"
             className="p-2 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <X className="w-6 h-6 stroke-[2.5]" />
@@ -299,8 +312,17 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
           </span>
         </div>
 
+        {/* Non-scrolling Voice Pack Notice Strip (never clips under sticky header) */}
+        {voiceWarning && (
+          <div className="shrink-0 max-w-2xl w-full mx-auto px-4 pt-2">
+            <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-1.5 text-center">
+              Tip: Native {selectedLanguage?.name} voice pack isn't installed on this device — read the phonetic guide below!
+            </p>
+          </div>
+        )}
+
         {/* Chat Stream Body */}
-        <div className="max-w-xl w-full mx-auto flex-1 px-4 py-6 overflow-y-auto no-scrollbar space-y-4">
+        <div className="max-w-xl w-full mx-auto flex-1 px-4 py-5 overflow-y-auto no-scrollbar space-y-4">
           <div className="text-center pb-2">
             <span className="text-3xl">{activeConv.icon}</span>
             <h2 className="text-xl font-black text-slate-900 dark:text-white mt-1">
@@ -309,11 +331,6 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
             <p className="text-xs font-semibold text-slate-400">
               Conversation with {activeConv.partnerName}
             </p>
-            {voiceWarning && (
-              <p className="text-[11px] font-bold text-amber-500 mt-1">
-                Tip: Native {selectedLanguage?.name} voice pack isn't installed on this device — read the phonetic guide below!
-              </p>
-            )}
           </div>
 
           {activeConv.turns.slice(0, turnIdx + 1).map((turn, idx) => {
@@ -321,37 +338,56 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
             const isCurrentUserTurn = idx === turnIdx && !isPartner && !convCompleted;
             const bubbleText = getTurnText(turn);
             const bubblePhonetics = getTurnPhonetics(turn);
+            const hasChoiceQuiz = Array.isArray(turn.options) && turn.options.length > 0;
 
             if (isCurrentUserTurn) {
+              const showSpoiledTarget = !hasChoiceQuiz || feedback === 'correct' || showTurnHint;
               return (
-                <div key={idx} className="p-4 rounded-3xl border-2 border-dashed border-[#1cb0f6]/50 bg-[#1cb0f6]/5 space-y-1.5">
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#1cb0f6]">
-                    Your Turn ({turn.prompt || 'Respond naturally'})
-                  </span>
+                <div key={idx} className="p-4 rounded-3xl border-2 border-dashed border-[#1cb0f6]/50 bg-[#1cb0f6]/5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <p className="text-base font-black text-slate-900 dark:text-white">
-                        {bubbleText}
-                      </p>
-                      {bubblePhonetics && (
-                        <p className="text-xs font-bold text-[#1cb0f6]">
-                          /{bubblePhonetics}/
-                        </p>
-                      )}
-                      {turn.english && (
-                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                          "{turn.english}"
-                        </p>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => speakPhrase(bubbleText)}
-                      className="p-2.5 rounded-xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white cursor-pointer shrink-0 shadow-sm"
-                      title="Hear Target Pronunciation"
-                    >
-                      <Volume2 className="w-4 h-4" />
-                    </button>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-[#1cb0f6]">
+                      Your Turn
+                    </span>
+                    {hasChoiceQuiz && feedback !== 'correct' && (
+                      <button
+                        type="button"
+                        onClick={() => setShowTurnHint(prev => !prev)}
+                        className="text-[10px] font-black uppercase tracking-wider text-[#1cb0f6] hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <Eye className="w-3 h-3" />
+                        <span>{showTurnHint ? 'Hide Hint' : 'Hint'}</span>
+                      </button>
+                    )}
                   </div>
+                  <p className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                    {turn.prompt || 'Respond naturally'}
+                  </p>
+                  {showSpoiledTarget ? (
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#1cb0f6]/20">
+                      <div>
+                        <p className="text-sm font-black text-slate-800 dark:text-slate-100">
+                          {bubbleText}
+                        </p>
+                        {bubblePhonetics && (
+                          <p className="text-xs font-bold text-[#1cb0f6]">
+                            /{bubblePhonetics}/
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => speakPhrase(bubbleText)}
+                        aria-label="Hear target pronunciation"
+                        className="p-2.5 rounded-xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white cursor-pointer shrink-0 shadow-sm"
+                        title="Hear Target Pronunciation"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      Choose the matching {selectedLanguage?.name} reply below or speak it aloud.
+                    </p>
+                  )}
                 </div>
               );
             }
@@ -493,9 +529,17 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
                           )}
                         </div>
                         {isPicked && feedback === 'correct' && <CheckCircle2 className="w-5 h-5 shrink-0" />}
+                        {isPicked && feedback === 'wrong' && <XCircle className="w-5 h-5 shrink-0" />}
                       </button>
                     );
                   })}
+                </div>
+              )}
+
+              {feedback === 'wrong' && (
+                <div className="p-2.5 rounded-2xl bg-[#ff4b4b]/15 border border-[#ff4b4b]/40 text-[#ff4b4b] text-xs font-black flex items-center gap-2">
+                  <XCircle className="w-4 h-4 shrink-0" />
+                  <span>Not quite! Check your prompt above and try a different reply.</span>
                 </div>
               )}
 
@@ -539,6 +583,8 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
         )}
       </div>
     );
+
+    return typeof document !== 'undefined' ? createPortal(overlay, document.body) : overlay;
   }
 
   // Conversation Shelf / Overview

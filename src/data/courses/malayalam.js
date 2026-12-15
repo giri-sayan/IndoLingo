@@ -9,7 +9,7 @@ export const MALAYALAM_COURSE = {
   "greeting": "നമസ്കാരം (Namaskaram)",
   "color": "from-emerald-500 via-teal-600 to-green-700",
   "accentColor": "#059669",
-  "flagEmoji": "🥥",
+  "flagEmoji": "⛵",
   "mascotQuote": "വരൂ! അ-ആ-ഇ-ഈ മുതൽ ജീവിതകാല മലയാളി പദവി വരെ സ്നേഹത്തോടെ പഠിക്കാം!",
   "alphabet": [
     {

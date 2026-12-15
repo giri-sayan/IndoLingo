@@ -4,6 +4,7 @@ import { sounds } from '../utils/audio';
 import { BHASHA_SANGAM_CATEGORIES, BHASHA_SANGAM_SENTENCES, INDIAN_LANGUAGES } from '../data/languages';
 import { PAN_INDIAN_COGNATES } from '../data/innovations';
 import Mascot from './Mascot';
+import CourseFlagIcon from './CourseFlagIcon';
 
 export default function LanguageMatrixView({ selectedLanguage, theme = 'dark' }) {
   const isDark = theme === 'dark';
@@ -149,7 +150,8 @@ export default function LanguageMatrixView({ selectedLanguage, theme = 'dark' })
                           sounds.playPop();
                           setExpandedSentenceId(isExpanded ? null : item.id);
                         }}
-                        className="p-2.5 rounded-2xl bg-slate-100 dark:bg-[#20333d] hover:bg-slate-200 dark:hover:bg-[#283f4c] text-slate-400 hover:text-white transition cursor-pointer"
+                        aria-label={isExpanded ? 'Collapse languages' : 'Expand all 9 languages'}
+                        className="p-2.5 rounded-2xl bg-slate-100 dark:bg-[#20333d] hover:bg-slate-200 dark:hover:bg-[#283f4c] text-slate-500 hover:text-slate-800 dark:hover:text-white transition cursor-pointer"
                         title={isExpanded ? 'Collapse' : 'Expand all 9 languages'}
                       >
                         {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -178,7 +180,7 @@ export default function LanguageMatrixView({ selectedLanguage, theme = 'dark' })
                           >
                             <div>
                               <div className="flex items-center gap-1.5">
-                                <span className="text-xs">{lang.flagEmoji}</span>
+                                <CourseFlagIcon language={lang} className="w-4 h-2.5" emojiClassName="text-xs leading-none" />
                                 <span className="text-[10px] font-black uppercase text-slate-400">{lang.name}</span>
                               </div>
                               <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
@@ -229,7 +231,7 @@ export default function LanguageMatrixView({ selectedLanguage, theme = 'dark' })
                   </div>
                 </div>
 
-                <p className="text-xs font-semibold text-amber-400 bg-amber-400/10 p-2.5 rounded-xl border border-amber-400/20">
+                <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-400/10 p-2.5 rounded-xl border border-amber-400/20">
                   {cog.rootEtymology}
                 </p>
 

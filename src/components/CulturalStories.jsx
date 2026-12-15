@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Volume2, CheckCircle2, X, Play, Sparkles, BookOpen } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Volume2, CheckCircle2, XCircle, X, Play, Sparkles, BookOpen } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import Mascot from './Mascot';
 import { CULTURAL_STORIES } from '../data/languages';
@@ -36,10 +37,10 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
   };
 
   useEffect(() => {
-    if (activeStory) {
+    if (activeStory && (lineIndex > 0 || storyCompleted)) {
       scrollToBottom();
     }
-  }, [lineIndex, activeStory]);
+  }, [lineIndex, activeStory, storyCompleted]);
 
   const handleStartStory = (story) => {
     timersRef.current.forEach(t => clearTimeout(t));
@@ -166,16 +167,22 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
 
   // Active Interactive Story Modal / View
   if (activeStory) {
-    return (
-      <div className={`fixed inset-0 z-50 flex flex-col justify-between select-none ${
-        isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
-      }`}>
+    const storyOverlay = (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={activeStory.title}
+        className={`fixed inset-0 w-screen h-dvh z-50 flex flex-col justify-between select-none ${
+          isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
+        }`}
+      >
         {/* Top Story Header & Progress Bar */}
-        <div className={`w-full max-w-2xl mx-auto px-4 py-4 flex items-center gap-4 ${
+        <div className={`shrink-0 w-full max-w-2xl mx-auto px-4 py-4 flex items-center gap-4 ${
           isDark ? 'border-b border-[#2b3e48]' : 'border-b border-slate-100'
         }`}>
           <button
             onClick={handleCloseActiveStory}
+            aria-label="Exit story"
             className={`p-2 rounded-2xl transition cursor-pointer ${
               isDark ? 'text-slate-400 hover:text-white hover:bg-[#20333d]' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
             }`}
@@ -311,7 +318,10 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
                         >
                           <span>{opt.text}</span>
                           {questionStatus === 'correct' && opt.correct && (
-                            <CheckCircle2 className="w-5 h-5 text-[#58cc02]" />
+                            <CheckCircle2 className="w-5 h-5 text-[#58cc02] shrink-0" />
+                          )}
+                          {questionStatus === 'wrong' && isSelected && (
+                            <XCircle className="w-5 h-5 text-[#ff4b4b] shrink-0" />
                           )}
                         </button>
                       );
@@ -341,7 +351,7 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
                 </p>
               </div>
 
-              <div className="inline-block p-4 rounded-2xl bg-amber-400/10 border border-amber-400/30 text-amber-400 text-sm font-black">
+              <div className="inline-block p-4 rounded-2xl bg-amber-400/15 border border-amber-400/30 text-amber-700 dark:text-amber-400 text-sm font-black">
                 ✨ Key Desi Phrase: {activeStory.desiWord}
               </div>
             </div>
@@ -350,8 +360,8 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Bottom Duolingo Feedback & Action Bar */}
-        <div className={`w-full border-t p-4 sm:p-5 ${
+        {/* Bottom Feedback & Action Bar */}
+        <div className={`shrink-0 w-full border-t p-4 sm:p-5 ${
           questionStatus === 'correct'
             ? isDark ? 'bg-[#18262d] border-[#58cc02]/40' : 'bg-[#d7ffb8] border-[#58cc02]'
             : questionStatus === 'wrong'
@@ -365,11 +375,11 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
                   <CheckCircle2 className="w-6 h-6 stroke-[3]" />
                 </div>
                 <div>
-                  <h4 className="text-base sm:text-lg font-black text-[#58cc02]">
+                  <h4 className="text-base sm:text-lg font-black text-[#46a302] dark:text-[#58cc02]">
                     Nicely done! शाबाश!
                   </h4>
                   {currentItem?.explanation && (
-                    <p className="text-xs font-bold text-slate-400 line-clamp-1">
+                    <p className="text-xs font-bold text-emerald-900 dark:text-slate-300 line-clamp-2">
                       {currentItem.explanation}
                     </p>
                   )}
@@ -380,14 +390,14 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
             {questionStatus === 'wrong' && (
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-[#ff4b4b] text-white flex items-center justify-center shrink-0">
-                  <X className="w-6 h-6 stroke-[3]" />
+                  <XCircle className="w-6 h-6 stroke-[3]" />
                 </div>
                 <div>
-                  <h4 className="text-base sm:text-lg font-black text-[#ff4b4b]">
-                    Try again!
+                  <h4 className="text-base sm:text-lg font-black text-[#ea2b2b] dark:text-[#ff4b4b]">
+                    Not quite — try again!
                   </h4>
-                  <p className="text-xs font-bold text-slate-400">
-                    Pick the best cultural meaning to continue.
+                  <p className="text-xs font-bold text-rose-900 dark:text-slate-300">
+                    Pick another answer above to continue the story.
                   </p>
                 </div>
               </div>
@@ -395,7 +405,11 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
 
             {questionStatus === 'idle' && !storyCompleted && (
               <div className="hidden sm:block text-xs font-bold text-slate-400">
-                Press <strong>Enter</strong> to continue
+                {isQuestion
+                  ? selectedOption
+                    ? <>Press <strong>Enter</strong> to check</>
+                    : 'Select an option above to check'
+                  : <>Press <strong>Enter</strong> to continue</>}
               </div>
             )}
 
@@ -406,12 +420,12 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
                   onClick={handleCloseActiveStory}
                   className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-[#58cc02] hover:bg-[#46a302] text-white font-black text-sm uppercase tracking-wider shadow-[0_4px_0_#46a302] active:translate-y-1 transition cursor-pointer"
                 >
-                  CLAIM XP & FINISH
+                  DONE &amp; CONTINUE
                 </button>
-              ) : isQuestion && questionStatus === 'idle' ? (
+              ) : isQuestion && questionStatus !== 'correct' ? (
                 <button
                   onClick={handleCheckQuestion}
-                  disabled={!selectedOption}
+                  disabled={!selectedOption || questionStatus === 'wrong'}
                   className="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-[#58cc02] hover:bg-[#46a302] text-white font-black text-sm uppercase tracking-wider shadow-[0_4px_0_#46a302] active:translate-y-1 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   CHECK
@@ -419,11 +433,7 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
               ) : (
                 <button
                   onClick={handleContinue}
-                  className={`w-full sm:w-auto px-8 py-3.5 rounded-2xl font-black text-sm uppercase tracking-wider shadow-[0_4px_0_#46a302] active:translate-y-1 transition cursor-pointer ${
-                    questionStatus === 'wrong'
-                      ? 'bg-[#ff4b4b] hover:bg-[#e03b3b] shadow-[0_4px_0_#c42e2e] text-white'
-                      : 'bg-[#58cc02] hover:bg-[#46a302] text-white'
-                  }`}
+                  className="w-full sm:w-auto px-8 py-3.5 rounded-2xl font-black text-sm uppercase tracking-wider shadow-[0_4px_0_#46a302] active:translate-y-1 transition cursor-pointer bg-[#58cc02] hover:bg-[#46a302] text-white"
                 >
                   CONTINUE
                 </button>
@@ -433,22 +443,24 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
         </div>
       </div>
     );
+
+    return typeof document !== 'undefined' ? createPortal(storyOverlay, document.body) : storyOverlay;
   }
 
-  // Story Shelf / Bookshelf View (Duolingo Stories Main Tab)
+  // Story Shelf / Bookshelf View (IndoLingo Stories Main Tab)
   const langId = selectedLanguage?.id || 'hindi';
   const courseStories = CULTURAL_STORIES.filter(s => s.langId === langId);
   const visibleStories = filterMode === 'course' && courseStories.length > 0 ? courseStories : CULTURAL_STORIES;
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-16 select-none">
-      {/* Duolingo Stories Banner */}
+      {/* IndoLingo Stories Banner */}
       <div className="bg-gradient-to-r from-[#a855f7] via-[#6366f1] to-[#1cb0f6] rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
         <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div>
             <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur flex items-center gap-1.5 w-fit">
               <BookOpen className="w-3.5 h-3.5" />
-              <span>Duolingo Stories • All 9 Languages</span>
+              <span>Chai Stories • All 9 Languages</span>
             </span>
             <h1 className="text-2xl sm:text-3xl font-black mt-2">
               Indian Cultural Stories

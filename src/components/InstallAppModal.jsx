@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Smartphone, Download, Share, PlusSquare, CheckCircle, X, ShieldCheck, Sparkles } from 'lucide-react';
 import TigerLogo from './TigerLogo';
 import { sounds } from '../utils/audio';
@@ -7,6 +8,16 @@ export default function InstallAppModal({ isOpen, onClose, theme = 'dark' }) {
   const isDark = theme === 'dark';
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [installSuccess, setInstallSuccess] = useState(false);
+  const [showManualTip, setShowManualTip] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   // Derive device & standalone mode synchronously during initialization
   const [isStandalone] = useState(() => {
@@ -44,24 +55,33 @@ export default function InstallAppModal({ isOpen, onClose, theme = 'dark' }) {
       }
       setDeferredPrompt(null);
     } else {
-      // Fallback instruction
-      alert("To install, tap your browser's menu (⋮) and tap 'Install App' or 'Add to Home screen'.");
+      setShowManualTip(true);
     }
   };
 
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className={`relative w-full max-w-md rounded-3xl p-6 shadow-2xl border-2 transition-all ${
-        isDark ? 'bg-[#18262d] border-[#38464f] text-white' : 'bg-white border-slate-200 text-slate-800'
-      }`}>
+  const modalContent = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Install IndoLingo App"
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`relative w-full max-w-md max-h-[90vh] overflow-y-auto no-scrollbar rounded-3xl p-6 shadow-2xl border-2 transition-all ${
+          isDark ? 'bg-[#18262d] border-[#38464f] text-white' : 'bg-white border-slate-200 text-slate-800'
+        }`}
+      >
         {/* Close Button */}
         <button
           onClick={() => {
             sounds.playPop();
             onClose();
           }}
+          aria-label="Close install dialog"
           className={`absolute top-4 right-4 p-2 rounded-2xl transition cursor-pointer ${
             isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
           }`}
@@ -163,6 +183,13 @@ export default function InstallAppModal({ isOpen, onClose, theme = 'dark' }) {
                     <span>INSTALL APP NOW (FREE)</span>
                   </button>
                 )}
+                {showManualTip && (
+                  <div className={`mt-2.5 p-3 rounded-2xl border text-xs font-semibold text-center ${
+                    isDark ? 'bg-[#20333d] border-[#38464f] text-emerald-300' : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  }`}>
+                    Open your browser menu (<strong>⋮</strong>) and choose <strong>"Install App"</strong> or <strong>"Add to Home Screen"</strong>.
+                  </div>
+                )}
                 <p className={`text-[11px] text-center mt-2 ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
                   (Or tap browser menu ⋮ → <strong>"Install App"</strong>)
                 </p>
@@ -174,11 +201,13 @@ export default function InstallAppModal({ isOpen, onClose, theme = 'dark' }) {
         {/* Footer info */}
         <div className="pt-4 border-t border-slate-200 dark:border-slate-800/80 mt-4 flex items-center justify-between text-[11px] text-slate-400">
           <span className="flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" /> Safe & Secure PWA
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" /> Safe &amp; Secure PWA
           </span>
           <span>Zero Store Accounts Needed</span>
         </div>
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Share2, X, Check, Sparkles, MessageCircle } from 'lucide-react';
 import Mascot from './Mascot';
 import CourseFlagIcon from './CourseFlagIcon';
@@ -9,6 +10,15 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
   const isDark = theme === 'dark';
   const [showShareModal, setShowShareModal] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+
+  useEffect(() => {
+    if (!showShareModal) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setShowShareModal(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showShareModal]);
 
   const currentLeague = DESI_LEAGUES.slice().reverse().find(l => totalXP >= l.minXp) || DESI_LEAGUES[0];
 
@@ -126,9 +136,11 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {achievements.map((ach) => {
             const isUnlocked = ach.current > 0;
-            const progress = Math.min(100, Math.max(0, (ach.current / ach.max) * 100));
             const currentLevelIndex = ach.levels.findIndex(l => l > ach.current);
             const level = currentLevelIndex === -1 ? ach.levels.length : currentLevelIndex;
+            const nextMilestone = ach.levels.find(l => l > ach.current) || ach.levels[ach.levels.length - 1] || ach.max;
+            const cappedCurrent = Math.min(nextMilestone, ach.current);
+            const progress = Math.min(100, Math.max(0, (cappedCurrent / Math.max(1, nextMilestone)) * 100));
 
             return (
               <div key={ach.id} className={`p-4 rounded-2xl border-2 flex items-center gap-4 ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'} ${!isUnlocked ? 'opacity-60' : ''}`}>
@@ -147,7 +159,7 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
                     <div className="bg-gradient-to-r from-amber-400 to-orange-500 h-2.5 rounded-full" style={{ width: `${progress}%` }}></div>
                   </div>
                   <div className={`text-xs mt-1 text-right font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    {ach.current} / {ach.max}
+                    {cappedCurrent} / {nextMilestone}
                   </div>
                 </div>
               </div>
@@ -157,30 +169,41 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
       </div>
 
       {/* Shareable Desi Milestone Card Modal */}
-      {showShareModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in">
-          <div className={`border-2 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative space-y-5 ${
-            isDark ? 'bg-[#18262d] border-[#38464f] text-white' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
-            <div className={`flex items-center justify-between pb-3 border-b ${isDark ? 'border-[#2b3e48]' : 'border-slate-200'}`}>
-              <span className="text-xs font-black uppercase tracking-wider text-emerald-500 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4" /> Share Your Achievement
-              </span>
-              <button
-                onClick={() => setShowShareModal(false)}
-                title="Close Share Modal"
-                className="p-1 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className={`rounded-3xl p-6 border-2 border-emerald-500/40 text-center space-y-4 shadow-xl relative overflow-hidden ${
-              isDark ? 'bg-gradient-to-b from-[#20333d] to-[#131f24]' : 'bg-gradient-to-b from-emerald-50 to-white'
-            }`}>
-              <div className="absolute top-2 right-3 text-2xl opacity-40 select-none">
-                {selectedLanguage?.flagEmoji || '🇮🇳'}
+      {showShareModal && (() => {
+        const shareModal = (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Share your achievement"
+            onClick={() => setShowShareModal(false)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`border-2 rounded-3xl p-6 sm:p-8 max-w-md w-full max-h-[90vh] overflow-y-auto no-scrollbar shadow-2xl relative space-y-5 ${
+                isDark ? 'bg-[#18262d] border-[#38464f] text-white' : 'bg-white border-slate-200 text-slate-900'
+              }`}
+            >
+              <div className={`flex items-center justify-between pb-3 border-b ${isDark ? 'border-[#2b3e48]' : 'border-slate-200'}`}>
+                <span className="text-xs font-black uppercase tracking-wider text-emerald-500 flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4" /> Share Your Achievement
+                </span>
+                <button
+                  onClick={() => setShowShareModal(false)}
+                  aria-label="Close share modal"
+                  title="Close Share Modal"
+                  className="p-1 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
+
+              <div className={`rounded-3xl p-6 border-2 border-emerald-500/40 text-center space-y-4 shadow-xl relative overflow-hidden ${
+                isDark ? 'bg-gradient-to-b from-[#20333d] to-[#131f24]' : 'bg-gradient-to-b from-emerald-50 to-white'
+              }`}>
+                <div className="absolute top-3 right-3 opacity-80 select-none">
+                  <CourseFlagIcon language={selectedLanguage} className="w-7 h-5" emojiClassName="text-2xl leading-none" />
+                </div>
 
               <div className="flex justify-center">
                 <Mascot mood="cheering" size={105} outfit={equippedOutfit} />
@@ -249,7 +272,10 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
             </div>
           </div>
         </div>
-      )}
+        );
+
+        return typeof document !== 'undefined' ? createPortal(shareModal, document.body) : shareModal;
+      })()}
     </div>
   );
 };

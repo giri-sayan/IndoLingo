@@ -315,7 +315,8 @@ export const HINDI_COURSE = {
             {
               "id": "hi-q1",
               "type": "multiple-choice",
-              "prompt": "Which Devanagari letter represents 'Ka' (कमल - Lotus)?",
+              "prompt": "Which Devanagari letter makes the 'Ka' sound?",
+              "explanation": "'क' (Ka) is an unaspirated 'k' sound, as in कमल (Kamal — Lotus).",
               "options": [
                 {
                   "text": "क",

@@ -242,6 +242,14 @@ export const TAMIL_COURSE = {
       "level": "Beginner",
       "difficulty": "easy",
       "description": "Start right from zero: ancient greetings, family bonds, polite respect, and numbers 1-10.",
+      "guidebook": {
+        "title": "Tamil Foundations: Agara Mudhala & Respect",
+        "explanation": "Tamil is a living Classical Dravidian language where respect ('மரியாதை' - Mariyadhai) is woven into pronouns and verb endings using '-கள்' (-gal).",
+        "tips": [
+          "'வணக்கம்' (Vanakkam) is the timeless respectful greeting used at any time of day with palms pressed together.",
+          "Use 'நீங்கள்' (Neengal) and '-ங்கள்' endings for elders, strangers, and polite conversation."
+        ]
+      },
       "icon": "Sparkles",
       "color": "bg-rose-500",
       "lessons": [
@@ -543,6 +551,14 @@ export const TAMIL_COURSE = {
       "level": "Elementary",
       "difficulty": "medium",
       "description": "Order steaming degree filter coffee, crunchy medu vadas, crispy roast dosas, and banana leaf feasts.",
+      "guidebook": {
+        "title": "Filter Kaapi & Tiffin Etiquette",
+        "explanation": "In Tamil Nadu, asking 'சாப்பிட்டீர்களா?' (Saapitteergala? — Have you eaten?) is a warm expression of affection, just like 'How are you?'.",
+        "tips": [
+          "Add 'கொடுங்கள்' (Kodungal — Please give) cleanly at the end of food & beverage orders.",
+          "Ask for 'சர்க்கரை குறைவாக' (Sarkkarai kuraivaaga) when you want less sugar in your filter coffee."
+        ]
+      },
       "icon": "Coffee",
       "color": "bg-[#a855f7]",
       "lessons": [
@@ -774,6 +790,14 @@ export const TAMIL_COURSE = {
       "level": "Intermediate",
       "difficulty": "medium",
       "description": "Negotiate Chennai autos like a local, explore Marina Beach, and master street navigation.",
+      "guidebook": {
+        "title": "Navigating Chennai & Tamil Streets",
+        "explanation": "Master directional postpositions ('வலது' right, 'இடது' left, 'நேராக' straight) and polite fare inquiries for effortless travel.",
+        "tips": [
+          "Pair 'இங்கே நிறுத்துங்கள்' (Inge nirutthungal — Please stop here) with landmarks to hop off smoothly.",
+          "Place names attach '-க்கு' (-kku, 'to') at the end: 'சென்னைக்கு' (to Chennai)."
+        ]
+      },
       "icon": "Compass",
       "color": "bg-blue-500",
       "lessons": [
@@ -1007,6 +1031,14 @@ export const TAMIL_COURSE = {
       "level": "Intermediate",
       "difficulty": "medium",
       "description": "Unlock how native Tamilians truly converse in everyday life: colloquial contractions, modals, and 'Summa'.",
+      "guidebook": {
+        "title": "Spoken பேச்சுத்தமிழ் vs Written தமிழ்",
+        "explanation": "Written Tamil (செந்தமிழ்) is literary and formal, while everyday speech (பேச்சுத்தமிழ்) naturally blends vowels and verbs fluidly.",
+        "tips": [
+          "Written 'இருக்கிறது' (is) smoothly contracts to 'இருக்கு' (irukku) in daily speech.",
+          "'சும்மா' (Summa) can mean 'just like that', 'idle', or 'kidding' depending on tone!"
+        ]
+      },
       "icon": "MessageSquare",
       "color": "bg-teal-500",
       "lessons": [
@@ -1239,6 +1271,14 @@ export const TAMIL_COURSE = {
       "level": "Intermediate",
       "difficulty": "medium",
       "description": "Speak with friends using iconic slang (Machi, Gethu, Mass), Kollywood cinema buzz, and professional work Tamil.",
+      "guidebook": {
+        "title": "Friends, Kollywood & Everyday Warmth",
+        "explanation": "Switch effortlessly between warm friendly camaraderie ('மச்சி' Machi / 'நண்பா' Nanba) and respectful workplace Tamil.",
+        "tips": [
+          "Prefix 'செம' (Sema) to express 'awesome / tremendous': 'செம படம்!' (Awesome movie!).",
+          "Keep '-ங்க' (-nga) endings handy when shifting back from casual slang to polite speech."
+        ]
+      },
       "icon": "Award",
       "color": "bg-indigo-600",
       "lessons": [
@@ -1469,6 +1509,14 @@ export const TAMIL_COURSE = {
       "level": "Upper Intermediate",
       "difficulty": "medium",
       "description": "Shop Kanchipuram silks in Pondi Bazaar, celebrate Thai Pongal harvest, and enjoy Margazhi music festivals.",
+      "guidebook": {
+        "title": "Tamil Markets, Silks & Harvest Joy",
+        "explanation": "Asking prices ('எவ்வளவு?' Evvalavu?) politely and celebrating festivals with 'பொங்கலோ பொங்கல்!' brings instant smiles.",
+        "tips": [
+          "Say 'கொஞ்சம் குறைத்து கொடுங்கள்' (Konjam kuraitthu kodungal) to politely negotiate bazaar prices.",
+          "Pongal celebrates gratitude toward the sun, harvest, and nature."
+        ]
+      },
       "icon": "Sparkles",
       "color": "bg-emerald-600",
       "lessons": [
@@ -1706,6 +1754,14 @@ export const TAMIL_COURSE = {
       "level": "Advanced",
       "difficulty": "hard",
       "description": "Speak with the depth of a native: iconic Tamil proverbs, verses from Thirukkural, and ancient moral philosophy.",
+      "guidebook": {
+        "title": "Pazhamozhigal & Thirukkural Wisdom",
+        "explanation": "Two-line Kural couplets (குறள்) compress profound ethics and hospitality into timeless everyday speech.",
+        "tips": [
+          "'அன்பின் வழியது உயிர்நிலை' celebrates love and compassion as the true core of life.",
+          "Quoting a short proverb adds cultural warmth and eloquence to any conversation."
+        ]
+      },
       "icon": "BookOpen",
       "color": "bg-purple-700",
       "lessons": [
@@ -1941,6 +1997,14 @@ export const TAMIL_COURSE = {
       "level": "Mastery",
       "difficulty": "hard",
       "description": "The ultimate milestone: Sangam universal philosophy, regional dialects, and your Lifetime Tamilian graduation!",
+      "guidebook": {
+        "title": "Sangam Universal Vision & Mastery",
+        "explanation": "Poet Kaniyan Pungundranar's immortal words 'யாதும் ஊரே யாவரும் கேளிர்' proclaim that all towns are our home and all people are kin.",
+        "tips": [
+          "Notice gentle regional accents across Madurai, Coimbatore, Kongu, Chennai, and Tirunelveli.",
+          "Celebrate your journey by mixing spoken ease with classical appreciation."
+        ]
+      },
       "icon": "Trophy",
       "color": "bg-rose-700",
       "lessons": [

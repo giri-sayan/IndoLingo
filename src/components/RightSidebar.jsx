@@ -76,7 +76,7 @@ export default function RightSidebar({
   const quest3Pct = Math.min(100, Math.round((dailyComboXP / 15) * 100));
 
   return (
-    <aside className="w-full lg:max-[1099px]:w-72 min-[1100px]:w-80 xl:w-80 2xl:w-92 space-y-4 select-none shrink-0 max-w-full">
+    <aside className="w-full lg:max-[1099px]:w-72 min-[1100px]:w-80 xl:w-80 2xl:w-92 lg:sticky lg:top-16 lg:self-start space-y-4 select-none shrink-0 max-w-full">
 
       {/* 1. Duolingo Top Stats Row (Desktop Header Replacement) */}
       <div ref={statsRef} className="hidden min-[1100px]:flex items-center justify-between gap-1 px-0.5 py-1 relative">

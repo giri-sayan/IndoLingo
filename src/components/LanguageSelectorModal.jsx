@@ -1,8 +1,18 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Check, Users, MapPin } from 'lucide-react';
 import { INDIAN_LANGUAGES } from '../data/languages';
 import { sounds } from '../utils/audio';
 import CourseFlagIcon from './CourseFlagIcon';
+
+function formatShortRegion(region = '') {
+  return region
+    .split(',')[0]
+    .replace('& Central India', 'India')
+    .split('&')[0]
+    .replace('Andhra Pradesh', 'Andhra & TS')
+    .trim();
+}
 
 export default function LanguageSelectorModal({
   isOpen,
@@ -11,14 +21,32 @@ export default function LanguageSelectorModal({
   onSelectLanguage,
   theme = 'light'
 }) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
   const isDark = theme === 'dark';
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200 select-none">
-      <div className={`rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden border transition-colors ${
-        isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'
-      }`}>
+  const modalContent = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Select a language course"
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200 select-none"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden border transition-colors ${
+          isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'
+        }`}
+      >
         
         {/* Modal Header */}
         <div className={`px-6 py-5 border-b flex items-center justify-between ${
@@ -27,8 +55,9 @@ export default function LanguageSelectorModal({
             : 'border-slate-100 bg-gradient-to-r from-amber-500/10 via-emerald-500/10 to-transparent'
         }`}>
           <div>
-            <h2 className="text-xl font-black flex items-center gap-2">
-              <span>🇮🇳</span> Select a Language Course
+            <h2 className="text-xl font-black flex items-center gap-2.5">
+              <CourseFlagIcon language={{ id: 'hindi', flagEmoji: '🇮🇳' }} className="w-7 h-4.5" />
+              <span>Select a Language Course</span>
             </h2>
             <p className={`text-xs font-semibold mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
               Master any of the 9 classical & modern languages of India
@@ -39,6 +68,7 @@ export default function LanguageSelectorModal({
               sounds.playPop();
               onClose();
             }}
+            aria-label="Close course selector"
             className={`p-2 rounded-xl transition cursor-pointer ${
               isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
             }`}
@@ -48,10 +78,13 @@ export default function LanguageSelectorModal({
         </div>
 
         {/* Language Grid */}
-        <div className="p-6 overflow-y-auto space-y-3">
+        <div className="p-6 overflow-y-auto no-scrollbar space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
             {INDIAN_LANGUAGES.map((lang) => {
               const isSelected = lang.id === selectedLanguage.id;
+              const shortSpeakers = (lang.speakers || '').split('(')[0].trim();
+              const shortRegion = formatShortRegion(lang.region);
+
               return (
                 <button
                   key={lang.id}
@@ -91,16 +124,16 @@ export default function LanguageSelectorModal({
                     </p>
                   </div>
 
-                  <div className={`mt-4 pt-3 border-t flex items-center justify-between text-[11px] font-bold ${
+                  <div className={`mt-4 pt-3 border-t flex items-center justify-between gap-2 text-[11px] font-bold ${
                     isDark ? 'border-slate-800 text-slate-400' : 'border-slate-100 text-slate-400'
                   }`}>
-                    <span className="flex items-center gap-1">
-                      <Users className="w-3 h-3" />
-                      {lang.speakers}
+                    <span className="flex items-center gap-1 shrink-0">
+                      <Users className="w-3 h-3 shrink-0" />
+                      {shortSpeakers}
                     </span>
-                    <span className="flex items-center gap-1 max-w-[110px] truncate text-right">
+                    <span className="flex items-center gap-1 min-w-0 text-right">
                       <MapPin className="w-3 h-3 shrink-0" />
-                      {lang.region.split('&')[0]}
+                      <span className="truncate">{shortRegion}</span>
                     </span>
                   </div>
                 </button>
@@ -128,4 +161,6 @@ export default function LanguageSelectorModal({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

@@ -193,6 +193,12 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
   };
 
   useEffect(() => {
+    if (quizMode && typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  }, [quizMode, currentQuizIdx]);
+
+  useEffect(() => {
     return () => {
       quizTimersRef.current.forEach(t => clearTimeout(t));
       sounds.stop();
@@ -358,12 +364,18 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
     const qItem = quizDeck[currentQuizIdx];
 
     const quizOverlay = (
-      <div className={`fixed inset-0 w-screen h-dvh z-50 flex flex-col justify-between p-4 sm:p-6 select-none ${
-        isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
-      }`}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Letters practice quiz"
+        className={`fixed inset-0 w-screen h-dvh z-50 flex flex-col justify-between p-4 sm:p-6 select-none overflow-y-auto no-scrollbar ${
+          isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
+        }`}
+      >
         <div className="max-w-2xl w-full mx-auto flex items-center justify-between gap-4">
           <button
             onClick={handleCloseQuiz}
+            aria-label="Close quiz"
             className="p-2 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <X className="w-6 h-6 stroke-[2.5]" />
@@ -406,8 +418,8 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
               <div className="grid grid-cols-2 gap-3.5 pt-4">
                 {qItem.options.map((opt, i) => {
                   let btnStyle = isDark
-                    ? 'bg-[#18262d] border-[#38464f] text-white hover:border-[#1cb0f6]'
-                    : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-400';
+                    ? 'bg-[#18262d] border-[#38464f] text-white hover:bg-[#20333d]'
+                    : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50';
 
                   if (selectedQuizOption === opt) {
                     btnStyle = opt.correct
@@ -425,7 +437,7 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
                         handleSelectQuizOption(opt);
                       }}
                       disabled={!!quizFeedback}
-                      className={`p-5 rounded-2xl border-2 font-black text-lg sm:text-xl transition shadow-md active:translate-y-1 cursor-pointer focus:outline-none ${btnStyle}`}
+                      className={`p-5 rounded-2xl border-2 font-black text-lg sm:text-xl transition shadow-md active:translate-y-1 cursor-pointer focus:outline-none focus:ring-0 focus-visible:ring-2 focus-visible:ring-[#1cb0f6] ${btnStyle}`}
                     >
                       {opt.roman}
                     </button>
@@ -498,8 +510,11 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
       {selectedLetter && (() => {
         const modalContent = (
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Trace ${selectedLetter.char}`}
             onClick={() => { sounds.stop(); setSelectedLetter(null); }}
-            className="fixed inset-0 w-screen h-dvh z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+            className="fixed inset-0 w-screen h-dvh z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150 overflow-y-auto no-scrollbar"
           >
             <div
               onClick={(e) => e.stopPropagation()}
@@ -529,6 +544,7 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
 
                 <button
                   onClick={() => { sounds.stop(); setSelectedLetter(null); }}
+                  aria-label="Close tracing pad"
                   className="p-2 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
                   title="Close Tracing Pad"
                 >

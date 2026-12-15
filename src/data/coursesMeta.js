@@ -82,7 +82,7 @@ export const INDIAN_LANGUAGES_META = [
     greeting: 'നമസ്കാരം (Namaskaram)',
     color: 'from-emerald-500 via-teal-600 to-green-700',
     accentColor: '#059669',
-    flagEmoji: '🥥',
+    flagEmoji: '⛵',
     firstChar: 'അ'
   },
   {

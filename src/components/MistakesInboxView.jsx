@@ -36,14 +36,42 @@ function getLanguageDistractorPool(selectedLanguage) {
 
 function buildOptionsForMistake(mistake, selectedLanguage) {
   const correctText = mistake.answer || mistake.nativeWord;
+  if (Array.isArray(mistake.originalOptions) && mistake.originalOptions.length >= 2) {
+    const others = mistake.originalOptions.filter(opt => opt && opt !== correctText).slice(0, 3);
+    if (others.length >= 1) {
+      return [
+        { text: correctText, correct: true },
+        ...others.map(d => ({ text: d, correct: false }))
+      ].sort(() => 0.5 - Math.random());
+    }
+  }
+
   const isEnglishPrompt = /^[A-Za-z0-9\s.,!?'"/-]+$/.test(correctText.trim());
+  const isSingleChar = !isEnglishPrompt && correctText.trim().length <= 4 && !correctText.includes(' ');
+
+  if (isSingleChar && selectedLanguage?.alphabet?.length >= 4) {
+    const charDistractors = selectedLanguage.alphabet
+      .map(a => a.char)
+      .filter(ch => ch && ch !== correctText.trim())
+      .sort(() => 0.5 - Math.random())
+      .slice(0, 3);
+    if (charDistractors.length >= 3) {
+      return [
+        { text: correctText, correct: true },
+        ...charDistractors.map(d => ({ text: d, correct: false }))
+      ].sort(() => 0.5 - Math.random());
+    }
+  }
+
   const pool = getLanguageDistractorPool(selectedLanguage);
 
   const filtered = pool
     .filter(item => {
       if (item === correctText) return false;
       const itemIsEnglish = /^[A-Za-z0-9\s.,!?'"/-]+$/.test(item.trim());
-      return isEnglishPrompt ? itemIsEnglish : !itemIsEnglish || pool.length < 6;
+      if (isEnglishPrompt) return itemIsEnglish;
+      if (isSingleChar) return item.trim().length <= 4 && !itemIsEnglish;
+      return !itemIsEnglish || pool.length < 6;
     })
     .sort(() => 0.5 - Math.random())
     .slice(0, 3);
@@ -159,16 +187,22 @@ export default function MistakesInboxView({
     } else {
       sounds.playWrong();
       setFeedback('wrong');
-      // Re-queue to the end so every mistake must be mastered before clearing
-      setReviewQueue(prev => [...prev, {
-        ...currentMistake,
-        options: buildOptionsForMistake(currentMistake, selectedLanguage)
-      }]);
     }
 
     const t = setTimeout(() => {
-      const nextLength = opt.correct ? reviewQueue.length : reviewQueue.length + 1;
-      if (reviewIdx + 1 < nextLength) {
+      if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+      if (!opt.correct) {
+        // Append missed mistake for retry as we advance, so the count transitions smoothly with the slide
+        setReviewQueue(prev => [...prev, {
+          ...currentMistake,
+          options: buildOptionsForMistake(currentMistake, selectedLanguage)
+        }]);
+        setReviewIdx(prev => prev + 1);
+        setSelectedAnswer(null);
+        setFeedback(null);
+      } else if (reviewIdx + 1 < reviewQueue.length) {
         setReviewIdx(prev => prev + 1);
         setSelectedAnswer(null);
         setFeedback(null);
@@ -195,13 +229,19 @@ export default function MistakesInboxView({
       : Math.min(100, Math.round(((reviewIdx + (feedback === 'correct' ? 1 : 0)) / Math.max(1, reviewQueue.length)) * 100));
 
     const reviewOverlay = (
-      <div className={`fixed inset-0 w-screen h-dvh z-50 flex flex-col justify-between p-4 sm:p-6 select-none ${
-        isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
-      }`}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mistakes review session"
+        className={`fixed inset-0 w-screen h-dvh z-50 flex flex-col justify-between p-4 sm:p-6 select-none overflow-y-auto no-scrollbar ${
+          isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
+        }`}
+      >
         {/* Top Header */}
-        <div className="max-w-2xl w-full mx-auto flex items-center justify-between gap-4">
+        <div className="max-w-2xl w-full mx-auto flex items-center justify-between gap-4 shrink-0">
           <button
             onClick={handleCloseReview}
+            aria-label="Close review"
             className="p-2 rounded-2xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
           >
             <X className="w-6 h-6 stroke-[2.5]" />
@@ -239,6 +279,8 @@ export default function MistakesInboxView({
                   </span>
                   <button
                     onClick={() => sounds.speak(currentMistake.nativeWord, selectedLanguage?.code || 'hi-IN')}
+                    aria-label="Listen to pronunciation"
+                    title="Listen"
                     className="p-2 rounded-xl bg-[#1cb0f6]/10 text-[#1cb0f6] hover:bg-[#1cb0f6] hover:text-white transition cursor-pointer"
                   >
                     <Volume2 className="w-4 h-4" />
@@ -250,8 +292,8 @@ export default function MistakesInboxView({
               <div className="space-y-3 pt-2 text-left">
                 {options.map((opt, i) => {
                   let btnStyle = isDark
-                    ? 'bg-[#18262d] border-[#38464f] text-white hover:border-[#1cb0f6]'
-                    : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-400';
+                    ? 'bg-[#18262d] border-[#38464f] text-white hover:bg-[#20333d]'
+                    : 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50';
 
                   if (selectedAnswer === opt) {
                     btnStyle = opt.correct
@@ -394,7 +436,9 @@ export default function MistakesInboxView({
 
                 <button
                   onClick={() => sounds.speak(m.nativeWord || m.answer, selectedLanguage?.code || 'hi-IN')}
-                  className="p-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:text-white transition cursor-pointer"
+                  aria-label={`Listen to ${m.nativeWord || m.answer}`}
+                  title="Listen"
+                  className="p-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
                 >
                   <Volume2 className="w-4 h-4" />
                 </button>
