@@ -4,6 +4,7 @@ import { sounds } from '../utils/audio';
 import { DESI_LEAGUES } from '../data/innovations';
 import { LEADERBOARD_USERS } from '../data/languages';
 import CourseFlagIcon from './CourseFlagIcon';
+import Mascot from './Mascot';
 
 function formatCountdown(msRemaining) {
   if (!msRemaining || msRemaining <= 0) return '0m 00s';
@@ -32,7 +33,7 @@ export default function RightSidebar({
   onOpenShop,
   onSelectTab,
   onPracticeHeart,
-  _equippedOutfit = 'default',
+  equippedOutfit = 'default',
   theme = 'dark'
 }) {
   const isDark = theme === 'dark';
@@ -76,7 +77,7 @@ export default function RightSidebar({
   const quest3Pct = Math.min(100, Math.round((dailyComboXP / 15) * 100));
 
   return (
-    <aside className="w-full lg:max-[1099px]:w-72 min-[1100px]:w-80 xl:w-80 2xl:w-92 lg:sticky lg:top-16 lg:self-start space-y-4 select-none shrink-0 max-w-full">
+    <aside className="w-full lg:max-[1099px]:w-72 min-[1100px]:w-80 xl:w-80 2xl:w-92 lg:sticky lg:top-16 lg:self-start space-y-3 select-none shrink-0 max-w-full">
 
       {/* 1. Duolingo Top Stats Row (Desktop Header Replacement) */}
       <div ref={statsRef} className="hidden min-[1100px]:flex items-center justify-between gap-1 px-0.5 py-1 relative">
@@ -250,11 +251,48 @@ export default function RightSidebar({
         </div>
       </div>
 
-      {/* 2. Leaderboard League Card (Live Rank & Total XP) */}
-      <div className={`rounded-3xl p-5 border-2 transition-colors ${
-        isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200'
+      {/* 2. Practice Hub Showcase Card (Authentic Free IndoLingo Features) */}
+      <div className={`rounded-3xl p-4 border-2 relative overflow-hidden transition-colors ${
+        isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200 shadow-sm'
       }`}>
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <span className="inline-block px-3 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest text-white bg-gradient-to-r from-[#22d3ee] via-[#a855f7] to-[#ec4899] shadow-sm mb-2">
+              100% FREE
+            </span>
+            <h3 className="font-black text-base text-slate-900 dark:text-white leading-tight">
+              Practice with Sheru
+            </h3>
+            <p className="text-xs font-bold text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+              Roleplay, Chai Stories & 9 Indian scripts — free forever.
+            </p>
+          </div>
+          <div className="shrink-0 relative flex items-center justify-center">
+            <div className="absolute inset-1 rounded-full bg-gradient-to-br from-purple-500/25 via-cyan-500/20 to-pink-500/25 blur-lg pointer-events-none" />
+            <Mascot mood="cheering" size={64} outfit={equippedOutfit} />
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            sounds.playPop();
+            if (onSelectTab) onSelectTab('roleplay');
+          }}
+          className={`w-full mt-3 py-2 rounded-2xl border-2 font-black text-xs uppercase tracking-wider transition active:translate-y-[1px] cursor-pointer ${
+            isDark
+              ? 'bg-[#131f24] border-[#38464f] text-slate-100 hover:border-[#1cb0f6] hover:text-[#1cb0f6]'
+              : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-[#1cb0f6] hover:text-[#0284c7]'
+          }`}
+        >
+          OPEN PRACTICE STUDIO
+        </button>
+      </div>
+
+      {/* 3. Leaderboard League Card (Live Rank & Total XP) */}
+      <div className={`rounded-3xl p-4 border-2 transition-colors ${
+        isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200 shadow-sm'
+      }`}>
+        <div className="flex items-center justify-between mb-3">
           <h3 className="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
             <span>{currentLeague.icon}</span>
             <span>{currentLeague.name}</span>
@@ -271,8 +309,8 @@ export default function RightSidebar({
         </div>
 
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#1cb0f6] to-[#0284c7] p-0.5 shadow-md flex items-center justify-center shrink-0">
-            <div className="w-full h-full rounded-2xl bg-[#0369a1] flex items-center justify-center text-2xl drop-shadow">
+          <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${currentLeague.color || 'from-[#38bdf8] via-[#0ea5e9] to-[#6366f1]'} p-0.5 shadow-lg flex items-center justify-center shrink-0`}>
+            <div className="w-full h-full rounded-[14px] bg-white/15 backdrop-blur-xs border border-white/25 flex items-center justify-center text-2xl drop-shadow">
               {currentLeague.icon || '🌊'}
             </div>
           </div>
@@ -281,18 +319,18 @@ export default function RightSidebar({
             <p className="text-sm font-black text-slate-900 dark:text-white">
               Ranked <span className="text-[#58cc02]">#{userRank}</span> • <span className="text-amber-500">{totalXP} XP</span>
             </p>
-            <p className="text-xs text-slate-400 font-bold mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-bold mt-0.5">
               {userRank <= 3 ? 'In the Promotion Zone! Keep going!' : 'Top 3 advance to the next league!'}
             </p>
           </div>
         </div>
       </div>
 
-      {/* 3. Live Daily Quests Card (Synced with Settings Daily Goal & Lesson Combos) */}
-      <div className={`rounded-3xl p-4 min-[1100px]:p-5 border-2 transition-colors ${
-        isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200'
+      {/* 4. Live Daily Quests Card (Synced with Settings Daily Goal & Lesson Combos) */}
+      <div className={`rounded-3xl p-4 border-2 transition-colors ${
+        isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200 shadow-sm'
       }`}>
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-3">
           <h3 className="font-black text-sm text-slate-900 dark:text-white">Daily Quests</h3>
           <button
             onClick={() => {
@@ -305,10 +343,10 @@ export default function RightSidebar({
           </button>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           {/* Quest 1: Daily XP Goal */}
           <div className="flex items-center gap-2.5 min-[1100px]:gap-3">
-            <div className="w-8 h-8 rounded-xl bg-[#ff9600]/20 flex items-center justify-center text-[#ff9600] shrink-0">
+            <div className="w-9 h-9 rounded-2xl bg-[#ff9600]/20 border border-[#ff9600]/25 flex items-center justify-center text-[#ff9600] shrink-0">
               <Zap className="w-5 h-5 fill-[#ff9600]" />
             </div>
             <div className="flex-1 min-w-0 space-y-1">
@@ -330,7 +368,7 @@ export default function RightSidebar({
 
           {/* Quest 2: Complete 2 lessons today */}
           <div className="flex items-center gap-2.5 min-[1100px]:gap-3">
-            <div className="w-8 h-8 rounded-xl bg-[#58cc02]/20 flex items-center justify-center text-[#58cc02] shrink-0">
+            <div className="w-9 h-9 rounded-2xl bg-[#58cc02]/20 border border-[#58cc02]/25 flex items-center justify-center text-[#58cc02] shrink-0">
               <Target className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div className="flex-1 min-w-0 space-y-1">
@@ -352,7 +390,7 @@ export default function RightSidebar({
 
           {/* Quest 3: Earn 15 Combo Bonus XP */}
           <div className="flex items-center gap-2.5 min-[1100px]:gap-3">
-            <div className="w-8 h-8 rounded-xl bg-[#1cb0f6]/20 flex items-center justify-center text-[#1cb0f6] shrink-0">
+            <div className="w-9 h-9 rounded-2xl bg-[#1cb0f6]/20 border border-[#1cb0f6]/25 flex items-center justify-center text-[#1cb0f6] shrink-0">
               <Zap className="w-5 h-5 fill-[#1cb0f6]" />
             </div>
             <div className="flex-1 min-w-0 space-y-1">
@@ -374,15 +412,15 @@ export default function RightSidebar({
         </div>
       </div>
 
-      {/* 4. Functional Quick Studio Shortcuts */}
-      <footer className="pt-2 text-center text-[10px] font-black uppercase tracking-wider text-slate-500 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 leading-relaxed">
+      {/* 5. Functional Quick Studio Shortcuts */}
+      <footer className="pt-0.5 text-center text-[9.5px] font-black uppercase tracking-wide text-slate-500 flex flex-wrap sm:flex-nowrap items-center justify-center gap-x-1.5 gap-y-1 leading-relaxed whitespace-nowrap">
         <button type="button" onClick={() => onSelectTab?.('letters')} className="hover:text-[#1cb0f6] cursor-pointer">LETTERS</button>
         <span>·</span>
         <button type="button" onClick={() => onSelectTab?.('mistakes')} className="hover:text-rose-400 cursor-pointer">MISTAKES</button>
         <span>·</span>
         <button type="button" onClick={() => onSelectTab?.('roleplay')} className="hover:text-cyan-400 cursor-pointer">ROLEPLAY</button>
         <span>·</span>
-        <button type="button" onClick={() => onSelectTab?.('matrix')} className="hover:text-purple-400 cursor-pointer">9-LANG MATRIX</button>
+        <button type="button" onClick={() => onSelectTab?.('matrix')} className="hover:text-purple-400 cursor-pointer">MATRIX</button>
         <span>·</span>
         <button type="button" onClick={() => onSelectTab?.('stories')} className="hover:text-amber-400 cursor-pointer">STORIES</button>
       </footer>
