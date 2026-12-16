@@ -35,62 +35,60 @@ export default function ShopView({
   ];
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 pb-16">
+    <div className="max-w-4xl mx-auto px-4 pt-3 pb-16 space-y-5">
 
-      {/* Bazaar Shop Header */}
-      <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-emerald-500/30">
-        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 text-center sm:text-left">
-            <div className="flex items-center justify-center sm:justify-start gap-2">
-              <span className="p-1.5 rounded-xl bg-white/20 border border-white/30 text-white">
-                <Store className="w-4 h-4" />
-              </span>
-              <span className="text-xs font-black uppercase tracking-widest text-emerald-200">
-                IndoLingo Shop
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black">
-              Spend Your Earned Gems
+      {/* Compact Duolingo Shop Header */}
+      <div className={`rounded-2xl border-2 p-4 sm:p-5 flex items-center justify-between gap-4 ${
+        isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
+      }`}>
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-xl bg-[#58cc02] text-white flex items-center justify-center shrink-0 shadow-[0_3px_0_#46a302]">
+            <Store className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-tight">
+              IndoLingo Shop
             </h1>
-            <p className="text-sm font-semibold text-emerald-100 max-w-lg leading-relaxed">
-              Refill hearts, stock up on Streak Freezes, and unlock regional Indian outfits for Sheru the Tiger!
+            <p className={`text-xs font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              Power-ups &amp; outfits
             </p>
           </div>
+        </div>
 
-          <div className="shrink-0 bg-white/15 backdrop-blur-md rounded-2xl p-4 border border-white/20 text-center min-w-[140px]">
-            <p className="text-xs font-black uppercase tracking-wider text-emerald-200">Balance</p>
-            <p className="text-3xl font-black text-cyan-200 flex items-center justify-center gap-1.5 mt-1">
-              <span>💎</span> {gems}
-            </p>
-          </div>
+        <div className={`shrink-0 rounded-xl px-3.5 py-2 border-2 text-center ${
+          isDark ? 'bg-[#131f24] border-[#2b3e48]' : 'bg-cyan-50 border-cyan-200'
+        }`}>
+          <p className="text-sm sm:text-base font-black text-[#1cb0f6] flex items-center gap-1.5">
+            <span>💎</span>
+            <span>{gems}</span>
+          </p>
         </div>
       </div>
 
       {/* Hearts & Streak Freezes */}
-      <div className={`rounded-3xl border-2 p-6 sm:p-8 transition-colors ${
-        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+      <div className={`rounded-2xl border-2 p-4 sm:p-6 transition-colors ${
+        isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
       }`}>
-        <h2 className="text-xl font-black flex items-center gap-2 mb-4">
-          <Heart className="w-5 h-5 text-rose-500 fill-rose-500" />
-          <span>Power-Ups & Refills</span>
+        <h2 className="text-base sm:text-lg font-black flex items-center gap-2 mb-3.5">
+          <Heart className="w-5 h-5 text-[#ff4b4b] fill-[#ff4b4b]" />
+          <span>Power-Ups &amp; Refills</span>
         </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {/* Refill Hearts */}
-          <div className={`p-5 rounded-2xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 ${
-            isDark ? 'bg-slate-800/40 border-slate-800' : 'bg-rose-50/40 border-rose-100'
+          <div className={`p-4 rounded-2xl border-2 flex items-center justify-between gap-3 ${
+            isDark ? 'bg-[#131f24] border-[#2b3e48]' : 'bg-rose-50/40 border-rose-100'
           }`}>
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-12 h-12 rounded-2xl bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-sm">
-                <Heart className="w-6 h-6 fill-white" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-xl bg-[#ff4b4b] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <Heart className="w-5 h-5 fill-white" />
               </div>
               <div className="min-w-0">
-                <h3 className="font-black text-base text-slate-900 dark:text-slate-100 truncate">
+                <h3 className="font-black text-sm sm:text-base text-slate-900 dark:text-slate-100 truncate">
                   Refill Full Hearts
                 </h3>
                 <p className={`text-xs font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Restore all 5 hearts immediately ({hearts}/5)
+                  Restore all 5 hearts ({hearts}/5)
                 </p>
               </div>
             </div>
@@ -98,7 +96,7 @@ export default function ShopView({
             <button
               onClick={onRefillHearts}
               disabled={hearts >= 5 || gems < 20}
-              className={`px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all self-end sm:self-center shrink-0 ${
+              className={`px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider transition-all shrink-0 ${
                 hearts >= 5 || gems < 20
                   ? 'btn-duo-gray'
                   : 'btn-duo-green text-white cursor-pointer'
@@ -109,19 +107,19 @@ export default function ShopView({
           </div>
 
           {/* Streak Freeze (Buyable up to 2) */}
-          <div className={`p-5 rounded-2xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 ${
-            isDark ? 'bg-slate-800/40 border-slate-800' : 'bg-cyan-50/40 border-cyan-100'
+          <div className={`p-4 rounded-2xl border-2 flex items-center justify-between gap-3 ${
+            isDark ? 'bg-[#131f24] border-[#2b3e48]' : 'bg-cyan-50/40 border-cyan-100'
           }`}>
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-12 h-12 rounded-2xl bg-[#1cb0f6] text-white flex items-center justify-center shrink-0 shadow-sm">
-                <Shield className="w-6 h-6" />
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-xl bg-[#1cb0f6] text-white flex items-center justify-center shrink-0 shadow-sm">
+                <Shield className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h3 className="font-black text-base text-slate-900 dark:text-slate-100 truncate">
+                <h3 className="font-black text-sm sm:text-base text-slate-900 dark:text-slate-100 truncate">
                   Streak Freeze
                 </h3>
                 <p className={`text-xs font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Protects your streak if you miss a day ({streakFreezes}/2 equipped)
+                  Protects 1 missed day ({streakFreezes}/2)
                 </p>
               </div>
             </div>
@@ -129,38 +127,38 @@ export default function ShopView({
             <button
               onClick={() => onBuyStreakFreeze?.()}
               disabled={streakFreezes >= 2 || gems < 50}
-              className={`px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider transition-all self-end sm:self-center shrink-0 ${
+              className={`px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider transition-all shrink-0 ${
                 streakFreezes >= 2 || gems < 50
                   ? 'btn-duo-gray'
                   : 'btn-duo-blue text-white cursor-pointer'
               }`}
             >
-              {streakFreezes >= 2 ? 'MAX (2/2)' : 'EQUIP 50 💎'}
+              {streakFreezes >= 2 ? 'MAX (2/2)' : '50 💎'}
             </button>
           </div>
         </div>
       </div>
 
       {/* Mascot Sheru Wardrobe */}
-      <div className={`rounded-3xl border-2 p-6 sm:p-8 transition-colors ${
-        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+      <div className={`rounded-2xl border-2 p-4 sm:p-6 transition-colors ${
+        isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
       }`}>
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-xl font-black flex items-center gap-2">
-              <Store className="w-5 h-5 text-purple-500" />
-              <span>Sheru's Wardrobe (Regional Outfits)</span>
+            <h2 className="text-base sm:text-lg font-black flex items-center gap-2">
+              <Store className="w-5 h-5 text-[#ce82ff]" />
+              <span>Sheru's Wardrobe</span>
             </h2>
             <p className={`text-xs font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Customize Sheru with traditional and modern Indian cultural attire!
+              Traditional &amp; modern Indian cultural outfits
             </p>
           </div>
-          <span className="text-sm font-black text-[#1cb0f6] flex items-center gap-1">
-            <span>💎</span> {gems} Gems
+          <span className="text-xs font-black text-[#1cb0f6] flex items-center gap-1">
+            <span>💎</span> {gems}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {outfits.map((outfit) => {
             const isEquipped = equippedOutfit === outfit.outfitId;
             const isUnlocked = unlockedOutfits.includes(outfit.outfitId) || outfit.price === 0;
@@ -168,33 +166,33 @@ export default function ShopView({
             return (
               <div
                 key={outfit.id}
-                className={`p-5 rounded-3xl border-2 transition-all flex flex-col justify-between ${
+                className={`p-4 rounded-2xl border-2 transition-all flex flex-col justify-between ${
                   isEquipped
-                    ? isDark ? 'border-emerald-500 bg-emerald-950/20' : 'border-emerald-500 bg-emerald-50/50 shadow-md'
-                    : isDark ? 'bg-slate-800/40 border-slate-800' : 'bg-white border-slate-200'
+                    ? isDark ? 'border-[#58cc02] bg-[#58cc02]/10' : 'border-[#58cc02] bg-emerald-50/50 shadow-sm'
+                    : isDark ? 'bg-[#131f24] border-[#2b3e48]' : 'bg-white border-slate-200'
                 }`}
               >
-                <div className="space-y-3">
-                  <div className="flex justify-center p-3 bg-slate-50 dark:bg-slate-800/80 rounded-2xl">
-                    <Mascot mood="happy" size={90} outfit={outfit.outfitId} />
+                <div className="space-y-2.5">
+                  <div className={`flex justify-center p-2.5 rounded-xl ${isDark ? 'bg-[#18262d]' : 'bg-slate-50'}`}>
+                    <Mascot mood="happy" size={82} outfit={outfit.outfitId} />
                   </div>
                   <div>
                     <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">
                       {outfit.name}
                     </h3>
-                    <p className={`text-xs font-semibold mt-1 leading-snug ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    <p className={`text-xs font-semibold mt-0.5 leading-snug ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                       {outfit.desc}
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div className={`mt-3.5 pt-3 border-t flex items-center justify-between ${isDark ? 'border-[#2b3e48]' : 'border-slate-100'}`}>
                   <span className="font-black text-xs text-[#1cb0f6]">
                     {outfit.price === 0 ? 'FREE' : `${outfit.price} 💎`}
                   </span>
 
                   {isEquipped ? (
-                    <span className="px-4 py-2 rounded-xl text-xs font-black bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                    <span className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-[#58cc02]/15 text-[#58cc02] flex items-center gap-1">
                       <Check className="w-3.5 h-3.5 stroke-[3]" /> EQUIPPED
                     </span>
                   ) : isUnlocked ? (

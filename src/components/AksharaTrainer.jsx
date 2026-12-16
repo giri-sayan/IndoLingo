@@ -46,70 +46,37 @@ export default function AksharaTrainer({
     : 'text-slate-600 [@media(hover:hover)]:hover:text-slate-900 [@media(hover:hover)]:hover:bg-white';
 
   return (
-    <div className="space-y-6">
-      {/* Practice Hub Sub-Navigation Bar */}
-      <div className={`grid grid-cols-2 sm:grid-cols-5 gap-2 p-1.5 rounded-2xl border-2 ${
-        isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-slate-100 border-slate-200'
+    <div className="space-y-4">
+      {/* Practice Hub Single-Row Sub-Navigation Strip */}
+      <div className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 rounded-2xl border-2 ${
+        isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-slate-100 border-slate-200'
       }`}>
-        <button
-          onClick={() => handleSelectMode('letters')}
-          className={`flex items-center justify-center gap-1.5 py-3 px-2 rounded-xl font-black text-xs uppercase tracking-wider transition cursor-pointer ${
-            subMode === 'letters'
-              ? 'bg-[#58cc02] text-white shadow-md'
-              : inactiveBtnStyle
-          }`}
-        >
-          <PenTool className="w-4 h-4 shrink-0" />
-          <span>Characters</span>
-        </button>
-
-        <button
-          onClick={() => handleSelectMode('mistakes')}
-          className={`flex items-center justify-center gap-1.5 py-3 px-2 rounded-xl font-black text-xs uppercase tracking-wider transition cursor-pointer ${
-            subMode === 'mistakes'
-              ? 'bg-rose-500 text-white shadow-md'
-              : inactiveBtnStyle
-          }`}
-        >
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>Mistakes</span>
-        </button>
-
-        <button
-          onClick={() => handleSelectMode('roleplay')}
-          className={`flex items-center justify-center gap-1.5 py-3 px-2 rounded-xl font-black text-xs uppercase tracking-wider transition cursor-pointer ${
-            subMode === 'roleplay'
-              ? 'bg-[#1cb0f6] text-white shadow-md'
-              : inactiveBtnStyle
-          }`}
-        >
-          <MessageSquare className="w-4 h-4 shrink-0" />
-          <span>Roleplay</span>
-        </button>
-
-        <button
-          onClick={() => handleSelectMode('stories')}
-          className={`flex items-center justify-center gap-1.5 py-3 px-2 rounded-xl font-black text-xs uppercase tracking-wider transition cursor-pointer ${
-            subMode === 'stories'
-              ? 'bg-amber-500 text-white shadow-md'
-              : inactiveBtnStyle
-          }`}
-        >
-          <BookOpen className="w-4 h-4 shrink-0" />
-          <span>Stories</span>
-        </button>
-
-        <button
-          onClick={() => handleSelectMode('matrix')}
-          className={`col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 py-3 px-2 rounded-xl font-black text-xs uppercase tracking-wider transition cursor-pointer ${
-            subMode === 'matrix'
-              ? 'bg-[#a855f7] text-white shadow-md'
-              : inactiveBtnStyle
-          }`}
-        >
-          <Globe2 className="w-4 h-4 shrink-0" />
-          <span>Language Matrix</span>
-        </button>
+        {[
+          { id: 'letters', label: 'Letters', Icon: PenTool, activeClass: 'bg-[#58cc02] text-white shadow-[0_2px_0_#46a302]' },
+          { id: 'mistakes', label: 'Mistakes', Icon: AlertCircle, activeClass: 'bg-[#ff4b4b] text-white shadow-[0_2px_0_#cc3131]' },
+          { id: 'roleplay', label: 'Roleplay', Icon: MessageSquare, activeClass: 'bg-[#1cb0f6] text-white shadow-[0_2px_0_#127aa8]' },
+          { id: 'stories', label: 'Stories', Icon: BookOpen, activeClass: 'bg-[#ff9600] text-white shadow-[0_2px_0_#cc7700]' },
+          { id: 'matrix', label: 'Matrix', Icon: Globe2, activeClass: 'bg-[#b764f5] text-white shadow-[0_2px_0_#9141cf]' },
+        ].map(({ id, label, Icon, activeClass }) => {
+          const isActive = subMode === id;
+          return (
+            <button
+              key={id}
+              ref={(el) => {
+                if (isActive && el && el.parentElement) {
+                  el.parentElement.scrollLeft = Math.max(0, el.offsetLeft - el.parentElement.clientWidth / 2 + el.clientWidth / 2);
+                }
+              }}
+              onClick={() => handleSelectMode(id)}
+              className={`shrink-0 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl font-black text-[11px] uppercase tracking-wider whitespace-nowrap transition cursor-pointer ${
+                isActive ? activeClass : inactiveBtnStyle
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span>{label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Render Active View */}

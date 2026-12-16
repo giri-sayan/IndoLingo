@@ -472,32 +472,31 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-16 select-none">
-      {/* Duolingo Letters Banner */}
-      <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur flex items-center gap-1.5 w-fit">
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Characters &amp; Letters • {selectedLanguage.name}</span>
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-black mt-2">
-              Learn &amp; Trace the Script
+    <div className="max-w-4xl mx-auto space-y-5 pb-16 select-none">
+      {/* Compact Duolingo Letters Header */}
+      <div className="rounded-2xl border-2 p-4 sm:p-5 bg-white dark:bg-[#18262d] border-slate-200 dark:border-[#2b3e48] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-xl bg-[#58cc02]/15 text-[#58cc02] border border-[#58cc02]/30 flex items-center justify-center shrink-0">
+            <BookOpen className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-tight">
+              Let's learn {selectedLanguage.name}!
             </h1>
-            <p className="text-xs sm:text-sm text-white/90 font-semibold mt-1 max-w-xl">
-              Tap any character to hear it, trace strokes on the writing pad, and take quizzes to fill all 3 mastery bars ({masteredCount}/{alphabet.length} mastered).
+            <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mt-0.5">
+              Tap characters to hear &amp; trace • {masteredCount}/{alphabet.length} mastered
             </p>
           </div>
-
-          <button
-            onClick={handleStartQuiz}
-            disabled={!alphabet.length}
-            className="px-6 py-3.5 rounded-2xl bg-white text-emerald-800 font-black text-xs uppercase tracking-wider shadow-lg hover:scale-105 active:scale-95 transition cursor-pointer flex items-center gap-2 shrink-0 disabled:opacity-50"
-          >
-            <Play className="w-4 h-4 fill-current" />
-            <span>PRACTICE LETTERS (+15 XP)</span>
-          </button>
         </div>
+
+        <button
+          onClick={handleStartQuiz}
+          disabled={!alphabet.length}
+          className="w-full sm:w-auto px-5 py-3 rounded-xl btn-duo-green text-white font-black text-xs uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+        >
+          <Play className="w-4 h-4 fill-current" />
+          <span>PRACTICE LETTERS (+15 XP)</span>
+        </button>
       </div>
 
       {voiceWarning && (

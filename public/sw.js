@@ -1,4 +1,4 @@
-// IndoLingo Service Worker - Network-Fresh PWA Worker (v9)
+// IndoLingo Service Worker - Network-Fresh PWA Worker (v10)
 // Clears legacy caches on activation and never caches HTML/JS/CSS bundles across deploys.
 
 self.addEventListener('install', () => {

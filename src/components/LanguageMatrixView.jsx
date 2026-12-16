@@ -31,26 +31,27 @@ export default function LanguageMatrixView({ selectedLanguage, theme = 'dark' })
     : BHASHA_SANGAM_SENTENCES.filter(s => s.category === category);
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-16 select-none">
-      {/* Matrix Header */}
-      <div className="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur flex items-center gap-1.5 w-fit">
-              <Globe2 className="w-3.5 h-3.5" />
-              <span>Comparative Linguistics • 9 Indian Languages</span>
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-black mt-2">
+    <div className="max-w-4xl mx-auto space-y-5 pb-16 select-none">
+      {/* Compact Matrix Header */}
+      <div className={`rounded-2xl border-2 p-4 sm:p-5 flex items-center justify-between gap-3.5 ${
+        isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
+      }`}>
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-xl bg-[#b764f5]/15 border border-[#b764f5]/30 text-[#ce82ff] flex items-center justify-center shrink-0">
+            <Globe2 className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-tight">
               Pan-Indian Language Matrix
             </h1>
-            <p className="text-xs sm:text-sm text-white/90 font-semibold mt-1 max-w-xl">
-              Compare common everyday sentences and linguistic cognates simultaneously across all 9 major Indian languages!
+            <p className={`text-xs font-bold mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              Compare everyday phrases &amp; cognates across all 9 languages
             </p>
           </div>
+        </div>
 
-          <div className="shrink-0 hidden sm:block">
-            <Mascot mood="happy" size={85} outfit="royal" />
-          </div>
+        <div className="shrink-0">
+          <Mascot mood="happy" size={50} outfit="royal" />
         </div>
       </div>
 

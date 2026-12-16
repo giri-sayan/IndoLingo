@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Target, Zap, Sparkles, Clock, CheckCircle2, Users, Gift, Bell } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { Target, Zap, Sparkles, Clock, CheckCircle2, Gift } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
 import Mascot from './Mascot';
@@ -12,8 +13,35 @@ function getHoursUntilMidnight() {
   const now = new Date();
   const midnight = new Date(now);
   midnight.setHours(24, 0, 0, 0);
-  const diffHours = Math.max(1, Math.ceil((midnight.getTime() - now.getTime()) / (1000 * 60 * 60)));
-  return diffHours;
+  return Math.max(1, Math.ceil((midnight.getTime() - now.getTime()) / (1000 * 60 * 60)));
+}
+
+const NUDGE_REACTIONS = [
+  { id: 'flex', emoji: '💪', message: "Let's finish strong!" },
+  { id: 'cat', emoji: '😼', message: 'You got this, keep going!' },
+  { id: 'clap', emoji: '👏', message: 'Awesome teamwork today!' },
+  { id: 'sheru', emoji: '🐯', message: 'Sheru is cheering for us!' }
+];
+
+function QuestChestIcon({ tier, unlocked, claimed }) {
+  const colors =
+    tier === 'Bronze Chest'
+      ? { body: '#b45309', lid: '#d97706', trim: '#fde68a' }
+      : tier === 'Silver Chest'
+      ? { body: '#0284c7', lid: '#38bdf8', trim: '#fef08a' }
+      : tier === 'Gold Chest'
+      ? { body: '#dc2626', lid: '#f59e0b', trim: '#fef08a' }
+      : { body: '#7e22ce', lid: '#a855f7', trim: '#fde047' };
+
+  return (
+    <svg viewBox="0 0 48 48" className={`w-10 h-10 shrink-0 ${claimed ? 'opacity-45 grayscale' : unlocked ? 'animate-bounce' : ''}`}>
+      <rect x="6" y="18" width="36" height="22" rx="4" fill={colors.body} />
+      <path d="M4 19 C4 10 44 10 44 19 Z" fill={colors.lid} />
+      <rect x="13" y="13" width="4" height="27" fill={colors.trim} />
+      <rect x="31" y="13" width="4" height="27" fill={colors.trim} />
+      <rect x="20" y="17" width="8" height="8" rx="2" fill="#fef08a" />
+    </svg>
+  );
 }
 
 export default function QuestsView({
@@ -30,7 +58,9 @@ export default function QuestsView({
   const today = getTodayKey();
   const storageKey = `bhasha_claimed_quests_${today}`;
 
-  const [nudged, setNudged] = useState(false);
+  const [showNudgeSheet, setShowNudgeSheet] = useState(false);
+  const [selectedReaction, setSelectedReaction] = useState(NUDGE_REACTIONS[0]);
+  const [nudgedToast, setNudgedToast] = useState(false);
   const [gifted, setGifted] = useState(false);
   const [friendBonus, setFriendBonus] = useState(0);
   const [claimedQuests, setClaimedQuests] = useState(() => {
@@ -41,13 +71,22 @@ export default function QuestsView({
     }
   });
 
+  useEffect(() => {
+    if (!showNudgeSheet) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setShowNudgeSheet(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showNudgeSheet]);
+
   const aksharaCount = Number(localStorage.getItem('bhasha_akshara_count') || 0);
 
   const quests = [
     {
       id: 'q-xp',
-      title: `Earn ${dailyGoalXP} XP today`,
-      desc: 'Complete lessons, stories, roleplays, or letter practice',
+      title: `Earn ${dailyGoalXP} XP`,
+      desc: 'Lessons, stories, roleplays, or letters',
       current: Math.min(dailyGoalXP, dailyXP),
       target: dailyGoalXP,
       reward: 15,
@@ -57,8 +96,8 @@ export default function QuestsView({
     },
     {
       id: 'q-lessons',
-      title: 'Complete 2 lessons today',
-      desc: 'Advance steadily along your language learning path',
+      title: 'Complete 2 lessons',
+      desc: 'Advance along your language path',
       current: Math.min(2, dailyLessons),
       target: 2,
       reward: 20,
@@ -69,7 +108,7 @@ export default function QuestsView({
     {
       id: 'q-combo',
       title: 'Earn 15 Combo Bonus XP',
-      desc: 'Answer consecutive questions cleanly inside lessons',
+      desc: 'Answer consecutive questions cleanly',
       current: Math.min(15, dailyComboXP),
       target: 15,
       reward: 25,
@@ -80,7 +119,7 @@ export default function QuestsView({
     {
       id: 'q-akshara',
       title: 'Explore 10 Characters',
-      desc: 'Listen and trace letters inside Characters & Letters',
+      desc: 'Practice letters & strokes',
       current: Math.min(10, aksharaCount),
       target: 10,
       reward: 20,
@@ -91,7 +130,7 @@ export default function QuestsView({
   ];
 
   const handleClaim = (quest) => {
-    if (claimedQuests[quest.id]) return;
+    if (claimedQuests[quest.id] || quest.current < quest.target) return;
     sounds.playFanfare();
     confetti({
       particleCount: 80,
@@ -106,7 +145,9 @@ export default function QuestsView({
   };
 
   const completedCount = quests.filter(q => q.current >= q.target).length;
+  const monthlyPoints = Math.min(25, completedLessonsCount + completedCount);
   const friendsProgress = Math.min(15, 7 + completedLessonsCount + friendBonus);
+  const friendsPct = Math.min(100, Math.round((friendsProgress / 15) * 100));
 
   const now = new Date();
   const monthName = now.toLocaleString('en-US', { month: 'long' });
@@ -115,86 +156,124 @@ export default function QuestsView({
   const hoursLeft = getHoursUntilMidnight();
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8 pb-16">
+    <div className="max-w-3xl mx-auto space-y-6 pb-16 select-none">
 
-      {/* Monthly Challenge Banner */}
-      <div className="bg-gradient-to-r from-[#1cb0f6] via-[#6366f1] to-[#a855f7] rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="space-y-2 text-center sm:text-left">
-            <span className="text-xs font-black uppercase tracking-widest bg-white/20 px-3 py-1 rounded-full backdrop-blur">
-              {monthName} Quest • {daysLeft} {daysLeft === 1 ? 'Day' : 'Days'} Left
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-black">
-              Royal Explorer Badge ✨
+      {/* Monthly Challenge Banner (Exact Duolingo Magenta/Purple Inset Card: frame_123s) */}
+      <div className="bg-gradient-to-r from-[#d946ef] via-[#c026d3] to-[#9333ea] rounded-3xl p-5 sm:p-6 text-white shadow-lg relative overflow-hidden">
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+              {monthName} Quest
             </h1>
-            <p className="text-sm font-semibold text-white/90 max-w-md">
-              Complete 25 lessons & daily quests this month to unlock your permanent badge!
+            <p className="text-xs font-black uppercase tracking-wider text-white/85 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5" /> {daysLeft} {daysLeft === 1 ? 'DAY' : 'DAYS'} LEFT
             </p>
-
-            {/* Monthly Progress Meter */}
-            <div className="pt-2 space-y-1.5 max-w-sm">
-              <div className="flex justify-between text-xs font-black text-white/90">
-                <span>Monthly Progress</span>
-                <span>{Math.min(25, completedLessonsCount + completedCount)} / 25</span>
-              </div>
-              <div className="h-4 bg-black/25 rounded-full overflow-hidden p-0.5">
-                <div
-                  className="bg-[#58cc02] h-full rounded-full transition-all duration-500 shadow-sm"
-                  style={{ width: `${Math.min(100, ((completedLessonsCount + completedCount) / 25) * 100)}%` }}
-                />
-              </div>
-            </div>
           </div>
 
-          <div className="shrink-0 flex flex-col items-center bg-white/15 backdrop-blur-md p-4 rounded-3xl border border-white/25 shadow-lg">
-            <Mascot mood="cheering" size={100} />
-            <span className="text-xs font-black tracking-wide text-white mt-1">
-              Monthly Badge
+          <div className="shrink-0 -mt-1 -mr-1">
+            <Mascot mood="cheering" size={76} />
+          </div>
+        </div>
+
+        {/* Dark Inset Quest Points Meter */}
+        <div className={`mt-3 rounded-2xl p-4 space-y-2.5 ${
+          isDark ? 'bg-[#131f24]' : 'bg-white text-slate-900'
+        }`}>
+          <div className="flex items-center justify-between text-sm font-black">
+            <span>Earn 25 Quest Points</span>
+            <span className="text-xs text-[#d946ef]">Royal Badge ✨</span>
+          </div>
+          <div className={`relative h-6 rounded-full overflow-hidden flex items-center justify-center ${
+            isDark ? 'bg-[#2b3e48]' : 'bg-slate-200'
+          }`}>
+            <div
+              className="absolute left-0 top-0 bottom-0 bg-[#d946ef] rounded-full transition-all duration-500"
+              style={{ width: `${Math.max(8, (monthlyPoints / 25) * 100)}%` }}
+            />
+            <span className="relative z-10 text-xs font-black text-white drop-shadow">
+              {monthlyPoints} / 25
             </span>
           </div>
         </div>
       </div>
 
-      {/* Friends Quest Section */}
-      <div className={`rounded-3xl border-2 p-5 sm:p-6 transition-colors ${
-        isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
-      }`}>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-xl shrink-0">
-              <Users className="w-6 h-6 text-indigo-400" />
+      {/* Friends Quest Section (frame_123s match) */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-xs font-black uppercase tracking-wider text-slate-400">
+            FRIENDS QUEST
+          </h2>
+          <span className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5" /> 1D
+          </span>
+        </div>
+
+        <div className={`rounded-3xl border-2 p-4 sm:p-5 space-y-4 ${
+          isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
+        }`}>
+          {/* Friends Duo Banner */}
+          <div className={`rounded-2xl py-3 px-4 flex items-center justify-center gap-6 ${
+            isDark ? 'bg-[#2a173b]' : 'bg-purple-50'
+          }`}>
+            <div className="flex flex-col items-center">
+              <Mascot mood="happy" size={56} />
+              <span className="text-[10px] font-black text-purple-400 mt-0.5">You</span>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-black text-base text-slate-900 dark:text-white">Friends Quest</h3>
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
-                  {friendsProgress >= 15 ? 'Completed!' : 'Active'}
-                </span>
+            <span className="text-lg font-black text-purple-400">+</span>
+            <div className="flex flex-col items-center">
+              <div className="w-14 h-14 rounded-full bg-indigo-500/20 border-2 border-indigo-400 flex items-center justify-center text-2xl">
+                🧑‍🎓
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-bold mt-0.5">
-                Complete 15 lessons together with Vikram • <strong className="text-slate-800 dark:text-white">{friendsProgress} / 15</strong>
-              </p>
+              <span className="text-[10px] font-black text-indigo-400 mt-0.5">Vikram</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-center">
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex-1 space-y-2">
+                <h3 className="font-black text-base text-slate-900 dark:text-white">
+                  Complete 15 lessons together
+                </h3>
+                <div className={`relative h-5 rounded-full overflow-hidden flex items-center justify-center ${
+                  isDark ? 'bg-[#2b3e48]' : 'bg-slate-200'
+                }`}>
+                  <div
+                    className="absolute left-0 top-0 bottom-0 bg-[#a855f7] rounded-full transition-all duration-500"
+                    style={{ width: `${friendsPct}%` }}
+                  />
+                  <span className="relative z-10 text-[11px] font-black text-white drop-shadow">
+                    {friendsProgress} / 15
+                  </span>
+                </div>
+              </div>
+              <QuestChestIcon tier="Gold Chest" unlocked={friendsProgress >= 15} claimed={false} />
+            </div>
+
+            <div className="space-y-1 text-xs font-bold pt-1">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#d946ef]" /> You
+                </span>
+                <span className="text-slate-400">{completedLessonsCount + friendBonus} lessons</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
+                  <span className="w-2.5 h-2.5 rounded-full bg-purple-700" /> Vikram
+                </span>
+                <span className="text-slate-400">7 lessons</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 pt-1">
             <button
               onClick={() => {
                 sounds.playPop();
-                setNudged(true);
-                setTimeout(() => setNudged(false), 2000);
+                setShowNudgeSheet(true);
               }}
-              disabled={nudged}
-              className={`px-4 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider transition cursor-pointer flex items-center gap-1.5 ${
-                nudged
-                  ? 'bg-emerald-500 text-white'
-                  : 'bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 dark:bg-[#20333d] dark:hover:bg-[#2b3e48] dark:border-[#38464f] dark:text-slate-200'
-              }`}
+              className="py-2.5 px-4 rounded-2xl btn-duo-outline font-black text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center gap-1.5 text-slate-700 dark:text-white"
             >
-              <Bell className="w-3.5 h-3.5" />
-              <span>{nudged ? 'Nudged! 👋' : 'Nudge'}</span>
+              <span>{nudgedToast ? '✅ NUDGED!' : '👋 NUDGE'}</span>
             </button>
 
             <button
@@ -205,41 +284,32 @@ export default function QuestsView({
                 setTimeout(() => setGifted(false), 2000);
               }}
               disabled={gifted}
-              className={`px-4 py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider transition cursor-pointer flex items-center gap-1.5 ${
-                gifted
-                  ? 'bg-pink-500 text-white'
-                  : 'bg-gradient-to-r from-pink-500 to-rose-600 text-white shadow-sm'
+              className={`py-2.5 px-4 rounded-2xl btn-duo-outline font-black text-xs uppercase tracking-wider cursor-pointer flex items-center justify-center gap-1.5 ${
+                gifted ? 'text-[#58cc02]' : 'text-slate-700 dark:text-white'
               }`}
             >
-              <Gift className="w-3.5 h-3.5" />
-              <span>{gifted ? 'Boost Sent! 🎁' : 'Send Boost'}</span>
+              <Gift className="w-4 h-4 text-[#a855f7]" />
+              <span>{gifted ? 'BOOST SENT!' : 'GIFT'}</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Daily Quests List */}
-      <div className={`rounded-3xl border-2 p-6 sm:p-8 transition-colors ${
-        isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
-      }`}>
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-xl font-black flex items-center gap-2">
-              <Target className="w-5 h-5 text-rose-500" />
-              <span>Daily Quests</span>
-            </h2>
-            <p className={`text-xs font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Complete today's goals to open gem treasure chests.
-            </p>
-          </div>
-          <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/40 px-3 py-1 rounded-full flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5" /> Resets in {hoursLeft}h
+      {/* Daily Quests List (frame_131s match: sleek rows + inline bar + treasure chest) */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-xs font-black uppercase tracking-wider text-slate-400">
+            DAILY QUESTS
+          </h2>
+          <span className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5" /> {hoursLeft}H
           </span>
         </div>
 
-        <div className="space-y-4">
+        <div className={`rounded-3xl border-2 divide-y overflow-hidden ${
+          isDark ? 'bg-[#18262d] border-[#2b3e48] divide-[#202f36]' : 'bg-white border-slate-200 divide-slate-100'
+        }`}>
           {quests.map((q) => {
-            const Icon = q.icon;
             const isCompleted = q.current >= q.target;
             const isClaimed = !!claimedQuests[q.id];
             const pct = Math.min(100, Math.round((q.current / Math.max(1, q.target)) * 100));
@@ -247,70 +317,58 @@ export default function QuestsView({
             return (
               <div
                 key={q.id}
-                className={`p-4 sm:p-5 rounded-2xl border-2 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                  isClaimed
-                    ? isDark ? 'bg-[#131f24]/50 border-[#202f36] opacity-60' : 'bg-slate-50 border-slate-200 opacity-60'
-                    : isCompleted
-                    ? isDark ? 'bg-emerald-950/20 border-emerald-500/50' : 'bg-emerald-50/60 border-emerald-300'
-                    : isDark ? 'bg-[#20333d]/60 border-[#2b3e48]' : 'bg-slate-50/80 border-slate-200'
+                className={`p-4 sm:p-5 flex items-center justify-between gap-4 transition ${
+                  isClaimed ? 'opacity-65' : ''
                 }`}
               >
-                <div className="flex items-start gap-4">
-                  <div className={`p-3 rounded-2xl shrink-0 ${
-                    isDark ? 'bg-[#18262d] text-slate-200' : 'bg-white text-slate-700 border border-slate-200'
-                  }`}>
-                    <Icon className={`w-6 h-6 ${q.color}`} />
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-black text-sm sm:text-base text-slate-900 dark:text-white truncate">
+                      {q.title}
+                    </h3>
+                    <span className="text-xs font-black text-[#1cb0f6] shrink-0">
+                      +{q.reward} 💎
+                    </span>
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">
-                        {q.title}
-                      </h3>
-                      <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 border border-slate-300 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">
-                        {q.tier}
-                      </span>
-                    </div>
-                    <p className="text-xs font-semibold mt-0.5 text-slate-500 dark:text-slate-400">
-                      {q.desc}
-                    </p>
 
-                    <div className="mt-3 flex items-center gap-3 w-full max-w-[14rem] sm:max-w-[16rem]">
-                      <div className="flex-1 bg-slate-200 dark:bg-[#131f24] h-2.5 rounded-full overflow-hidden">
-                        <div
-                          className="bg-[#58cc02] h-full rounded-full transition-all duration-300"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                        {q.current} / {q.target}
-                      </span>
-                    </div>
+                  {/* Duolingo Thick Progress Bar with Count Inside */}
+                  <div className={`relative h-5 rounded-full overflow-hidden flex items-center justify-center ${
+                    isDark ? 'bg-[#131f24]' : 'bg-slate-200'
+                  }`}>
+                    <div
+                      className={`absolute left-0 top-0 bottom-0 rounded-full transition-all duration-300 ${
+                        isCompleted ? 'bg-[#58cc02]' : 'bg-[#d946ef]'
+                      }`}
+                      style={{ width: `${Math.max(pct > 0 ? 12 : 0, pct)}%` }}
+                    />
+                    <span className={`relative z-10 text-[11px] font-black ${
+                      pct > 35 || isDark ? 'text-white' : 'text-slate-600'
+                    }`}>
+                      {q.current} / {q.target}
+                    </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 self-end sm:self-center">
-                  <span className="font-black text-sm text-[#1cb0f6] flex items-center gap-1">
-                    <span>💎</span> +{q.reward}
-                  </span>
-
+                {/* Right Chest / Claim Action */}
+                <div className="shrink-0">
                   {isClaimed ? (
-                    <span className="px-4 py-2 rounded-xl text-xs font-black bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400 flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Claimed
-                    </span>
+                    <div className="flex flex-col items-center gap-0.5 text-[#58cc02]">
+                      <CheckCircle2 className="w-7 h-7" />
+                      <span className="text-[9px] font-black uppercase">Claimed</span>
+                    </div>
                   ) : isCompleted ? (
                     <button
                       onClick={() => handleClaim(q)}
-                      className="px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider btn-duo-green text-white cursor-pointer"
+                      className="flex flex-col items-center gap-0.5 cursor-pointer group"
+                      title={`Claim +${q.reward} Gems`}
                     >
-                      Open Chest
+                      <QuestChestIcon tier={q.tier} unlocked={true} claimed={false} />
+                      <span className="text-[10px] font-black uppercase text-[#58cc02] group-hover:underline">
+                        OPEN
+                      </span>
                     </button>
                   ) : (
-                    <button
-                      disabled
-                      className="px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider btn-duo-gray cursor-not-allowed"
-                    >
-                      In Progress
-                    </button>
+                    <QuestChestIcon tier={q.tier} unlocked={false} claimed={false} />
                   )}
                 </div>
               </div>
@@ -318,6 +376,88 @@ export default function QuestsView({
           })}
         </div>
       </div>
+
+      {/* Duolingo Nudge Reaction Bottom Sheet (frame_127s exact match) */}
+      {showNudgeSheet && (() => {
+        const sheet = (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Nudge Vikram"
+            onClick={() => setShowNudgeSheet(false)}
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center animate-in fade-in duration-150"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border-t-2 sm:border-2 p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5 shadow-2xl animate-in slide-in-from-bottom duration-200 ${
+                isDark ? 'bg-[#18262d] border-[#38464f] text-white' : 'bg-white border-slate-200 text-slate-900'
+              }`}
+            >
+              <div className="w-12 h-1.5 rounded-full bg-slate-500/40 mx-auto sm:hidden" />
+
+              <h3 className="text-xl font-black text-center">Nudge Vikram</h3>
+
+              {/* Preview Bubble */}
+              <div className="flex items-center gap-3">
+                <div className={`flex-1 p-3.5 rounded-2xl border-2 flex items-center gap-3 ${
+                  isDark ? 'bg-[#131f24] border-[#2b3e48]' : 'bg-slate-50 border-slate-200'
+                }`}>
+                  <span className="text-3xl shrink-0">{selectedReaction.emoji}</span>
+                  <span className="text-sm font-black">{selectedReaction.message}</span>
+                </div>
+                <div className="w-12 h-12 rounded-full bg-indigo-500/20 border-2 border-indigo-400 flex items-center justify-center text-2xl shrink-0">
+                  🧑‍🎓
+                </div>
+              </div>
+
+              {/* 4 Selectable Reaction Cards */}
+              <div className="grid grid-cols-4 gap-2.5">
+                {NUDGE_REACTIONS.map((r) => {
+                  const active = selectedReaction.id === r.id;
+                  return (
+                    <button
+                      key={r.id}
+                      onClick={() => {
+                        sounds.playPop();
+                        setSelectedReaction(r);
+                      }}
+                      className={`py-3 rounded-2xl border-2 flex items-center justify-center text-3xl cursor-pointer transition ${
+                        active
+                          ? 'border-[#1cb0f6] bg-[#1cb0f6]/15 ring-2 ring-[#1cb0f6]/30'
+                          : isDark ? 'border-[#2b3e48] bg-[#131f24] hover:border-slate-500' : 'border-slate-200 bg-white hover:border-slate-300'
+                      }`}
+                    >
+                      {r.emoji}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-2.5">
+                <button
+                  onClick={() => {
+                    sounds.playFanfare();
+                    setShowNudgeSheet(false);
+                    setNudgedToast(true);
+                    setTimeout(() => setNudgedToast(false), 2500);
+                  }}
+                  className="w-full py-3.5 rounded-2xl btn-duo-blue text-white font-black text-sm uppercase tracking-wider cursor-pointer"
+                >
+                  SEND NUDGE TO VIKRAM!
+                </button>
+                <button
+                  onClick={() => setShowNudgeSheet(false)}
+                  className="w-full py-2 text-xs font-black uppercase tracking-wider text-[#1cb0f6] hover:underline cursor-pointer"
+                >
+                  NO THANKS
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+
+        return typeof document !== 'undefined' ? createPortal(sheet, document.body) : sheet;
+      })()}
 
     </div>
   );

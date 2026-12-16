@@ -589,25 +589,27 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
 
   // Conversation Shelf / Overview
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-16 select-none">
-      <div className="bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-700 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur flex items-center gap-1.5 w-fit">
-              <MessageSquare className="w-3.5 h-3.5" />
-              <span>Spoken Roleplays • {selectedLanguage.name}</span>
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-black mt-2">
-              Real-World Conversations
+    <div className="max-w-4xl mx-auto space-y-5 pb-16 select-none">
+      {/* Compact Duolingo Roleplay Header */}
+      <div className={`rounded-2xl border-2 p-4 sm:p-5 flex items-center justify-between gap-3.5 ${
+        isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
+      }`}>
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-xl bg-[#1cb0f6]/15 border border-[#1cb0f6]/30 text-[#1cb0f6] flex items-center justify-center shrink-0">
+            <MessageSquare className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-tight">
+              Roleplay • {selectedLanguage.name}
             </h1>
-            <p className="text-xs sm:text-sm text-white/90 font-semibold mt-1 max-w-xl">
-              Practice natural Indian dialogues with native audio, interactive replies, and speech recognition.
+            <p className={`text-xs font-bold mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              Speak through real Indian scenarios with Sheru
             </p>
           </div>
+        </div>
 
-          <div className="shrink-0 hidden sm:block">
-            <Mascot mood="happy" size={85} outfit="chaiwala" />
-          </div>
+        <div className="shrink-0">
+          <Mascot mood="happy" size={50} outfit="chaiwala" />
         </div>
       </div>
 
@@ -617,16 +619,16 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
           <p className="text-xs font-black uppercase tracking-wider">Loading {selectedLanguage.name} scenarios...</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {conversations.map((conv) => {
             const isDone = !!completedRoleplays[conv.id];
             return (
               <div
                 key={conv.id}
-                className={`rounded-3xl p-5 border-2 transition-all flex flex-col justify-between group ${
+                className={`rounded-2xl p-4 sm:p-5 border-2 transition-all flex flex-col justify-between group ${
                   isDark
-                    ? 'bg-[#18262d] border-[#38464f] hover:border-[#1cb0f6]'
-                    : 'bg-white border-slate-200 hover:border-emerald-400 shadow-sm'
+                    ? 'bg-[#18262d] border-[#2b3e48] hover:border-[#1cb0f6]'
+                    : 'bg-white border-slate-200 hover:border-[#1cb0f6] shadow-xs'
                 }`}
               >
                 <div>

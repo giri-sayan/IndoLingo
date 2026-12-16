@@ -246,7 +246,7 @@ html.dark .btn-duo-card:hover:not(:disabled) {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0) 100%);
 }
 
-/* Authentic Duolingo 3D Stepping Stone Nodes */
+/* Authentic Duolingo 3D Stepping Stone Pucks */
 .duo-node-base {
   position: relative;
   display: flex;
@@ -255,74 +255,113 @@ html.dark .btn-duo-card:hover:not(:disabled) {
   border-radius: 9999px;
   cursor: pointer;
   user-select: none;
-  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
 }
 
 .duo-node-green {
-  background-color: #58cc02;
-  box-shadow: 0 8px 0 #46a302;
+  background: linear-gradient(180deg, #62d807 0%, #58cc02 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 8px 0 #46a302;
 }
-.duo-node-green:hover {
-  filter: brightness(1.08);
-}
+.duo-node-green:hover { filter: brightness(1.06); }
 .duo-node-green:active {
   transform: translateY(6px) !important;
-  box-shadow: 0 2px 0 #46a302 !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 2px 0 #46a302 !important;
 }
 
 .duo-node-purple {
-  background-color: #a855f7;
-  box-shadow: 0 8px 0 #7e22ce;
+  background: linear-gradient(180deg, #ce82ff 0%, #b764f5 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), 0 8px 0 #9041c9;
 }
-.duo-node-purple:hover {
-  filter: brightness(1.08);
-}
+.duo-node-purple:hover { filter: brightness(1.06); }
 .duo-node-purple:active {
   transform: translateY(6px) !important;
-  box-shadow: 0 2px 0 #7e22ce !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 2px 0 #9041c9 !important;
 }
 
 .duo-node-blue {
-  background-color: #1cb0f6;
-  box-shadow: 0 8px 0 #1899d6;
+  background: linear-gradient(180deg, #27bbff 0%, #1cb0f6 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 8px 0 #148bc5;
 }
-.duo-node-blue:hover {
-  filter: brightness(1.08);
-}
+.duo-node-blue:hover { filter: brightness(1.06); }
 .duo-node-blue:active {
   transform: translateY(6px) !important;
-  box-shadow: 0 2px 0 #1899d6 !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 2px 0 #148bc5 !important;
 }
 
 .duo-node-orange {
-  background-color: #ff9600;
-  box-shadow: 0 8px 0 #e08500;
+  background: linear-gradient(180deg, #ffa51f 0%, #ff9600 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 8px 0 #cc7800;
 }
-.duo-node-orange:hover {
-  filter: brightness(1.08);
-}
+.duo-node-orange:hover { filter: brightness(1.06); }
 .duo-node-orange:active {
   transform: translateY(6px) !important;
-  box-shadow: 0 2px 0 #e08500 !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 2px 0 #cc7800 !important;
+}
+
+.duo-node-red {
+  background: linear-gradient(180deg, #ff5e5e 0%, #ff4b4b 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 8px 0 #d92b2b;
+}
+.duo-node-red:hover { filter: brightness(1.06); }
+.duo-node-red:active {
+  transform: translateY(6px) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 2px 0 #d92b2b !important;
+}
+
+.duo-node-teal {
+  background: linear-gradient(180deg, #10dfb0 0%, #00cd9c 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 8px 0 #009c76;
+}
+.duo-node-teal:hover { filter: brightness(1.06); }
+.duo-node-teal:active {
+  transform: translateY(6px) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 2px 0 #009c76 !important;
+}
+
+.duo-node-indigo {
+  background: linear-gradient(180deg, #7c7ff8 0%, #6366f1 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 8px 0 #4648c7;
+}
+.duo-node-indigo:hover { filter: brightness(1.06); }
+.duo-node-indigo:active {
+  transform: translateY(6px) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 2px 0 #4648c7 !important;
+}
+
+.duo-node-pink {
+  background: linear-gradient(180deg, #f466ab 0%, #ec4899 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 8px 0 #c72877;
+}
+.duo-node-pink:hover { filter: brightness(1.06); }
+.duo-node-pink:active {
+  transform: translateY(6px) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 2px 0 #c72877 !important;
 }
 
 .duo-node-locked {
-  background-color: #2b3e48;
-  box-shadow: 0 8px 0 #1c2a31;
-  opacity: 0.85;
+  background-color: #e5e7eb;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 8px 0 #cbd5e1;
+  color: #9ca3af;
 }
-.duo-node-locked:hover {
-  filter: brightness(1.1);
+html.dark .duo-node-locked {
+  background-color: #37464f;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.08), 0 8px 0 #26333a;
+  color: #5b6e79;
 }
+.duo-node-locked:hover { filter: brightness(1.06); }
 .duo-node-locked:active {
   transform: translateY(6px) !important;
-  box-shadow: 0 2px 0 #1c2a31 !important;
+  box-shadow: 0 2px 0 #cbd5e1 !important;
+}
+html.dark .duo-node-locked:active {
+  transform: translateY(6px) !important;
+  box-shadow: 0 2px 0 #26333a !important;
 }
 
 /* Duolingo Popover White 3D Button */
 .btn-popover-white {
   background-color: #ffffff;
-  box-shadow: 0 4px 0 #cbd5e1;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16);
   transition: all 0.08s ease;
 }
 .btn-popover-white:hover {
@@ -330,7 +369,40 @@ html.dark .btn-duo-card:hover:not(:disabled) {
 }
 .btn-popover-white:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 #cbd5e1;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.16);
+}
+
+/* Duolingo Outlined 3D Action Button */
+.btn-duo-outline {
+  border: 2px solid #e2e8f0;
+  border-bottom-width: 4px;
+  border-bottom-color: #cbd5e1;
+  transition: all 0.08s ease;
+}
+.btn-duo-outline:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+html.dark .btn-duo-outline {
+  border-color: #37464f;
+  border-bottom-color: #27343b;
+  background-color: #18262d;
+}
+
+/* Correct option diagonal sheen sweep (Duolingo match) */
+@keyframes duo-sheen {
+  0% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
+  30% { opacity: 0.45; }
+  100% { transform: translateX(260%) skewX(-20deg); opacity: 0; }
+}
+.duo-sheen-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  animation: duo-sheen 0.7s ease-out forwards;
+  pointer-events: none;
 }
 
 /* Animations */

@@ -363,82 +363,73 @@ export default function MistakesInboxView({
 
   // Mistakes Inbox Main Dashboard
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-16 select-none">
-      <div className="bg-gradient-to-r from-rose-600 via-pink-600 to-indigo-700 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div>
-            <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur flex items-center gap-1.5 w-fit">
-              <AlertCircle className="w-3.5 h-3.5" />
-              <span>Practice Hub • {selectedLanguage?.name}</span>
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-black mt-2">
-              Mistakes Inbox
+    <div className="max-w-4xl mx-auto space-y-5 pb-16 select-none">
+      {/* Compact Duolingo Mistakes Header */}
+      <div className={`rounded-2xl border-2 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 ${
+        isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
+      }`}>
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-xl bg-[#ff4b4b]/15 border border-[#ff4b4b]/30 text-[#ff4b4b] flex items-center justify-center shrink-0">
+            <AlertCircle className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-tight">
+              Mistakes • {selectedLanguage?.name}
             </h1>
-            <p className="text-xs sm:text-sm text-white/90 font-semibold mt-1 max-w-xl">
-              Review mistakes from your recent lessons to reinforce memory and refill hearts for free!
+            <p className={`text-xs font-bold mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+              {activeMistakes.length > 0
+                ? `${activeMistakes.length} ${activeMistakes.length === 1 ? 'mistake' : 'mistakes'} ready to clear for +1 Heart`
+                : 'No active mistakes queued — great work!'}
             </p>
           </div>
-
-          <div className="shrink-0 hidden sm:block">
-            <Mascot mood={activeMistakes.length > 0 ? 'thinking' : 'cheering'} size={85} />
-          </div>
         </div>
+
+        {activeMistakes.length > 0 && (
+          <button
+            onClick={handleStartReview}
+            className="w-full sm:w-auto px-5 py-3 rounded-xl btn-duo-green text-white font-black text-xs uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-2 shrink-0"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>CLEAR MISTAKES (+15 XP)</span>
+          </button>
+        )}
       </div>
 
       {activeMistakes.length > 0 ? (
-        <div className={`rounded-3xl p-6 sm:p-8 border-2 space-y-6 ${
-          isDark ? 'bg-[#18262d] border-[#38464f]' : 'bg-white border-slate-200 shadow-sm'
+        <div className={`rounded-2xl border-2 overflow-hidden ${
+          isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
         }`}>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-[#2b3e48]">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-rose-500/10 border-2 border-rose-500/30 flex items-center justify-center text-rose-500 text-2xl font-black shrink-0">
-                ⚠️
-              </div>
-              <div>
-                <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                  {activeMistakes.length} {activeMistakes.length === 1 ? 'Mistake' : 'Mistakes'} to Review
-                </h3>
-                <p className="text-xs font-semibold text-slate-400 mt-0.5">
-                  Clear these questions to regain confidence and refill +1 Heart!
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={handleStartReview}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-[#58cc02] hover:bg-[#46a302] text-white font-black text-xs uppercase tracking-wider shadow-[0_4px_0_#46a302] active:translate-y-1 transition cursor-pointer flex items-center justify-center gap-2 shrink-0"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>CLEAR MISTAKES (+15 XP)</span>
-            </button>
+          <div className={`px-4 py-3 border-b flex items-center justify-between ${
+            isDark ? 'border-[#2b3e48] bg-[#131f24]/60' : 'border-slate-100 bg-slate-50'
+          }`}>
+            <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+              Recent Mistakes ({activeMistakes.length})
+            </span>
           </div>
 
-          <div className="space-y-3">
-            <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">
-              Questions in your queue:
-            </h4>
-
+          <div className={`divide-y ${isDark ? 'divide-[#2b3e48]' : 'divide-slate-100'}`}>
             {activeMistakes.map((m, idx) => (
               <div
                 key={m.id || idx}
-                className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${
-                  isDark ? 'bg-[#20333d] border-[#2b3e48]' : 'bg-slate-50 border-slate-200'
-                }`}
+                className="px-4 py-3.5 flex items-center justify-between gap-3"
               >
-                <div>
-                  <p className="text-xs font-bold text-slate-400">
-                    {m.prompt || 'Vocabulary question'}
-                  </p>
-                  <p className="text-base font-black text-slate-900 dark:text-white mt-0.5">
-                    {m.nativeWord || m.answer}
-                  </p>
+                <div className="flex items-start gap-3 min-w-0">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#ff4b4b] mt-1.5 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-base font-black text-slate-900 dark:text-white leading-snug break-words">
+                      {m.nativeWord || m.answer}
+                    </p>
+                    <p className="text-xs font-bold text-slate-400 mt-0.5 break-words">
+                      {m.prompt || 'Vocabulary question'}
+                    </p>
+                  </div>
                 </div>
 
                 <button
                   onClick={() => sounds.speak(m.nativeWord || m.answer, selectedLanguage?.code || 'hi-IN')}
                   aria-label={`Listen to ${m.nativeWord || m.answer}`}
                   title="Listen"
-                  className="p-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+                  className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#20333d] text-[#1cb0f6] hover:bg-slate-200 dark:hover:bg-[#2b3e48] transition cursor-pointer shrink-0"
                 >
                   <Volume2 className="w-4 h-4" />
                 </button>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Trophy, Award, Clock, ArrowUp, ArrowDown } from 'lucide-react';
+import { Award, Clock, ArrowUp, ArrowDown, Lock } from 'lucide-react';
 import { LEADERBOARD_USERS } from '../data/languages';
 import { DESI_LEAGUES } from '../data/innovations';
 import Mascot from './Mascot';
@@ -11,18 +11,42 @@ function formatLeagueName(name) {
   return name.endsWith('League') ? name : `${name} League`;
 }
 
-export default function Leaderboard({ 
-  userXP = 240, 
+function getLeagueBadgeGradient(id) {
+  switch (id) {
+    case 'ganga':
+      return 'from-[#38bdf8] via-[#0ea5e9] to-[#0284c7]';
+    case 'godavari':
+      return 'from-[#fbbf24] via-[#f59e0b] to-[#d97706]';
+    case 'kaveri':
+      return 'from-[#6ee7b7] via-[#10b981] to-[#059669]';
+    case 'himalaya':
+      return 'from-[#e879f9] via-[#a855f7] to-[#7e22ce]';
+    case 'kohinoor':
+      return 'from-[#f472b6] via-[#a855f7] to-[#38bdf8]';
+    default:
+      return 'from-[#38bdf8] to-[#0284c7]';
+  }
+}
+
+export default function Leaderboard({
+  userXP = 240,
   completedLessonsCount = 1,
   equippedOutfit = 'default',
-  theme = 'light' 
+  theme = 'light'
 }) {
   const isDark = theme === 'dark';
 
-  // Determine current league from user XP
-  const currentLeague = DESI_LEAGUES.slice().reverse().find(l => userXP >= l.minXp) || DESI_LEAGUES[0];
+  const currentLeagueIdx = (() => {
+    let idx = 0;
+    DESI_LEAGUES.forEach((l, i) => {
+      if (userXP >= l.minXp) idx = i;
+    });
+    return idx;
+  })();
+  const currentLeague = DESI_LEAGUES[currentLeagueIdx] || DESI_LEAGUES[0];
   const [selectedLeagueId, setSelectedLeagueId] = useState(null);
   const activeLeague = DESI_LEAGUES.find(l => l.id === selectedLeagueId) || currentLeague;
+  const activeLeagueIdx = DESI_LEAGUES.findIndex(l => l.id === activeLeague.id);
   const isViewingOwnLeague = activeLeague.id === currentLeague.id;
 
   const leaguePeers = LEADERBOARD_USERS.map((u, idx) => ({
@@ -84,92 +108,92 @@ export default function Leaderboard({
   ];
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-16 select-none">
-      
-      {/* Desi Regional League Selector Pills */}
-      <div className="flex flex-wrap items-center gap-2 pb-1">
-        {DESI_LEAGUES.map((l) => {
-          const isSelected = l.id === activeLeague.id;
-          const isCurrent = l.id === currentLeague.id;
-          return (
-            <button
-              key={l.id}
-              onClick={() => {
-                sounds.playPop();
-                setSelectedLeagueId(l.id);
-              }}
-              className={`px-3.5 py-2 rounded-2xl font-black text-xs uppercase tracking-wider flex items-center gap-2 transition cursor-pointer shrink-0 border-2 ${
-                isSelected
-                  ? 'bg-gradient-to-r ' + l.color + ' text-white border-white/40 shadow-md scale-[1.02]'
-                  : isDark
-                  ? 'bg-[#18262d] border-[#38464f] text-slate-300 hover:border-slate-400'
-                  : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 shadow-sm'
-              }`}
-            >
-              <span className="text-base">{l.icon}</span>
-              <span>{l.name}</span>
-              {isCurrent && (
-                <span className="px-1.5 py-0.5 rounded-full text-[9px] bg-white/20 text-white font-extrabold">
-                  YOU
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+    <div className="max-w-4xl mx-auto space-y-5 pb-16 select-none">
 
-      {/* League Header Banner */}
-      <div className={`bg-gradient-to-r ${activeLeague.color} rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-white/20`}>
-        <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+      {/* Duolingo Clean League Title + Emblem Trophy Carousel (frame_031s match) */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur flex items-center gap-1.5">
-                <span>{activeLeague.icon}</span>
-                <span>{activeLeague.name} • {activeLeague.nativeName}</span>
-              </span>
-              <span className="text-xs font-semibold text-white/80 flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" /> 3 days left
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black mt-2">
-              All-India Desi Cultural Leaderboard
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+              {formatLeagueName(activeLeague.name)}
             </h1>
-            <p className="text-sm text-white/90 font-semibold mt-1 max-w-xl">
-              Top 3 learners advance to the next regional league this Sunday midnight!
-            </p>
+            <div className="flex items-center gap-3 mt-1 text-xs font-black uppercase tracking-wider text-slate-400">
+              <span className="flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5" /> 3 DAYS LEFT
+              </span>
+              <span>•</span>
+              <span className="text-[#58cc02]">Top 3 advance</span>
+            </div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-md px-6 py-4 rounded-3xl border border-white/20 text-center shrink-0">
-            <p className="text-[11px] font-black text-white/80 uppercase tracking-wider">
-              {isViewingOwnLeague ? 'Your Rank' : 'Your League'}
+          <div className={`px-3.5 py-2 rounded-2xl border-2 text-right shrink-0 ${
+            isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
+          }`}>
+            <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+              {isViewingOwnLeague ? 'Your Rank' : 'Your XP'}
             </p>
-            <p className="text-2xl sm:text-3xl font-black text-amber-300">
-              {isViewingOwnLeague ? `#${allUsers.find(u => u.isUser)?.rank || 1}` : currentLeague.icon}
-            </p>
-            <p className="text-[10px] text-white/80 font-bold mt-0.5">
-              {isViewingOwnLeague ? `${userXP} Total XP` : `${currentLeague.name} • ${userXP} XP`}
+            <p className="text-lg font-black text-[#ffc800] leading-tight">
+              {isViewingOwnLeague ? `#${allUsers.find(u => u.isUser)?.rank || 1}` : `${userXP} XP`}
             </p>
           </div>
         </div>
+
+        {/* Horizontal Sculpted League Shield / Trophy Emblems (frame_023s & frame_031s match) */}
+        <div className="flex items-center justify-between sm:justify-center gap-2 sm:gap-5 py-2 overflow-x-auto no-scrollbar">
+          {DESI_LEAGUES.map((l, idx) => {
+            const isSelected = l.id === activeLeague.id;
+            const isLocked = idx > currentLeagueIdx;
+            const isCurrent = l.id === currentLeague.id;
+            const grad = getLeagueBadgeGradient(l.id);
+
+            return (
+              <button
+                key={l.id}
+                onClick={() => {
+                  sounds.playPop();
+                  setSelectedLeagueId(l.id);
+                }}
+                title={`${l.name} (${l.minXp}+ XP)`}
+                className={`relative flex flex-col items-center gap-1.5 transition-all cursor-pointer shrink-0 px-1.5 py-1 ${
+                  isSelected ? 'scale-110' : 'opacity-70 hover:opacity-100'
+                }`}
+              >
+                <div className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center shadow-lg transition-all ${
+                  isLocked && !isSelected
+                    ? isDark ? 'bg-[#202f36] border-2 border-[#2b3e48] text-slate-500' : 'bg-slate-200 border-2 border-slate-300 text-slate-400'
+                    : `bg-gradient-to-br ${grad} border-2 border-white/30 text-white`
+                } ${isSelected ? 'ring-4 ring-[#1cb0f6]/35' : ''}`}>
+                  {isLocked && !isSelected ? (
+                    <Lock className="w-5 h-5 opacity-70" />
+                  ) : (
+                    <span className="text-2xl sm:text-3xl drop-shadow">{l.icon}</span>
+                  )}
+                  {isCurrent && (
+                    <span className="absolute -bottom-1.5 px-1.5 py-0.2 rounded-full text-[8px] font-black uppercase tracking-wider bg-[#58cc02] text-white shadow">
+                      YOU
+                    </span>
+                  )}
+                </div>
+                <span className={`text-[10px] font-black uppercase tracking-wider truncate max-w-[68px] ${
+                  idx === activeLeagueIdx
+                    ? 'text-slate-900 dark:text-white'
+                    : 'text-slate-400'
+                }`}>
+                  {l.name.replace(' League', '').replace(' Diamond', '')}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
-        
-        {/* Rankings Table */}
-        <div className={`md:col-span-2 rounded-3xl border-2 shadow-sm overflow-hidden transition-colors ${
-          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
-        }`}>
-          <div className={`p-5 border-b flex items-center justify-between ${
-            isDark ? 'border-slate-800 bg-slate-800/50' : 'border-slate-100 bg-slate-50/50'
-          }`}>
-            <h3 className="font-extrabold text-base flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-amber-500" />
-              <span>Weekly League Rankings</span>
-            </h3>
-            <span className="text-xs font-black text-slate-400 uppercase tracking-wider">Sorted by XP</span>
-          </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-start">
 
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        {/* Rankings List (Immediately Visible on Mobile Above the Fold!) */}
+        <div className={`md:col-span-2 rounded-3xl border-2 overflow-hidden transition-colors ${
+          isDark ? 'bg-[#131f24] border-[#2b3e48]' : 'bg-white border-slate-200'
+        }`}>
+          <div className={`divide-y ${isDark ? 'divide-[#202f36]' : 'divide-slate-100'}`}>
             {allUsers.map((learner) => {
               const isPromotion = learner.rank <= 3;
               const isDemotion = learner.rank >= allUsers.length - 2;
@@ -180,79 +204,75 @@ export default function Leaderboard({
                 <React.Fragment key={learner.rank}>
                   {showDemotionDivider && (
                     <div className={`px-4 py-1.5 flex items-center justify-center gap-2 text-[10px] font-black tracking-wider uppercase select-none ${
-                      isDark ? 'bg-rose-950/20 text-rose-400' : 'bg-rose-50/60 text-rose-600'
+                      isDark ? 'bg-[#2a1215]/70 text-[#ff4b4b]' : 'bg-rose-50 text-[#ff4b4b]'
                     }`}>
-                      <div className="h-px flex-1 bg-rose-200 dark:bg-rose-900/60" />
+                      <div className="h-px flex-1 bg-[#ff4b4b]/30" />
                       <span className="flex items-center gap-1 shrink-0">
                         <ArrowDown className="w-3 h-3" /> Demotion Zone
                       </span>
-                      <div className="h-px flex-1 bg-rose-200 dark:bg-rose-900/60" />
+                      <div className="h-px flex-1 bg-[#ff4b4b]/30" />
                     </div>
                   )}
 
                   <div
-                    className={`flex items-center justify-between p-4 transition ${
+                    className={`flex items-center justify-between px-4 py-3 transition ${
                       learner.isUser
                         ? isDark
-                          ? 'bg-emerald-950/40 font-black border-l-4 border-l-emerald-500'
-                          : 'bg-emerald-50/80 font-black border-l-4 border-l-emerald-500'
+                          ? 'bg-[#18262d] border-l-4 border-l-[#58cc02]'
+                          : 'bg-emerald-50/90 border-l-4 border-l-[#58cc02]'
                         : isDark
-                        ? 'hover:bg-slate-800/60'
+                        ? 'hover:bg-[#18262d]/60'
                         : 'hover:bg-slate-50'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
-                      <span className={`w-6 sm:w-7 text-center font-black text-xs sm:text-sm shrink-0 ${
-                        learner.rank === 1 ? 'text-amber-500 text-base sm:text-lg' :
-                        learner.rank === 2 ? 'text-slate-400 text-sm sm:text-base' :
-                        learner.rank === 3 ? 'text-amber-700 text-sm sm:text-base' :
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <span className={`w-7 text-center font-black text-sm shrink-0 ${
+                        learner.rank === 1 ? 'text-xl' :
+                        learner.rank === 2 ? 'text-lg' :
+                        learner.rank === 3 ? 'text-lg' :
+                        isPromotion ? 'text-[#58cc02]' :
+                        isDemotion ? 'text-[#ff4b4b]' :
                         'text-slate-400'
                       }`}>
-                        {learner.rank === 1 ? '🥇' : learner.rank === 2 ? '🥈' : learner.rank === 3 ? '🥉' : `#${learner.rank}`}
+                        {learner.rank === 1 ? '🥇' : learner.rank === 2 ? '🥈' : learner.rank === 3 ? '🥉' : learner.rank}
                       </span>
-                      
-                      <span className="text-xl sm:text-2xl shrink-0">{learner.avatar}</span>
+
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0 border-2 ${
+                        learner.isUser
+                          ? 'bg-[#58cc02]/15 border-[#58cc02]'
+                          : isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-slate-100 border-slate-200'
+                      }`}>
+                        {learner.avatar}
+                      </div>
+
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                          <p className={`text-xs sm:text-sm truncate max-w-[140px] sm:max-w-none ${
-                            learner.isUser ? 'font-black text-emerald-600 dark:text-emerald-400' : 'font-extrabold'
-                          }`}>
-                            {learner.name}
-                          </p>
-                          {isPromotion && (
-                            <span className="text-[9px] sm:text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950 px-1.5 py-0.2 rounded-md flex items-center gap-0.5 shrink-0">
-                              <ArrowUp className="w-2.5 h-2.5" /> Promotion
-                            </span>
-                          )}
-                          {isDemotion && !isPromotion && (
-                            <span className="text-[9px] sm:text-[10px] font-black uppercase text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-950 px-1.5 py-0.2 rounded-md flex items-center gap-0.5 shrink-0">
-                              <ArrowDown className="w-2.5 h-2.5" /> Demotion
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[11px] sm:text-xs text-slate-400 font-semibold truncate">
-                          {learner.country} • {formatLeagueName(learner.league)}
+                        <p className={`text-sm truncate ${
+                          learner.isUser ? 'font-black text-[#58cc02]' : 'font-extrabold text-slate-900 dark:text-white'
+                        }`}>
+                          {learner.name}
+                        </p>
+                        <p className="text-[11px] text-slate-400 font-bold truncate">
+                          {learner.country}
                         </p>
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0 ml-2">
-                      <span className="font-black text-base">
-                        {learner.xp}
-                      </span>
-                      <span className="text-xs font-bold text-amber-600 dark:text-amber-400 ml-1">XP</span>
+                    <div className={`text-right shrink-0 ml-2 font-black text-sm ${
+                      learner.isUser ? 'text-[#58cc02]' : isDark ? 'text-slate-300' : 'text-slate-600'
+                    }`}>
+                      {learner.xp} XP
                     </div>
                   </div>
 
                   {showPromotionDivider && (
                     <div className={`px-4 py-1.5 flex items-center justify-center gap-2 text-[10px] font-black tracking-wider uppercase select-none ${
-                      isDark ? 'bg-emerald-950/20 text-emerald-400' : 'bg-emerald-50/60 text-emerald-600'
+                      isDark ? 'bg-[#142818]/70 text-[#58cc02]' : 'bg-emerald-50 text-[#46a302]'
                     }`}>
-                      <div className="h-px flex-1 bg-emerald-200 dark:bg-emerald-900/60" />
+                      <div className="h-px flex-1 bg-[#58cc02]/30" />
                       <span className="flex items-center gap-1 shrink-0">
                         <ArrowUp className="w-3 h-3" /> Promotion Zone
                       </span>
-                      <div className="h-px flex-1 bg-emerald-200 dark:bg-emerald-900/60" />
+                      <div className="h-px flex-1 bg-[#58cc02]/30" />
                     </div>
                   )}
                 </React.Fragment>
@@ -262,45 +282,43 @@ export default function Leaderboard({
         </div>
 
         {/* Badges / Desi Achievements */}
-        <div className={`rounded-3xl p-5 border-2 shadow-sm space-y-4 transition-colors ${
-          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+        <div className={`rounded-3xl p-5 border-2 space-y-4 transition-colors ${
+          isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
         }`}>
           <div className="flex items-center justify-between">
-            <h3 className="font-extrabold text-base flex items-center gap-1.5">
-              <Award className="w-5 h-5 text-amber-500" />
+            <h3 className="font-black text-sm uppercase tracking-wider flex items-center gap-1.5 text-slate-900 dark:text-white">
+              <Award className="w-4 h-4 text-[#ffc800]" />
               <span>Language Badges</span>
             </h3>
-            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+            <span className="text-xs font-black text-[#58cc02]">
               {badges.filter(b => b.unlocked).length}/{badges.length}
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {badges.map((b, i) => (
               <div
                 key={i}
-                className={`p-3.5 rounded-2xl border flex items-start gap-3 transition ${
+                className={`p-3 rounded-2xl border-2 flex items-start gap-3 transition ${
                   b.unlocked
                     ? isDark
-                      ? 'bg-amber-950/20 border-amber-900/40 text-amber-200'
-                      : 'bg-amber-50/50 border-amber-200 text-slate-800'
+                      ? 'bg-[#20333d] border-[#ffc800]/40 text-amber-200'
+                      : 'bg-amber-50/60 border-amber-200 text-slate-800'
                     : isDark
-                    ? 'bg-slate-800/30 border-slate-800 text-slate-500 opacity-60'
+                    ? 'bg-[#131f24] border-[#2b3e48] text-slate-500 opacity-60'
                     : 'bg-slate-50 border-slate-200 text-slate-400 opacity-60'
                 }`}
               >
-                <div className={`text-2xl p-2 rounded-xl shadow-xs shrink-0 ${
-                  isDark ? 'bg-slate-800' : 'bg-white'
+                <div className={`text-xl p-1.5 rounded-xl shrink-0 ${
+                  isDark ? 'bg-[#18262d]' : 'bg-white'
                 }`}>
                   {b.icon}
                 </div>
                 <div>
-                  <h4 className="font-black text-xs">
+                  <h4 className="font-black text-xs text-slate-900 dark:text-white">
                     {b.title}
                   </h4>
-                  <p className={`text-[11px] font-semibold mt-0.5 leading-snug ${
-                    isDark ? 'text-slate-400' : 'text-slate-500'
-                  }`}>
+                  <p className="text-[11px] font-semibold mt-0.5 leading-snug text-slate-500 dark:text-slate-400">
                     {b.desc}
                   </p>
                 </div>
@@ -308,8 +326,8 @@ export default function Leaderboard({
             ))}
           </div>
 
-          <div className="pt-2 text-center">
-            <Mascot mood="proud" size={75} outfit={equippedOutfit} message="Keep collecting XP! Shabaash!" className="justify-center" />
+          <div className="pt-1 text-center">
+            <Mascot mood="proud" size={70} outfit={equippedOutfit} message="Keep collecting XP! Shabaash!" className="justify-center" />
           </div>
         </div>
 

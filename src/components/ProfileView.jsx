@@ -49,91 +49,114 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
   ];
 
   return (
-    <div className={`max-w-4xl mx-auto p-4 md:p-8 ${isDark ? 'text-white' : 'text-slate-700'}`}>
-      <div className={`relative mb-8 rounded-2xl overflow-hidden border-2 ${isDark ? 'border-slate-700 bg-[#18262d]' : 'border-slate-200 bg-white'}`}>
-        <div className="h-32 bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600"></div>
-        <div className="px-6 pb-6 pt-16 relative flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-          <div className="absolute -top-16 left-6 w-32 h-32 rounded-full border-4 border-white bg-slate-100 dark:border-slate-800 dark:bg-slate-700 flex items-center justify-center overflow-hidden">
-            <Mascot mood="happy" size={96} outfit={equippedOutfit} />
+    <div className={`max-w-4xl mx-auto px-4 pt-3 pb-16 md:p-8 ${isDark ? 'text-white' : 'text-slate-700'}`}>
+      <div className={`relative mb-6 rounded-2xl overflow-hidden border-2 ${isDark ? 'border-[#2b3e48] bg-[#18262d]' : 'border-slate-200 bg-white'}`}>
+        <div className={`h-20 sm:h-24 relative ${isDark ? 'bg-gradient-to-r from-[#1c333f] via-[#1f3b4a] to-[#1a303c]' : 'bg-gradient-to-r from-[#d7f5c9] via-[#cdeefb] to-[#e6f7d9]'}`}>
+          <div className="absolute right-4 top-3 text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-black/20 text-white backdrop-blur-xs">
+            {currentLeague.name}
           </div>
-          <div className="mt-4 md:mt-0">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">IndoLingo Learner</h1>
-            <p className="text-xs sm:text-sm text-slate-400 font-bold">Learning {selectedLanguage?.name || 'Hindi'} • {selectedLanguage?.nativeName}</p>
-            <div className="flex items-center gap-4 mt-2 text-xs font-black">
-              <span className="text-slate-500 dark:text-slate-300"><strong className="text-slate-900 dark:text-white">{activeCoursesCount}</strong> Active {activeCoursesCount === 1 ? 'Course' : 'Courses'}</span>
-              <span className="text-slate-500 dark:text-slate-300"><strong className="text-slate-900 dark:text-white">{completedLessonsCount}</strong> Lessons Done</span>
-              <span className="text-slate-500 dark:text-slate-300"><strong className="text-slate-900 dark:text-white">{gems}</strong> 💎 Gems</span>
+        </div>
+        <div className="px-4 sm:px-6 pb-5 pt-10 relative">
+          <div className={`absolute -top-11 left-4 sm:left-6 w-20 h-20 rounded-2xl border-2 flex items-center justify-center overflow-hidden shadow-sm ${
+            isDark ? 'border-[#2b3e48] bg-[#131f24]' : 'border-white bg-slate-50'
+          }`}>
+            <Mascot mood="happy" size={68} outfit={equippedOutfit} />
+          </div>
+
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white leading-tight">
+                IndoLingo Learner
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-400 font-bold mt-0.5">
+                Learning {selectedLanguage?.name || 'Hindi'} • {selectedLanguage?.nativeName}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  sounds.playPop();
+                  setShowShareModal(true);
+                }}
+                className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white font-black text-xs uppercase tracking-wider shadow-[0_4px_0_#127aa8] active:translate-y-0.5 active:shadow-[0_2px_0_#127aa8] transition cursor-pointer flex items-center justify-center gap-2"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>SHARE PROGRESS</span>
+              </button>
             </div>
           </div>
-          <div className="flex items-center gap-2.5">
-            <button
-              onClick={() => {
-                sounds.playPop();
-                setShowShareModal(true);
-              }}
-              className="px-5 py-3 rounded-2xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white font-black text-xs uppercase tracking-wider shadow-[0_4px_0_#127aa8] active:translate-y-1 transition cursor-pointer flex items-center gap-2"
-            >
-              <span>SHARE PROGRESS</span>
-            </button>
-            <button
-              onClick={() => {
-                sounds.playPop();
-                setShowShareModal(true);
-              }}
-              className="p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-700 dark:bg-[#18262d] dark:hover:bg-[#20333d] dark:border-[#2b3e48] dark:text-slate-300 dark:hover:text-white transition cursor-pointer"
-              title="Share Milestone Card"
-            >
-              <Share2 className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-      </div>
 
-      <div className="mb-8">
-        <h2 className="text-xl font-bold mb-4">Statistics</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'}`}>
-            <span className="text-2xl">🔥</span>
-            <span className="font-bold text-xl">{streak}</span>
-            <span className={`text-xs font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Day Streak</span>
-          </div>
-          <div className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'}`}>
-            <span className="text-2xl">⚡</span>
-            <span className="font-bold text-xl">{totalXP}</span>
-            <span className={`text-xs font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Total XP</span>
-          </div>
-          <div className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'}`}>
-            <span className="text-2xl">{currentLeague.icon || '💎'}</span>
-            <span className="font-bold text-xl">{currentLeague.name}</span>
-            <span className={`text-xs font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Current League</span>
-          </div>
-          <div className={`p-4 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'}`}>
-            <span className="text-2xl">✅</span>
-            <span className="font-bold text-xl">{completedLessonsCount}</span>
-            <span className={`text-xs font-bold uppercase ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Lessons Finished</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="mb-8">
-        <h2 className="text-xl font-bold mb-4">Active Course</h2>
-        <div className={`p-4 rounded-2xl border-2 flex items-center justify-between ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'}`}>
-          <div className="flex items-center gap-4">
-            <CourseFlagIcon language={selectedLanguage} className="w-8 h-6" emojiClassName="text-3xl leading-none" />
+          <div className={`grid grid-cols-3 gap-2 mt-4 pt-4 border-t ${isDark ? 'border-[#2b3e48]' : 'border-slate-100'}`}>
             <div>
-              <h3 className="font-bold">{selectedLanguage?.name || 'Hindi'}</h3>
-              <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{selectedLanguage?.family || 'Indian Language'}</p>
+              <p className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-none">{activeCoursesCount}</p>
+              <p className="text-[11px] font-bold text-slate-400 mt-1">{activeCoursesCount === 1 ? 'Course' : 'Courses'}</p>
+            </div>
+            <div>
+              <p className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-none">{completedLessonsCount}</p>
+              <p className="text-[11px] font-bold text-slate-400 mt-1">Lessons Done</p>
+            </div>
+            <div>
+              <p className="text-base sm:text-lg font-black text-[#1cb0f6] leading-none">{gems} 💎</p>
+              <p className="text-[11px] font-bold text-slate-400 mt-1">Total Gems</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mb-6">
+        <h2 className="text-base sm:text-lg font-black mb-3 tracking-tight">Overview</h2>
+        <div className="grid grid-cols-2 gap-3">
+          <div className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 ${isDark ? 'border-[#2b3e48] bg-[#18262d]' : 'border-slate-200 bg-white'}`}>
+            <span className="text-2xl shrink-0">🔥</span>
+            <div className="min-w-0">
+              <p className="font-black text-lg leading-tight">{streak}</p>
+              <p className={`text-xs font-bold truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Day streak</p>
+            </div>
+          </div>
+          <div className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 ${isDark ? 'border-[#2b3e48] bg-[#18262d]' : 'border-slate-200 bg-white'}`}>
+            <span className="text-2xl shrink-0">⚡</span>
+            <div className="min-w-0">
+              <p className="font-black text-lg leading-tight">{totalXP}</p>
+              <p className={`text-xs font-bold truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Total XP</p>
+            </div>
+          </div>
+          <div className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 ${isDark ? 'border-[#2b3e48] bg-[#18262d]' : 'border-slate-200 bg-white'}`}>
+            <span className="text-2xl shrink-0">{currentLeague.icon || '💎'}</span>
+            <div className="min-w-0">
+              <p className="font-black text-lg leading-tight truncate">{currentLeague.name?.replace(/\s*League$/i, '')}</p>
+              <p className={`text-xs font-bold truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>League</p>
+            </div>
+          </div>
+          <div className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 ${isDark ? 'border-[#2b3e48] bg-[#18262d]' : 'border-slate-200 bg-white'}`}>
+            <span className="text-2xl shrink-0">✅</span>
+            <div className="min-w-0">
+              <p className="font-black text-lg leading-tight">{completedLessonsCount}</p>
+              <p className={`text-xs font-bold truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Lessons done</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mb-6">
+        <h2 className="text-base sm:text-lg font-black mb-3 tracking-tight">Active Course</h2>
+        <div className={`p-4 rounded-2xl border-2 flex items-center justify-between ${isDark ? 'border-[#2b3e48] bg-[#18262d]' : 'border-slate-200 bg-white'}`}>
+          <div className="flex items-center gap-3.5">
+            <CourseFlagIcon language={selectedLanguage} className="w-9 h-6" emojiClassName="text-3xl leading-none" />
+            <div>
+              <h3 className="font-black text-base">{selectedLanguage?.name || 'Hindi'}</h3>
+              <p className={`text-xs font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{selectedLanguage?.family || 'Indian Language'}</p>
             </div>
           </div>
           <div className="text-right">
-            <span className="font-bold text-emerald-600 dark:text-emerald-400">{totalXP} XP</span>
+            <span className="font-black text-sm text-[#58cc02]">{totalXP} XP</span>
           </div>
         </div>
       </div>
 
       <div>
-        <h2 className="text-xl font-bold mb-4">Achievements</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <h2 className="text-base sm:text-lg font-black mb-3 tracking-tight">Achievements</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {achievements.map((ach) => {
             const isUnlocked = ach.current > 0;
             const currentLevelIndex = ach.levels.findIndex(l => l > ach.current);
@@ -143,22 +166,22 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
             const progress = Math.min(100, Math.max(0, (cappedCurrent / Math.max(1, nextMilestone)) * 100));
 
             return (
-              <div key={ach.id} className={`p-4 rounded-2xl border-2 flex items-center gap-4 ${isDark ? 'border-slate-700 bg-slate-800' : 'border-slate-200 bg-white'} ${!isUnlocked ? 'opacity-60' : ''}`}>
-                <div className={`w-16 h-16 rounded-xl flex items-center justify-center text-3xl bg-slate-100 dark:bg-slate-700 border-2 ${isUnlocked ? 'border-amber-400' : 'border-transparent'}`}>
+              <div key={ach.id} className={`p-4 rounded-2xl border-2 flex items-center gap-3.5 ${isDark ? 'border-[#2b3e48] bg-[#18262d]' : 'border-slate-200 bg-white'} ${!isUnlocked ? 'opacity-65' : ''}`}>
+                <div className={`w-14 h-14 rounded-xl flex items-center justify-center text-2xl bg-slate-100 dark:bg-[#20333d] border-2 shrink-0 ${isUnlocked ? 'border-[#ffc800]' : 'border-transparent'}`}>
                   {ach.icon}
                 </div>
-                <div className="flex-1">
-                  <div className="flex justify-between mb-1">
-                    <h3 className="font-bold text-sm md:text-base">{ach.title}</h3>
-                    <span className={`text-xs font-black px-2 py-0.5 rounded-full ${isUnlocked ? 'bg-amber-400 text-amber-950' : 'bg-slate-200 dark:bg-slate-700 text-slate-500'}`}>
-                      Level {level}
+                <div className="flex-1 min-w-0">
+                  <div className="flex justify-between items-center gap-2 mb-1">
+                    <h3 className="font-black text-sm truncate">{ach.title}</h3>
+                    <span className={`text-[11px] font-black px-2 py-0.5 rounded-full shrink-0 ${isUnlocked ? 'bg-[#ffc800] text-amber-950' : 'bg-slate-200 dark:bg-[#20333d] text-slate-400'}`}>
+                      LVL {level}
                     </span>
                   </div>
-                  <p className={`text-xs md:text-sm mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{ach.description}</p>
-                  <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5 overflow-hidden">
-                    <div className="bg-gradient-to-r from-amber-400 to-orange-500 h-2.5 rounded-full" style={{ width: `${progress}%` }}></div>
+                  <p className={`text-xs font-semibold mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{ach.description}</p>
+                  <div className="w-full bg-slate-200 dark:bg-[#131f24] rounded-full h-2.5 overflow-hidden">
+                    <div className="bg-gradient-to-r from-[#ffc800] to-[#ff9600] h-2.5 rounded-full" style={{ width: `${progress}%` }}></div>
                   </div>
-                  <div className={`text-xs mt-1 text-right font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  <div className={`text-[11px] mt-1 text-right font-extrabold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                     {cappedCurrent} / {nextMilestone}
                   </div>
                 </div>

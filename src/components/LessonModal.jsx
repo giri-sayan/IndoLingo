@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Heart, Volume2, CheckCircle2, XCircle, ArrowRight, Keyboard, Share2, Timer, Turtle, Check } from 'lucide-react';
+import { X, Heart, Volume2, CheckCircle2, XCircle, Keyboard, Share2, Timer, Turtle, Check, Target } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import Mascot from './Mascot';
 import { sounds } from '../utils/audio';
@@ -50,7 +50,6 @@ function transliterateIndic(str) {
 
 function formatPromptByPhonetics(prompt, showTransliteration, q) {
   if (!prompt || showTransliteration) return prompt;
-  // Strip romanized pronunciation hints right after Indic quoted phrases: `'बड़ा भाई' (Bada Bhai)` -> `'बड़ा भाई'`
   let out = prompt
     .replace(/(['"][^'"]*[\u0900-\u0D7F][^'"]*['"])\s*\([A-Za-z0-9\s,'’"?!.-]+\)/g, '$1')
     .replace(/([\u0900-\u0D7F]+)\s*\([A-Za-z0-9\s,'’"?!.-]+\)/g, '$1');
@@ -84,11 +83,33 @@ function deterministicShuffle(items, seedNumber = 1) {
     const j = Math.floor((seed / 233280) * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
-  // Ensure right column isn't accidentally identical order to left column
   if (arr.length > 1 && arr.every((el, idx) => el === items[idx])) {
     [arr[0], arr[1]] = [arr[1], arr[0]];
   }
   return arr;
+}
+
+function formatDuration(sec) {
+  const s = Math.max(1, Math.floor(sec || 0));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}:${String(rem).padStart(2, '0')}`;
+}
+
+function getExerciseHeading(q) {
+  if (!q) return '';
+  switch (q.type) {
+    case 'match-pairs':
+      return 'Tap the matching pairs';
+    case 'fill-blank':
+      return 'Fill in the blank';
+    case 'sentence-builder':
+      return 'Translate this sentence';
+    case 'listening':
+      return 'Tap what you hear';
+    default:
+      return 'Select the correct meaning';
+  }
 }
 
 export default function LessonModal({
@@ -112,25 +133,29 @@ export default function LessonModal({
   const [questionsList, setQuestionsList] = useState(lesson?.questions || []);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [isReviewStage, setIsReviewStage] = useState(false);
-  
+
   // Interaction states
-  const [selectedOption, setSelectedOption] = useState(null); // for multiple-choice & fill-blank & listening
-  const [selectedSentenceWords, setSelectedSentenceWords] = useState([]); // for sentence-builder
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [selectedSentenceWords, setSelectedSentenceWords] = useState([]);
   const [useTypingMode, setUseTypingMode] = useState(false);
   const [typedSentence, setTypedSentence] = useState('');
-  const [matchedPairs, setMatchedPairs] = useState([]); // for match-pairs
+  const [matchedPairs, setMatchedPairs] = useState([]);
   const [selectedPairLeft, setSelectedPairLeft] = useState(null);
   const [selectedPairRight, setSelectedPairRight] = useState(null);
   const [pairError, setPairError] = useState(false);
 
   // Status & Feedback
-  const [status, setStatus] = useState(hearts <= 0 ? 'failed' : 'idle'); // 'idle' | 'correct' | 'wrong' | 'completed' | 'failed'
+  const [status, setStatus] = useState(hearts <= 0 ? 'failed' : 'idle');
   const [_correctCount, setCorrectCount] = useState(0);
   const [showQuitConfirm, setShowQuitConfirm] = useState(false);
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
   const [voiceFallbackNotice, setVoiceFallbackNotice] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [showExplainAnswer, setShowExplainAnswer] = useState(false);
+  const [activeHintIdx, setActiveHintIdx] = useState(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(45);
+  const lessonStartRef = useRef(0);
 
   // Reset or initialize question queue on lesson change
   useEffect(() => {
@@ -138,6 +163,7 @@ export default function LessonModal({
       setQuestionsList([...lesson.questions]);
       setCurrentIdx(0);
       setIsReviewStage(false);
+      lessonStartRef.current = Date.now();
       resetQuestionState();
       if (hearts <= 0) {
         setStatus('failed');
@@ -158,7 +184,6 @@ export default function LessonModal({
       const correctOpt = currentQ.options?.find(o => o.correct)?.text || '';
       const normAudio = currentQ.audioText.trim().toLowerCase();
       const normCorrect = (correctOpt.includes('(') ? correctOpt.split('(')[0] : correctOpt).trim().toLowerCase();
-      // Always hide if the correct answer matches audioText directly
       if (normCorrect && (normCorrect === normAudio || normCorrect.includes(normAudio) || normAudio.includes(normCorrect))) {
         return true;
       }
@@ -174,7 +199,36 @@ export default function LessonModal({
     return deterministicShuffle(currentQ.pairs, seed);
   }, [currentQ, currentIdx, lesson?.id]);
 
-  // Auto-speak audio only when it is a listening exercise or prompt-side word (not spoiling answer before thinking)
+  // Build interactive word hints for speech bubble tokens (Duolingo dotted-underline tooltip match)
+  const promptTokens = useMemo(() => {
+    if (!currentQ?.prompt) return [];
+    const displayPrompt = formatPromptByPhonetics(currentQ.prompt, showTransliteration, currentQ);
+    const hintLookup = {};
+    if (currentQ.wordHints && typeof currentQ.wordHints === 'object') {
+      Object.entries(currentQ.wordHints).forEach(([k, v]) => {
+        hintLookup[k.toLowerCase()] = v;
+      });
+    }
+    if (currentQ.explanation) {
+      const pairRegex = /["']?([A-Za-z\u0900-\u0D7F]+)["']?\s*=\s*([^,;."']+)/g;
+      let m;
+      while ((m = pairRegex.exec(currentQ.explanation)) !== null) {
+        const key = m[1].trim().toLowerCase();
+        const val = m[2].trim();
+        if (key && val) {
+          hintLookup[key] = val;
+        }
+      }
+    }
+    return displayPrompt.split(/(\s+)/).map((tok) => {
+      const clean = tok.replace(/[.,!?'"()]/g, '').toLowerCase();
+      const hasIndic = /[\u0900-\u0D7F]/.test(tok);
+      const hint = hintLookup[clean] || (hasIndic && showTransliteration ? transliterateIndic(tok.replace(/[.,!?'"()]/g, '')) : null);
+      return { text: tok, hint };
+    });
+  }, [currentQ, showTransliteration]);
+
+  // Auto-speak audio when appropriate
   useEffect(() => {
     if (isOpen && currentQ?.audioText && (currentQ.type === 'listening' || !isSpoilerAudioText)) {
       const res = sounds.speak(currentQ.audioText, selectedLanguage?.code);
@@ -195,6 +249,8 @@ export default function LessonModal({
     setSelectedPairLeft(null);
     setSelectedPairRight(null);
     setPairError(false);
+    setShowExplainAnswer(false);
+    setActiveHintIdx(null);
     setStatus('idle');
   };
 
@@ -257,7 +313,6 @@ export default function LessonModal({
       setStatus('wrong');
       setCombo(0);
       onDeductHeart();
-      // Queue question for review at the end of the lesson
       setQuestionsList(prev => [...prev, { ...currentQ, isReview: true }]);
 
       // Record mistake into Spaced Repetition (SM-2) Mistake Dojo
@@ -292,6 +347,7 @@ export default function LessonModal({
   const comboBonusXP = maxCombo >= 2 ? Math.min(15, maxCombo * 3) : 0;
   const isFlawlessRun = questionsList.length === baseQuestionsCount;
   const totalLessonEarnedXP = (lesson?.xp || 20) + (isFlawlessRun ? 5 : 0) + comboBonusXP;
+  const accuracyPct = Math.round((baseQuestionsCount / Math.max(1, questionsList.length)) * 100);
 
   // Move to next question or complete lesson
   const handleContinue = useCallback(() => {
@@ -308,13 +364,14 @@ export default function LessonModal({
       }
       resetQuestionState();
     } else {
-      // Completed lesson!
       sounds.playFanfare();
       confetti({
         particleCount: 120,
         spread: 70,
         origin: { y: 0.6 }
       });
+      const elapsed = lessonStartRef.current ? Math.round((Date.now() - lessonStartRef.current) / 1000) : 45;
+      setElapsedSeconds(Math.max(5, elapsed));
       setStatus('completed');
       const isFlawless = questionsList.length === baseQuestionsCount;
       if (isFlawless) {
@@ -371,7 +428,7 @@ export default function LessonModal({
 
   // Handle Match Pairs tap
   const handlePairClick = (side, item) => {
-    if (pairError) return;
+    if (pairError || status !== 'idle') return;
     sounds.playPop();
     if (side === 'left') {
       if (matchedPairs.includes(item.left)) return;
@@ -421,7 +478,7 @@ export default function LessonModal({
         setSelectedPairLeft(null);
         setSelectedPairRight(null);
         setPairError(false);
-      }, 500);
+      }, 480);
     }
   };
 
@@ -448,113 +505,122 @@ export default function LessonModal({
         isDark ? 'bg-[#131f24] text-white' : 'bg-white text-slate-800'
       }`}
     >
-      
-      {/* Top Header Bar */}
-      <div className={`shrink-0 max-w-4xl mx-auto w-full px-4 sm:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-4 border-b ${
-        isDark ? 'border-slate-800' : 'border-slate-100'
-      }`}>
-        {/* Exit Button */}
-        <button
-          onClick={() => {
-            sounds.playPop();
-            setShowQuitConfirm(true);
-          }}
-          aria-label="Quit lesson"
-          className={`p-2 rounded-2xl transition cursor-pointer ${
-            isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
-          }`}
-          title="Quit Lesson"
-        >
-          <X className="w-6 h-6 stroke-[3]" />
-        </button>
-
-        {/* Duolingo Progress Bar with Gloss Sheen */}
-        <div className={`flex-1 h-4 rounded-full overflow-hidden p-0.5 relative ${
-          isDark ? 'bg-slate-800' : 'bg-slate-200'
-        }`}>
-          <div
-            className="bg-gradient-to-r from-emerald-500 to-teal-500 h-full rounded-full transition-all duration-300 relative shadow-sm"
-            style={{ width: `${status === 'completed' ? 100 : progressPercent}%` }}
-          >
-            <div className="absolute top-0.5 right-1 left-1 h-1 bg-white/40 rounded-full progress-gloss" />
+      {/* Top Header Bar (Duolingo Clean Bar + Gloss Progress + Borderless Heart) */}
+      <div className="shrink-0 max-w-3xl mx-auto w-full px-4 sm:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
+        {combo >= 2 && status !== 'completed' && status !== 'failed' && (
+          <div className="text-center text-[11px] font-black uppercase tracking-wider text-[#58cc02] mb-0.5 animate-in fade-in">
+            COMBO x{combo}
           </div>
-        </div>
+        )}
+        <div className="flex items-center justify-between gap-3 sm:gap-4">
+          <button
+            onClick={() => {
+              sounds.playPop();
+              setShowQuitConfirm(true);
+            }}
+            aria-label="Quit lesson"
+            className={`p-1.5 rounded-xl transition cursor-pointer ${
+              isDark ? 'text-slate-400 hover:text-white hover:bg-[#18262d]' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
+            }`}
+            title="Quit Lesson"
+          >
+            <X className="w-6 h-6 stroke-[3]" />
+          </button>
 
-        {/* Hearts Indicator */}
-        <div className={`flex items-center gap-1.5 font-black text-rose-500 px-3 py-1.5 rounded-2xl border ${
-          isDark ? 'bg-rose-950/30 border-rose-900/40' : 'bg-rose-50 border-rose-200'
-        }`}>
-          <Heart className="w-5 h-5 fill-rose-500 text-rose-500 animate-pulse" />
-          <span className="text-sm font-black">
-            {hearts}
-          </span>
+          {/* Duolingo Progress Bar with Gloss Sheen */}
+          <div className={`flex-1 h-4 rounded-full overflow-hidden relative ${
+            isDark ? 'bg-[#2b3e48]' : 'bg-slate-200'
+          }`}>
+            <div
+              className="bg-[#58cc02] h-full rounded-full transition-all duration-300 relative min-w-[16px]"
+              style={{ width: `${status === 'completed' ? 100 : Math.max(6, progressPercent)}%` }}
+            >
+              <div className="absolute top-1 right-2 left-2 h-1 bg-white/35 rounded-full" />
+            </div>
+          </div>
+
+          {/* Borderless Hearts Indicator */}
+          <div className="flex items-center gap-1.5 font-black text-[#ff4b4b] px-1 shrink-0">
+            <Heart className="w-5 h-5 fill-[#ff4b4b] text-[#ff4b4b]" />
+            <span className="text-sm font-black">{hearts}</span>
+          </div>
         </div>
       </div>
 
       {/* Main Interactive Stage */}
-      <div className="flex-1 max-w-2xl mx-auto w-full px-4 sm:px-8 py-6 flex flex-col justify-center overflow-y-auto no-scrollbar overscroll-contain">
+      <div className="flex-1 max-w-2xl mx-auto w-full px-4 sm:px-8 py-4 sm:py-6 flex flex-col justify-between sm:justify-center overflow-y-auto no-scrollbar overscroll-contain">
 
-        {/* COMPLETED SUCCESS SCREEN (Exact Duolingo Match: frame_102) */}
+        {/* COMPLETED SUCCESS SCREEN (Exact Duolingo High Scorer 3-Card Split: frame_310s) */}
         {status === 'completed' && (
-          <div className="text-center space-y-6 py-6 animate-in zoom-in-95 duration-300 max-w-lg mx-auto w-full">
+          <div className="text-center space-y-6 py-4 my-auto animate-in zoom-in-95 duration-300 max-w-lg mx-auto w-full">
             <div className="flex justify-center">
               <Mascot mood="cheering" size={145} outfit={equippedOutfit} />
             </div>
-            
+
             <div>
               <h2 className="text-3xl sm:text-4xl font-black text-[#ffc800] tracking-tight">
                 High scorer!
               </h2>
-              <p className="text-sm font-bold text-slate-400 mt-1">
-                You completed a lesson in {selectedLanguage.name}!
+              <p className={`text-sm font-bold mt-1.5 max-w-xs mx-auto ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
+                It's not about getting the most XP, but if it was...
               </p>
             </div>
 
-            {/* Duolingo 2-Card Horizontal Split */}
-            <div className="grid grid-cols-2 gap-3.5 w-full">
-              {/* Card 1: TOTAL XP with Yellow Header */}
-              <div className={`rounded-2xl border-2 border-[#e5a500] overflow-hidden shadow-lg flex flex-col ${
-                isDark ? 'bg-[#18262d]' : 'bg-white'
+            {/* Duolingo 3-Card Metric Row (TOTAL XP | GOOD/AMAZING | SPEEDY) */}
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5 w-full">
+              {/* Card 1: TOTAL XP */}
+              <div className={`rounded-2xl border-2 border-[#ffc800] overflow-hidden shadow-md flex flex-col ${
+                isDark ? 'bg-[#131f24]' : 'bg-white'
               }`}>
-                <div className="bg-[#ffc800] py-1.5 px-3 text-center">
-                  <p className="text-[11px] font-black uppercase tracking-wider text-[#4a2e00]">
+                <div className="bg-[#ffc800] py-1 px-2 text-center">
+                  <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-[#4a2e00]">
                     TOTAL XP
                   </p>
                 </div>
-                <div className="p-4 flex flex-col items-center justify-center">
-                  <div className="flex items-center gap-2">
-                    <span className="text-2xl text-[#ffc800]">⚡</span>
-                    <span className="text-3xl font-black text-slate-900 dark:text-white">
-                      +{totalLessonEarnedXP}
-                    </span>
-                  </div>
-                  {comboBonusXP > 0 && (
-                    <span className="text-[10px] font-black text-amber-500 mt-1">
-                      Includes +{comboBonusXP} Combo Bonus!
-                    </span>
-                  )}
+                <div className="py-3.5 px-2 flex items-center justify-center gap-1.5">
+                  <span className="text-lg sm:text-xl text-[#ffc800]">⚡</span>
+                  <span className="text-xl sm:text-2xl font-black text-[#ffc800]">
+                    {totalLessonEarnedXP}
+                  </span>
                 </div>
               </div>
 
-              {/* Card 2: AMAZING / Accuracy with Green Header */}
-              <div className={`rounded-2xl border-2 border-[#46a302] overflow-hidden shadow-lg flex flex-col ${
-                isDark ? 'bg-[#18262d]' : 'bg-white'
+              {/* Card 2: ACCURACY */}
+              <div className={`rounded-2xl border-2 border-[#58cc02] overflow-hidden shadow-md flex flex-col ${
+                isDark ? 'bg-[#131f24]' : 'bg-white'
               }`}>
-                <div className="bg-[#58cc02] py-1.5 px-3 text-center">
-                  <p className="text-[11px] font-black uppercase tracking-wider text-white">
-                    {Math.round((baseQuestionsCount / Math.max(1, questionsList.length)) * 100) >= 90 ? 'AMAZING' : 'ACCURACY'}
+                <div className="bg-[#58cc02] py-1 px-2 text-center">
+                  <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-white">
+                    {accuracyPct >= 90 ? 'AMAZING' : 'GOOD'}
                   </p>
                 </div>
-                <div className="p-4 flex items-center justify-center gap-2">
-                  <Timer className="w-6 h-6 text-[#58cc02]" />
-                  <span className="text-3xl font-black text-slate-900 dark:text-white">
-                    {Math.round((baseQuestionsCount / Math.max(1, questionsList.length)) * 100)}%
+                <div className="py-3.5 px-2 flex items-center justify-center gap-1.5">
+                  <Target className="w-5 h-5 text-[#58cc02] shrink-0" />
+                  <span className="text-xl sm:text-2xl font-black text-[#58cc02]">
+                    {accuracyPct}%
+                  </span>
+                </div>
+              </div>
+
+              {/* Card 3: TIME SPENT */}
+              <div className={`rounded-2xl border-2 border-[#1cb0f6] overflow-hidden shadow-md flex flex-col ${
+                isDark ? 'bg-[#131f24]' : 'bg-white'
+              }`}>
+                <div className="bg-[#1cb0f6] py-1 px-2 text-center">
+                  <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-white">
+                    SPEEDY
+                  </p>
+                </div>
+                <div className="py-3.5 px-2 flex items-center justify-center gap-1.5">
+                  <Timer className="w-5 h-5 text-[#1cb0f6] shrink-0" />
+                  <span className="text-xl sm:text-2xl font-black text-[#1cb0f6]">
+                    {formatDuration(elapsedSeconds)}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Bottom Actions: Share Button + Cyan Chunky CLAIM XP Button */}
+            {/* Bottom Actions: Square Share Button + Cyan Chunky CLAIM XP Button */}
             <div className="flex items-center gap-3 pt-4 w-full">
               <button
                 onClick={() => {
@@ -572,19 +638,19 @@ export default function LessonModal({
                   }
                 }}
                 aria-label="Share Lesson Achievement"
-                className={`w-14 h-14 rounded-2xl border-2 flex items-center justify-center shrink-0 shadow-md transition active:scale-95 cursor-pointer ${
+                className={`w-14 h-14 rounded-2xl border-2 border-b-4 flex items-center justify-center shrink-0 transition active:translate-y-0.5 cursor-pointer ${
                   isDark
-                    ? 'bg-[#18262d] hover:bg-[#20333d] border-[#2b3e48] text-slate-300 hover:text-white'
-                    : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#18262d] hover:bg-[#20333d] border-[#2b3e48] text-[#1cb0f6]'
+                    : 'bg-white hover:bg-slate-50 border-slate-200 text-[#1cb0f6]'
                 }`}
                 title={copiedShare ? 'Copied!' : 'Share Lesson Achievement'}
               >
-                {copiedShare ? <Check className="w-6 h-6 text-emerald-500 stroke-[3]" /> : <Share2 className="w-6 h-6 stroke-[2.5]" />}
+                {copiedShare ? <Check className="w-6 h-6 text-[#58cc02] stroke-[3]" /> : <Share2 className="w-6 h-6 stroke-[2.5]" />}
               </button>
 
               <button
                 onClick={onClose}
-                className="flex-1 py-4 px-6 rounded-2xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white font-black text-base uppercase tracking-wider shadow-[0_5px_0_#127aa8] active:translate-y-1 active:shadow-none transition cursor-pointer flex items-center justify-center gap-2"
+                className="flex-1 py-4 px-6 rounded-2xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white font-black text-base uppercase tracking-wider shadow-[0_4px_0_#127aa8] active:translate-y-1 active:shadow-none transition cursor-pointer flex items-center justify-center gap-2"
               >
                 <span>CLAIM XP</span>
               </button>
@@ -594,12 +660,12 @@ export default function LessonModal({
 
         {/* FAILED / OUT OF HEARTS SCREEN */}
         {status === 'failed' && (
-          <div className="text-center space-y-6 py-8 animate-in zoom-in-95 duration-300">
+          <div className="text-center space-y-6 py-8 my-auto animate-in zoom-in-95 duration-300">
             <div className="flex justify-center">
               <Mascot mood="sad" size={135} outfit={equippedOutfit} />
             </div>
             <div>
-              <span className="text-xs font-black uppercase tracking-widest text-rose-600 bg-rose-100 dark:bg-rose-950 px-3 py-1 rounded-full">
+              <span className="text-xs font-black uppercase tracking-widest text-[#ff4b4b] bg-[#ff4b4b]/15 px-3 py-1 rounded-full">
                 Out of Hearts!
               </span>
               <h2 className="text-3xl font-black text-slate-800 dark:text-white mt-3">
@@ -665,90 +731,181 @@ export default function LessonModal({
 
         {/* ACTIVE QUESTION CONTAINER */}
         {status !== 'completed' && status !== 'failed' && currentQ && (
-          <div className="space-y-6">
-            {isReviewStage && (
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-500 text-xs font-black uppercase tracking-wider animate-in fade-in">
-                <span>🔁</span> Previous Mistake — Let's practice what you missed!
+          <div className="space-y-5 sm:space-y-6 my-auto">
+            {/* Previous Mistake Orange Tag (frame_291s match) */}
+            {(isReviewStage || currentQ.isReview) && (
+              <div className="flex items-center gap-2 text-[#ff9600] text-xs font-black uppercase tracking-wider animate-in fade-in">
+                <span className="w-5 h-5 rounded-full bg-[#ff9600] text-white inline-flex items-center justify-center text-[11px]">🔁</span>
+                <span>PREVIOUS MISTAKE</span>
               </div>
             )}
-            
-            {/* Header prompt with Mascot Speech Bubble */}
-            <div className="flex items-start gap-4">
-              <Mascot mood="happy" size={75} outfit={equippedOutfit} className="shrink-0 hidden sm:flex" />
-              <div className="flex-1">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-black uppercase tracking-wider text-slate-400">
-                    Question {currentIdx + 1} of {questionsList.length}
-                    {combo >= 2 && <span className="ml-2 text-amber-500">🔥 {combo}x Streak</span>}
-                  </span>
-                  <span className="text-xs font-bold text-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-lg uppercase">
-                    {currentQ.type.replace('-', ' ')}
-                  </span>
-                </div>
-                <h3 className="text-2xl font-black leading-snug">
-                  {formatPromptByPhonetics(currentQ.prompt, showTransliteration, currentQ)}
-                </h3>
-              </div>
-            </div>
 
-            {/* Audio Pronunciation Button Bar */}
-            {currentQ.audioText && (
-              <div className={`flex items-center gap-2 p-3 rounded-2xl border ${
-                isDark ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-50 border-slate-200/80'
-              }`}>
-                <button
-                  onClick={() => {
-                    const prev = Number(localStorage.getItem('bhasha_audio_count') || 0);
-                    localStorage.setItem('bhasha_audio_count', prev + 1);
-                    sounds.speak(currentQ.audioText, selectedLanguage.code);
-                  }}
-                  aria-label="Listen (Native Speed)"
-                  className="p-3 rounded-xl btn-duo-blue text-white cursor-pointer"
-                  title="Listen (Native Speed)"
-                >
-                  <Volume2 className="w-6 h-6" />
-                </button>
-                <button
-                  onClick={() => {
-                    const prev = Number(localStorage.getItem('bhasha_audio_count') || 0);
-                    localStorage.setItem('bhasha_audio_count', prev + 1);
-                    sounds.speak(currentQ.audioText, selectedLanguage.code, 0.6);
-                  }}
-                  aria-label="Listen slower"
-                  className={`p-3 rounded-xl border-2 transition cursor-pointer ${
-                    isDark ? 'border-slate-700 hover:bg-slate-700 text-slate-300' : 'border-slate-200 hover:bg-slate-100 text-slate-600'
-                  }`}
-                  title="Listen Slower"
-                >
-                  <Turtle className="w-6 h-6 text-emerald-500" />
-                </button>
-                <div className="ml-2">
-                  <p className="font-black text-lg">
-                    {hideAudioSpoiler
-                      ? (currentQ.type === 'listening' ? 'Listen and select the matching answer' : 'Tap to hear audio hint')
-                      : currentQ.audioText}
+            {/* Clean Duolingo Exercise Heading */}
+            <h3 className="text-xl sm:text-2xl font-black leading-snug tracking-tight">
+              {getExerciseHeading(currentQ)}
+            </h3>
+
+            {/* Character + Speech Bubble Prompt (Visible on BOTH Mobile & Desktop for non-pair exercises) */}
+            {currentQ.type !== 'match-pairs' && (
+              currentQ.type === 'listening' ? (
+                <div className="flex flex-col items-center justify-center py-3 gap-3">
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => {
+                        const prev = Number(localStorage.getItem('bhasha_audio_count') || 0);
+                        localStorage.setItem('bhasha_audio_count', prev + 1);
+                        sounds.speak(currentQ.audioText, selectedLanguage.code);
+                      }}
+                      aria-label="Listen (Native Speed)"
+                      className="w-20 h-20 rounded-3xl btn-duo-blue text-white flex items-center justify-center cursor-pointer shadow-lg"
+                      title="Listen (Native Speed)"
+                    >
+                      <Volume2 className="w-9 h-9" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        const prev = Number(localStorage.getItem('bhasha_audio_count') || 0);
+                        localStorage.setItem('bhasha_audio_count', prev + 1);
+                        sounds.speak(currentQ.audioText, selectedLanguage.code, 0.6);
+                      }}
+                      aria-label="Listen slower"
+                      className={`w-14 h-14 rounded-2xl border-2 border-b-4 flex items-center justify-center transition cursor-pointer ${
+                        isDark ? 'bg-[#18262d] border-[#2b3e48] hover:border-[#1cb0f6] text-[#1cb0f6]' : 'bg-white border-slate-200 hover:border-[#1cb0f6] text-[#1cb0f6]'
+                      }`}
+                      title="Listen Slower"
+                    >
+                      <Turtle className="w-6 h-6" />
+                    </button>
+                  </div>
+                  <p className="text-sm font-bold text-slate-400">
+                    {formatPromptByPhonetics(currentQ.prompt, showTransliteration, currentQ)}
                   </p>
-                  {!hideAudioSpoiler && currentQ.targetRoman && showTransliteration && (
-                    <p className="text-xs font-bold text-slate-400">
-                      /{currentQ.targetRoman}/
-                    </p>
-                  )}
-                  {voiceFallbackNotice && (
-                    <p className="text-[10px] font-bold text-amber-500 mt-0.5">
-                      Device {selectedLanguage?.name} voice unavailable{!hideAudioSpoiler ? ' — use phonetic guide above.' : '.'}
-                    </p>
-                  )}
                 </div>
-              </div>
+              ) : (
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <div className="shrink-0">
+                    <Mascot
+                      mood={status === 'correct' ? 'cheering' : status === 'wrong' ? 'sad' : 'happy'}
+                      size={78}
+                      outfit={equippedOutfit}
+                    />
+                  </div>
+
+                  {/* Duolingo Bordered Speech Bubble with Pointer Tail */}
+                  <div className="relative flex-1 min-w-0">
+                    <div className={`relative rounded-2xl border-2 px-4 py-3 sm:px-5 sm:py-3.5 ${
+                      isDark ? 'bg-[#131f24] border-[#38464f]' : 'bg-white border-slate-200 shadow-xs'
+                    }`}>
+                      {/* Pointer triangle pointing left toward Sheru */}
+                      <div className={`w-3 h-3 rotate-45 absolute -left-[7px] top-1/2 -translate-y-1/2 border-l-2 border-b-2 ${
+                        isDark ? 'bg-[#131f24] border-[#38464f]' : 'bg-white border-slate-200'
+                      }`} />
+
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="text-base sm:text-lg font-bold leading-relaxed flex flex-wrap items-baseline gap-x-0.5">
+                            {promptTokens.map((tok, tIdx) => {
+                              if (!tok.hint) {
+                                return <span key={tIdx} className="whitespace-pre-wrap">{tok.text}</span>;
+                              }
+                              const isHintOpen = activeHintIdx === tIdx;
+                              return (
+                                <span key={tIdx} className="relative inline-block">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      sounds.playPop();
+                                      setActiveHintIdx(isHintOpen ? null : tIdx);
+                                    }}
+                                    className={`border-b-2 border-dotted cursor-pointer transition ${
+                                      isHintOpen
+                                        ? 'border-[#1cb0f6] text-[#1cb0f6]'
+                                        : isDark ? 'border-slate-500 hover:border-[#1cb0f6]' : 'border-slate-400 hover:border-[#1cb0f6]'
+                                    }`}
+                                  >
+                                    {tok.text}
+                                  </button>
+                                  {isHintOpen && (
+                                    <span className={`absolute left-1/2 -translate-x-1/2 top-full mt-2 z-40 px-3 py-1.5 rounded-xl border-2 shadow-xl text-xs font-black whitespace-nowrap ${
+                                      isDark ? 'bg-[#18262d] border-[#38464f] text-white' : 'bg-white border-slate-200 text-slate-900'
+                                    }`}>
+                                      {tok.hint}
+                                    </span>
+                                  )}
+                                </span>
+                              );
+                            })}
+                          </div>
+
+                          {/* Native Script & Phonetics inside bubble when not a spoiler */}
+                          {currentQ.audioText && !hideAudioSpoiler && (
+                            <div className="pt-0.5 flex flex-wrap items-baseline gap-2">
+                              <span className="text-sm font-black text-[#1cb0f6]">
+                                {currentQ.audioText}
+                              </span>
+                              {currentQ.targetRoman && showTransliteration && (
+                                <span className="text-xs font-bold text-slate-400">
+                                  /{currentQ.targetRoman}/
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          {voiceFallbackNotice && (
+                            <p className="text-[10px] font-bold text-amber-500">
+                              Device {selectedLanguage?.name} voice unavailable.
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Inline Audio + Slow Speed Controls */}
+                        {currentQ.audioText && (
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const prev = Number(localStorage.getItem('bhasha_audio_count') || 0);
+                                localStorage.setItem('bhasha_audio_count', prev + 1);
+                                sounds.speak(currentQ.audioText, selectedLanguage.code);
+                              }}
+                              aria-label="Listen (Native Speed)"
+                              className="p-2 rounded-xl bg-[#1cb0f6]/15 text-[#1cb0f6] hover:bg-[#1cb0f6] hover:text-white transition cursor-pointer"
+                              title="Listen (Native Speed)"
+                            >
+                              <Volume2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const prev = Number(localStorage.getItem('bhasha_audio_count') || 0);
+                                localStorage.setItem('bhasha_audio_count', prev + 1);
+                                sounds.speak(currentQ.audioText, selectedLanguage.code, 0.6);
+                              }}
+                              aria-label="Listen slower"
+                              className={`p-2 rounded-xl transition cursor-pointer ${
+                                isDark ? 'bg-[#18262d] text-slate-400 hover:text-[#58cc02]' : 'bg-slate-100 text-slate-500 hover:text-[#58cc02]'
+                              }`}
+                              title="Listen Slower"
+                            >
+                              <Turtle className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )
             )}
 
             {/* 1. MULTIPLE CHOICE / LISTENING / FILL-BLANK */}
             {(currentQ.type === 'multiple-choice' || currentQ.type === 'listening' || currentQ.type === 'fill-blank') && (
-              <div className="space-y-3 pt-2">
+              <div className="space-y-3 pt-1">
                 {currentQ.options.map((opt, idx) => {
                   const isChosen = selectedOption === opt;
                   const isWrongChoice = isChosen && status === 'wrong';
-                  const isCorrectReveal = status === 'wrong' && opt.correct;
+                  const isCorrectChoice = (isChosen && status === 'correct') || (status === 'wrong' && opt.correct);
+                  const isIdleSelected = isChosen && status === 'idle';
 
                   return (
                     <button
@@ -760,31 +917,37 @@ export default function LessonModal({
                         }
                       }}
                       disabled={status !== 'idle'}
-                      className={`w-full p-4 rounded-2xl border-2 font-bold text-base transition-all flex items-center justify-between group cursor-pointer btn-duo-card ${
+                      className={`relative overflow-hidden w-full p-4 rounded-2xl border-2 font-bold text-base transition-all flex items-center justify-between group cursor-pointer btn-duo-card ${
                         isWrongChoice
                           ? isDark
-                            ? 'border-rose-500 bg-rose-950/50 text-rose-200 border-b-rose-600 ring-2 ring-rose-500/30'
-                            : 'border-rose-500 bg-rose-50 text-rose-900 border-b-rose-600 ring-2 ring-rose-400/30'
-                          : isChosen || isCorrectReveal
+                            ? '!border-[#ff4b4b] !bg-[#ff4b4b]/15 text-[#ff6b6b] !border-b-[#ea2b2b]'
+                            : '!border-[#ff4b4b] !bg-rose-50 text-rose-900 !border-b-[#ea2b2b]'
+                          : isCorrectChoice
                           ? isDark
-                            ? 'border-emerald-500 bg-emerald-950/40 text-emerald-300 border-b-emerald-600 ring-2 ring-emerald-500/30'
-                            : 'border-emerald-500 bg-emerald-50 text-emerald-900 border-b-emerald-600 ring-2 ring-emerald-400/30'
+                            ? '!border-[#58cc02] !bg-[#58cc02]/15 text-[#78e02a] !border-b-[#46a302] duo-sheen-sweep'
+                            : '!border-[#58cc02] !bg-emerald-50 text-emerald-900 !border-b-[#46a302] duo-sheen-sweep'
+                          : isIdleSelected
+                          ? isDark
+                            ? '!border-[#1cb0f6] !bg-[#1cb0f6]/15 text-[#49c0f8] !border-b-[#1899d6]'
+                            : '!border-[#1cb0f6] !bg-sky-50 text-sky-900 !border-b-[#1899d6]'
                           : ''
                       }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black border ${
+                      <div className="flex items-center gap-3 w-full">
+                        <span className={`hidden sm:flex w-7 h-7 rounded-xl items-center justify-center text-xs font-black border shrink-0 ${
                           isWrongChoice
-                            ? 'bg-rose-500 text-white border-rose-500'
-                            : isChosen || isCorrectReveal
-                            ? 'bg-emerald-500 text-white border-emerald-500'
+                            ? 'bg-[#ff4b4b] text-white border-[#ff4b4b]'
+                            : isCorrectChoice
+                            ? 'bg-[#58cc02] text-white border-[#58cc02]'
+                            : isIdleSelected
+                            ? 'bg-[#1cb0f6] text-white border-[#1cb0f6]'
                             : isDark
-                            ? 'bg-slate-800 text-slate-400 border-slate-700 group-hover:bg-slate-700'
-                            : 'bg-slate-100 text-slate-500 border-slate-200 group-hover:bg-slate-200'
+                            ? 'bg-[#202f36] text-slate-400 border-[#2b3e48]'
+                            : 'bg-slate-100 text-slate-500 border-slate-200'
                         }`}>
                           {idx + 1}
                         </span>
-                        <span className="font-extrabold">
+                        <span className="font-extrabold text-center sm:text-left flex-1 sm:flex-none">
                           {showTransliteration ? opt.text : (opt.text.includes('(') ? opt.text.split('(')[0].trim() : opt.text)}
                         </span>
                       </div>
@@ -794,11 +957,11 @@ export default function LessonModal({
               </div>
             )}
 
-            {/* 2. SENTENCE BUILDER (Word Tiles or Keyboard Typing Mode) */}
+            {/* 2. SENTENCE BUILDER (Ruled Notebook Lines + Static Bank Slots) */}
             {currentQ.type === 'sentence-builder' && (
-              <div className="space-y-6 pt-2">
+              <div className="space-y-6 pt-1">
                 {useTypingMode ? (
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     <textarea
                       value={typedSentence}
                       onChange={(e) => setTypedSentence(e.target.value)}
@@ -812,23 +975,22 @@ export default function LessonModal({
                       }`}
                     />
                     <p className="text-[11px] font-bold text-slate-400">
-                      Tip: Both native {selectedLanguage?.name} script and English phonetics are accepted!
+                      Tip: Both native {selectedLanguage?.name} script and English phonetics are accepted.
                     </p>
                   </div>
                 ) : (
                   <>
-                    {/* Target Sentence Notebook Lines Area */}
-                    <div className={`min-h-[90px] p-4 rounded-2xl border-b-2 flex flex-wrap gap-2.5 items-center transition-colors ${
-                      isDark ? 'bg-[#18262d]/60 border-[#38464f]' : 'bg-slate-50 border-slate-300'
-                    }`}>
-                      {selectedSentenceWords.length === 0 ? (
-                        <div className="w-full flex items-center justify-center py-4">
-                          <span className="text-xs sm:text-sm font-bold text-slate-400 italic">
-                            Tap words below to form the sentence...
-                          </span>
-                        </div>
-                      ) : (
-                        selectedSentenceWords.map((word, wIdx) => {
+                    {/* Duolingo Ruled Notebook Answer Lines */}
+                    <div className="relative min-h-[112px] py-2 flex flex-col justify-between">
+                      {/* Horizontal Ruled Guide Lines */}
+                      <div className="absolute inset-0 flex flex-col justify-between pointer-events-none py-1">
+                        <div className={`w-full border-b-2 ${isDark ? 'border-[#2b3e48]' : 'border-slate-200'}`} />
+                        <div className={`w-full border-b-2 ${isDark ? 'border-[#2b3e48]' : 'border-slate-200'}`} />
+                        <div className={`w-full border-b-2 ${isDark ? 'border-[#2b3e48]' : 'border-slate-200'}`} />
+                      </div>
+
+                      <div className="relative z-10 flex flex-wrap gap-2 items-start min-h-[96px]">
+                        {selectedSentenceWords.map((word, wIdx) => {
                           const hasIndic = /[\u0900-\u0D7F]/.test(word) && !word.includes('(');
                           const romanHint = showTransliteration && hasIndic ? transliterateIndic(word) : '';
                           return (
@@ -840,9 +1002,17 @@ export default function LessonModal({
                                   setSelectedSentenceWords(prev => prev.filter((_, i) => i !== wIdx));
                                 }
                               }}
-                              className={`px-4 py-2 rounded-2xl font-black text-sm sm:text-base border-2 border-b-4 transition cursor-pointer shadow-sm active:scale-95 flex flex-col items-center leading-tight ${
-                                isDark
-                                  ? 'bg-[#18262d] border-[#38464f] border-b-[#202f36] text-white hover:border-rose-400'
+                              className={`px-3.5 py-2 rounded-2xl font-black text-sm sm:text-base border-2 border-b-4 transition cursor-pointer shadow-xs active:scale-95 flex flex-col items-center leading-tight ${
+                                status === 'correct'
+                                  ? isDark
+                                    ? 'bg-[#18262d] border-[#58cc02] text-[#78e02a]'
+                                    : 'bg-emerald-50 border-[#58cc02] text-emerald-800'
+                                  : status === 'wrong'
+                                  ? isDark
+                                    ? 'bg-[#18262d] border-[#ffc800] text-[#ffc800]'
+                                    : 'bg-amber-50 border-[#ffc800] text-amber-800'
+                                  : isDark
+                                  ? 'bg-[#131f24] border-[#38464f] border-b-[#27343b] text-white hover:border-[#ff4b4b]'
                                   : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-rose-400'
                               }`}
                               title="Click to return word"
@@ -853,12 +1023,12 @@ export default function LessonModal({
                               )}
                             </button>
                           );
-                        })
-                      )}
+                        })}
+                      </div>
                     </div>
 
                     {/* Word Bank with Static Placeholder Slots */}
-                    <div className="flex flex-wrap gap-2.5 justify-center pt-2">
+                    <div className="flex flex-wrap gap-2.5 justify-center pt-1">
                       {currentQ.wordBank.map((word, bIdx) => {
                         const timesInSentence = selectedSentenceWords.filter(w => w === word).length;
                         const timesInBank = currentQ.wordBank.filter(w => w === word).length;
@@ -879,11 +1049,11 @@ export default function LessonModal({
                             className={`px-4 py-2 rounded-2xl font-black text-sm sm:text-base transition-all border-2 border-b-4 cursor-pointer select-none flex flex-col items-center leading-tight ${
                               isExhausted
                                 ? isDark
-                                  ? 'bg-[#202f36]/60 border-[#2b3e48] border-b-[#2b3e48] text-transparent shadow-none cursor-default'
-                                  : 'bg-slate-100 border-slate-200 border-b-slate-200 text-transparent shadow-none cursor-default'
+                                  ? 'bg-[#202f36] border-transparent text-transparent shadow-none cursor-default'
+                                  : 'bg-slate-200/80 border-transparent text-transparent shadow-none cursor-default'
                                 : isDark
-                                ? 'bg-[#18262d] border-[#38464f] border-b-[#202f36] text-white hover:border-[#1cb0f6] active:translate-y-1'
-                                : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-emerald-400 hover:bg-emerald-50 active:translate-y-1'
+                                ? 'bg-[#131f24] border-[#38464f] border-b-[#27343b] text-white hover:border-[#1cb0f6] active:translate-y-0.5'
+                                : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-[#1cb0f6] active:translate-y-0.5'
                             }`}
                           >
                             <span>{word}</span>
@@ -901,15 +1071,12 @@ export default function LessonModal({
               </div>
             )}
 
-            {/* 3. MATCH PAIRS */}
+            {/* 3. MATCH PAIRS (Duolingo Blue Selection + Muted Matched Tiles) */}
             {currentQ.type === 'match-pairs' && (
-              <div className="space-y-4 pt-2">
-                <p className="text-xs font-bold text-slate-400 text-center uppercase tracking-wider">
-                  Matched {matchedPairs.length} of {currentQ.pairs.length} pairs
-                </p>
-                <div className="grid grid-cols-2 gap-4">
+              <div className="pt-2">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4">
                   {/* Left Column */}
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     {currentQ.pairs.map((p, idx) => {
                       const isMatched = matchedPairs.includes(p.left);
                       const isSelected = selectedPairLeft?.left === p.left;
@@ -919,15 +1086,21 @@ export default function LessonModal({
                           key={idx}
                           onClick={() => handlePairClick('left', p)}
                           disabled={isMatched || status !== 'idle'}
-                          className={`w-full p-2.5 sm:p-4 rounded-2xl border-2 border-b-4 text-center font-black text-xs sm:text-sm break-words transition-all cursor-pointer ${
+                          className={`w-full py-3.5 px-3 rounded-2xl border-2 border-b-4 text-center font-bold text-sm sm:text-base break-words transition-all cursor-pointer ${
                             isMatched
-                              ? 'bg-emerald-100 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 opacity-60 cursor-default'
+                              ? isDark
+                                ? 'bg-transparent border-[#202f36] border-b-[#202f36] text-slate-600 cursor-default shadow-none'
+                                : 'bg-slate-50 border-slate-200 border-b-slate-200 text-slate-300 cursor-default shadow-none'
+                              : pairError && isSelected
+                              ? 'animate-shake bg-[#ff4b4b]/15 border-[#ff4b4b] border-b-[#ea2b2b] text-[#ff4b4b]'
                               : isSelected
-                              ? 'bg-amber-100 dark:bg-amber-950/50 border-amber-400 border-b-amber-500 text-amber-900 dark:text-amber-200 ring-2 ring-amber-300'
+                              ? isDark
+                                ? 'bg-[#1cb0f6]/15 border-[#1cb0f6] border-b-[#1899d6] text-[#49c0f8]'
+                                : 'bg-sky-50 border-[#1cb0f6] border-b-[#1899d6] text-[#0284c7]'
                               : isDark
-                              ? 'bg-slate-800 border-slate-700 border-b-slate-600 text-slate-100 hover:border-emerald-400'
-                              : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-emerald-400'
-                          } ${pairError && isSelected ? 'animate-shake bg-rose-100 border-rose-400 text-rose-900' : ''}`}
+                              ? 'bg-[#131f24] border-[#38464f] border-b-[#27343b] text-slate-100 hover:border-[#1cb0f6]/70'
+                              : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-[#1cb0f6]'
+                          }`}
                         >
                           {showTransliteration ? p.left : (p.left.includes('(') ? p.left.split('(')[0].trim() : p.left)}
                         </button>
@@ -936,7 +1109,7 @@ export default function LessonModal({
                   </div>
 
                   {/* Right Column */}
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     {shuffledRightPairs.map((p, idx) => {
                       const isMatched = matchedPairs.some(
                         key => currentQ.pairs.find(item => item.left === key)?.right === p.right
@@ -948,15 +1121,21 @@ export default function LessonModal({
                           key={idx}
                           onClick={() => handlePairClick('right', p)}
                           disabled={isMatched || status !== 'idle'}
-                          className={`w-full p-2.5 sm:p-4 rounded-2xl border-2 border-b-4 text-center font-black text-xs sm:text-sm break-words transition-all cursor-pointer ${
+                          className={`w-full py-3.5 px-3 rounded-2xl border-2 border-b-4 text-center font-bold text-sm sm:text-base break-words transition-all cursor-pointer ${
                             isMatched
-                              ? 'bg-emerald-100 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 opacity-60 cursor-default'
+                              ? isDark
+                                ? 'bg-transparent border-[#202f36] border-b-[#202f36] text-slate-600 cursor-default shadow-none'
+                                : 'bg-slate-50 border-slate-200 border-b-slate-200 text-slate-300 cursor-default shadow-none'
+                              : pairError && isSelected
+                              ? 'animate-shake bg-[#ff4b4b]/15 border-[#ff4b4b] border-b-[#ea2b2b] text-[#ff4b4b]'
                               : isSelected
-                              ? 'bg-amber-100 dark:bg-amber-950/50 border-amber-400 border-b-amber-500 text-amber-900 dark:text-amber-200 ring-2 ring-amber-300'
+                              ? isDark
+                                ? 'bg-[#1cb0f6]/15 border-[#1cb0f6] border-b-[#1899d6] text-[#49c0f8]'
+                                : 'bg-sky-50 border-[#1cb0f6] border-b-[#1899d6] text-[#0284c7]'
                               : isDark
-                              ? 'bg-slate-800 border-slate-700 border-b-slate-600 text-slate-100 hover:border-emerald-400'
-                              : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-emerald-400'
-                          } ${pairError && isSelected ? 'animate-shake bg-rose-100 border-rose-400 text-rose-900' : ''}`}
+                              ? 'bg-[#131f24] border-[#38464f] border-b-[#27343b] text-slate-100 hover:border-[#1cb0f6]/70'
+                              : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-[#1cb0f6]'
+                          }`}
                         >
                           {p.right}
                         </button>
@@ -972,65 +1151,86 @@ export default function LessonModal({
 
       </div>
 
-      {/* Bottom Feedback Drawer */}
+      {/* Bottom Feedback Drawer (Exact Duolingo Match: frame_207s & frame_291s) */}
       {status !== 'completed' && status !== 'failed' && (
-        <div className={`shrink-0 border-t-2 px-4 sm:px-8 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] transition-colors z-20 shadow-lg ${
-          status === 'correct' 
-            ? isDark ? 'bg-emerald-950/95 border-emerald-800/60' : 'bg-emerald-100 border-emerald-300'
+        <div className={`shrink-0 border-t-2 px-4 sm:px-8 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] transition-colors z-20 ${
+          status === 'correct'
+            ? isDark ? 'bg-[#142818] border-[#254524]' : 'bg-[#d7ffb8] border-[#b8f28b]'
             : status === 'wrong'
-            ? isDark ? 'bg-rose-950/95 border-rose-900/60' : 'bg-rose-100 border-rose-300'
-            : isDark ? 'bg-[#131f24] border-slate-800' : 'bg-white border-slate-100'
+            ? isDark ? 'bg-[#2a1215] border-[#4f2025]' : 'bg-[#ffdfe0] border-[#ffc1c3]'
+            : isDark ? 'bg-[#131f24] border-[#202f36]' : 'bg-white border-slate-200'
         }`}>
-          <div className="max-w-2xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-            
-            {/* Feedback Message */}
-            {status === 'idle' ? (
-              <div className="text-xs font-black uppercase tracking-wider text-slate-400 hidden sm:block">
-                Press Enter ↵ or tap Check when ready
-              </div>
-            ) : status === 'correct' ? (
-               <div className="flex items-center gap-3 w-full sm:w-auto">
-                <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                  <CheckCircle2 className="w-6 h-6" />
+          <div className="max-w-2xl mx-auto flex flex-col gap-3">
+            {/* Feedback Message Row */}
+            {status === 'correct' && (
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-full bg-[#58cc02] text-white flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-5 h-5" />
+                    </div>
+                    <h4 className={`font-black text-lg ${isDark ? 'text-[#78e02a]' : 'text-[#46a302]'}`}>
+                      {isReviewStage || currentQ?.isReview ? 'You fixed it!' : combo >= 2 ? 'Nice catch!' : 'Great job!'}
+                    </h4>
+                  </div>
                 </div>
-                <div>
-                  <h4 className="font-black text-base sm:text-lg text-emerald-900 dark:text-emerald-200">
-                    Excellent! शाबाश!
+
+                {currentQ?.explanation && (
+                  showExplainAnswer ? (
+                    <div className={`p-3 rounded-xl border text-xs font-bold leading-relaxed ${
+                      isDark ? 'bg-[#18262d] border-[#58cc02]/40 text-slate-200' : 'bg-white/80 border-[#58cc02]/40 text-emerald-950'
+                    }`}>
+                      {currentQ.explanation}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sounds.playPop();
+                        setShowExplainAnswer(true);
+                      }}
+                      className={`w-full py-2.5 rounded-2xl border-2 font-black text-xs uppercase tracking-wider transition cursor-pointer ${
+                        isDark
+                          ? 'border-[#58cc02]/60 text-[#78e02a] hover:bg-[#58cc02]/10'
+                          : 'border-[#58cc02] text-[#46a302] bg-white/60 hover:bg-white'
+                      }`}
+                    >
+                      EXPLAIN MY ANSWER
+                    </button>
+                  )
+                )}
+              </div>
+            )}
+
+            {status === 'wrong' && (
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-full bg-[#ff4b4b] text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <XCircle className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className={`font-black text-base ${isDark ? 'text-[#ff6b6b]' : 'text-[#ea2b2b]'}`}>
+                    Correct solution:
                   </h4>
+                  {currentQ?.type === 'sentence-builder' ? (
+                    <p className={`text-sm font-black ${isDark ? 'text-rose-100' : 'text-rose-950'}`}>
+                      {currentQ.targetSentence} {currentQ.targetRoman ? `(${currentQ.targetRoman})` : ''}
+                    </p>
+                  ) : currentQ?.options?.find(o => o.correct) ? (
+                    <p className={`text-sm font-black ${isDark ? 'text-rose-100' : 'text-rose-950'}`}>
+                      {currentQ.options.find(o => o.correct).text}
+                    </p>
+                  ) : null}
                   {currentQ?.explanation && (
-                    <p className="text-xs text-emerald-700 dark:text-emerald-300 font-bold max-w-md">
+                    <p className={`text-xs font-bold mt-0.5 ${isDark ? 'text-rose-300/90' : 'text-rose-800'}`}>
                       {currentQ.explanation}
                     </p>
                   )}
                 </div>
               </div>
-            ) : (
-              <div className="flex items-center gap-3 w-full sm:w-auto">
-                <div className="w-10 h-10 rounded-full bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                  <XCircle className="w-6 h-6" />
-                </div>
-                <div>
-                  <h4 className="font-black text-base sm:text-lg text-rose-900 dark:text-rose-200">
-                    Correct solution:
-                  </h4>
-                  {currentQ?.type === 'sentence-builder' ? (
-                    <p className="text-xs sm:text-sm font-black text-rose-950 dark:text-rose-100">
-                      {currentQ.targetSentence} {currentQ.targetRoman ? `(${currentQ.targetRoman})` : ''}
-                    </p>
-                  ) : currentQ?.options?.find(o => o.correct) ? (
-                    <p className="text-xs sm:text-sm font-black text-rose-950 dark:text-rose-100">
-                      {currentQ.options.find(o => o.correct).text}
-                    </p>
-                  ) : null}
-                  <p className="text-[11px] text-rose-800 dark:text-rose-300 font-bold mt-0.5">
-                    {currentQ?.explanation || 'Review and keep practicing!'}
-                  </p>
-                </div>
-              </div>
             )}
 
-            {/* Action Buttons (Duolingo Keyboard Button + Massive 3D CHECK Button Match) */}
-            <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-3">
+            {/* Action Buttons Row */}
+            <div className="w-full flex items-center justify-between gap-3">
               {status === 'idle' && currentQ?.type === 'sentence-builder' && (
                 <button
                   type="button"
@@ -1038,12 +1238,12 @@ export default function LessonModal({
                     sounds.playPop();
                     setUseTypingMode(prev => !prev);
                   }}
-                  className={`p-3.5 rounded-2xl border-2 transition cursor-pointer shadow-sm active:scale-95 shrink-0 flex items-center gap-1.5 font-black text-xs uppercase ${
+                  className={`p-3 rounded-2xl border-2 border-b-4 transition cursor-pointer active:translate-y-0.5 shrink-0 flex items-center gap-1.5 font-black text-xs uppercase ${
                     useTypingMode
                       ? 'border-[#1cb0f6] bg-[#1cb0f6]/15 text-[#1cb0f6]'
                       : isDark
-                      ? 'border-[#2b3e48] bg-[#18262d] text-slate-400 hover:text-white'
-                      : 'border-slate-200 bg-white text-slate-500 hover:text-slate-900'
+                      ? 'border-[#38464f] border-b-[#27343b] bg-[#131f24] text-[#1cb0f6] hover:border-[#1cb0f6]'
+                      : 'border-slate-200 border-b-slate-300 bg-white text-[#1cb0f6] hover:border-[#1cb0f6]'
                   }`}
                   title={useTypingMode ? 'Switch to word tiles' : 'Use keyboard'}
                 >
@@ -1056,10 +1256,10 @@ export default function LessonModal({
                 <button
                   onClick={handleCheckAnswer}
                   disabled={isCheckDisabled()}
-                  className={`flex-1 sm:flex-none px-10 py-3.5 rounded-2xl font-black text-sm uppercase tracking-wider transition-all cursor-pointer ${
+                  className={`flex-1 py-3.5 px-8 rounded-2xl font-black text-sm uppercase tracking-wider transition-all cursor-pointer ${
                     isCheckDisabled()
                       ? 'btn-duo-gray'
-                      : 'btn-duo-green text-white shadow-md'
+                      : 'btn-duo-green text-white'
                   }`}
                 >
                   CHECK
@@ -1067,15 +1267,14 @@ export default function LessonModal({
               ) : (
                 <button
                   onClick={handleContinue}
-                  className={`w-full sm:w-auto px-10 py-3.5 rounded-2xl font-black text-sm uppercase tracking-wider transition-all cursor-pointer ${
+                  className={`w-full py-3.5 px-8 rounded-2xl font-black text-sm uppercase tracking-wider transition-all cursor-pointer ${
                     status === 'correct' ? 'btn-duo-green text-white' : 'btn-duo-red text-white'
                   }`}
                 >
-                  CONTINUE <ArrowRight className="w-4 h-4 inline ml-1" />
+                  CONTINUE
                 </button>
               )}
             </div>
-
           </div>
         </div>
       )}
@@ -1084,7 +1283,7 @@ export default function LessonModal({
       {showQuitConfirm && (
         <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
           <div className={`rounded-3xl max-w-sm w-full p-6 text-center space-y-4 border-2 shadow-2xl ${
-            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'
+            isDark ? 'bg-[#18262d] border-[#38464f] text-white' : 'bg-white border-slate-200 text-slate-800'
           }`}>
             <div className="flex justify-center">
               <Mascot mood="sad" size={100} outfit={equippedOutfit} />
@@ -1110,7 +1309,7 @@ export default function LessonModal({
                   onClose();
                 }}
                 className={`w-full py-2.5 rounded-2xl font-black text-xs uppercase tracking-wider transition cursor-pointer ${
-                  isDark ? 'text-rose-400 hover:bg-slate-800' : 'text-rose-600 hover:bg-rose-50'
+                  isDark ? 'text-[#ff4b4b] hover:bg-[#20333d]' : 'text-rose-600 hover:bg-rose-50'
                 }`}
               >
                 END SESSION
