@@ -8,11 +8,18 @@ export default function SettingsModal({
   isOpen,
   onClose,
   theme,
+  themeMode = 'dark',
   onSelectTheme,
   soundMuted,
   onToggleSound,
   showTransliteration,
   onToggleTransliteration,
+  animationsEnabled = true,
+  onToggleAnimations,
+  motivationalEnabled = true,
+  onToggleMotivational,
+  listeningEnabled = true,
+  onToggleListening,
   dailyGoalXP,
   onChangeDailyGoal,
   onResetProgress,
@@ -34,16 +41,23 @@ export default function SettingsModal({
 
   const themes = [
     {
+      id: 'system',
+      name: 'System Default',
+      desc: 'Match your device setting',
+      icon: Palette,
+      color: 'bg-slate-200 text-slate-800 border-slate-300'
+    },
+    {
       id: 'light',
       name: 'Light',
-      desc: 'Clean, high contrast everyday look',
+      desc: 'Clean, high contrast look',
       icon: Sun,
       color: 'bg-white text-slate-800 border-slate-300'
     },
     {
       id: 'dark',
       name: 'Dark Night',
-      desc: 'Sleek dark mode for comfortable night study',
+      desc: 'Comfortable night study',
       icon: Moon,
       color: 'bg-slate-900 text-slate-100 border-slate-700'
     }
@@ -158,9 +172,9 @@ export default function SettingsModal({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {themes.map((t) => {
-                  const isSelected = theme === t.id;
+                  const isSelected = themeMode === t.id;
                   const Icon = t.icon;
                   return (
                     <button
@@ -261,13 +275,47 @@ export default function SettingsModal({
                 <button
                   onClick={onToggleSound}
                   className={`w-12 h-7 rounded-full p-1 transition-colors cursor-pointer ${
-                    !soundMuted ? 'bg-emerald-500' : 'bg-slate-300'
+                    !soundMuted ? 'bg-[#1cb0f6]' : 'bg-slate-300 dark:bg-slate-600'
                   }`}
                 >
                   <div className={`w-5 h-5 rounded-full bg-white transition-transform ${
                     !soundMuted ? 'translate-x-5' : 'translate-x-0'
                   }`} />
                 </button>
+              </div>
+
+              {/* Duolingo Lesson Experience Preferences */}
+              <div className={`rounded-2xl border divide-y overflow-hidden ${
+                theme === 'dark' ? 'bg-slate-800/60 border-slate-700 divide-slate-700' : 'bg-slate-50 border-slate-200 divide-slate-200'
+              }`}>
+                {[
+                  { label: 'Animations', desc: 'Celebration confetti & bounce effects', value: animationsEnabled, toggle: onToggleAnimations },
+                  { label: 'Motivational messages', desc: 'Combo banners & encouragement mid-lesson', value: motivationalEnabled, toggle: onToggleMotivational },
+                  { label: 'Listening exercises', desc: 'Include audio-only "Tap what you hear" prompts', value: listeningEnabled, toggle: onToggleListening },
+                  { label: 'Romanized phonetics (Aa/अ)', desc: 'Show English pronunciation hints alongside native script', value: showTransliteration, toggle: onToggleTransliteration },
+                ].map((pref) => (
+                  <div key={pref.label} className="p-4 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="font-bold text-xs">{pref.label}</p>
+                      <p className={`text-[11px] ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'}`}>
+                        {pref.desc}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => pref.toggle?.()}
+                      aria-label={pref.label}
+                      aria-pressed={pref.value}
+                      className={`w-12 h-7 rounded-full p-1 transition-colors cursor-pointer shrink-0 ${
+                        pref.value ? 'bg-[#1cb0f6]' : 'bg-slate-300 dark:bg-slate-600'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                        pref.value ? 'translate-x-5' : 'translate-x-0'
+                      }`} />
+                    </button>
+                  </div>
+                ))}
               </div>
 
               {/* Speech Voice Test */}

@@ -50,7 +50,7 @@ function resolveInitialStreakAndFreezes() {
 }
 
 const VALID_TABS = [
-  'learn', 'letters', 'practice', 'akshara', 'mistakes',
+  'learn', 'letters', 'words', 'practice', 'akshara', 'mistakes',
   'roleplay', 'matrix', 'leaderboard', 'quests', 'shop', 'profile', 'stories'
 ];
 
@@ -64,11 +64,23 @@ function ViewLoader() {
 }
 
 export default function App() {
-  // Theme state: 'light' | 'dark'
-  const [theme, setTheme] = useState(() => {
+  // Theme mode: 'system' | 'light' | 'dark' (resolved live to 'light' | 'dark')
+  const [themeMode, setThemeMode] = useState(() => {
     const saved = localStorage.getItem('bhasha_theme');
-    return saved === 'light' ? 'light' : 'dark';
+    return saved === 'light' || saved === 'dark' || saved === 'system' ? saved : 'dark';
   });
+  const [systemPrefersDark, setSystemPrefersDark] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return true;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  });
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e) => setSystemPrefersDark(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+  const theme = themeMode === 'system' ? (systemPrefersDark ? 'dark' : 'light') : themeMode;
 
   // Selected Indian language ID (lazy-loaded full course data)
   const [selectedLangId, setSelectedLangId] = useState(() => {
@@ -163,9 +175,26 @@ export default function App() {
     }
   });
 
-  // Settings & Toggles
-  const [soundMuted, setSoundMuted] = useState(false);
-  const [showTransliteration, setShowTransliteration] = useState(true);
+  // Persistent Settings & Lesson Experience Toggles
+  const [soundMuted, setSoundMuted] = useState(() => {
+    const saved = localStorage.getItem('bhasha_sound_muted') === '1';
+    sounds.muted = saved;
+    return saved;
+  });
+  const [showTransliteration, setShowTransliteration] = useState(() => localStorage.getItem('bhasha_translit') !== '0');
+  const [animationsEnabled, setAnimationsEnabled] = useState(() => localStorage.getItem('bhasha_animations') !== '0');
+  const [motivationalEnabled, setMotivationalEnabled] = useState(() => localStorage.getItem('bhasha_motivational') !== '0');
+  const [listeningEnabled, setListeningEnabled] = useState(() => localStorage.getItem('bhasha_listening') !== '0');
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
 
   // Modals
   const [isLangModalOpen, setIsLangModalOpen] = useState(false);
@@ -189,7 +218,7 @@ export default function App() {
     return () => { cancelled = true; };
   }, [selectedLangId, courseMap]);
 
-  // Apply theme to <html> element
+  // Apply theme, reduce-motion preference, and PWA status-bar theme-color
   useEffect(() => {
     const root = document.documentElement;
     root.classList.remove('theme-saffron');
@@ -198,8 +227,31 @@ export default function App() {
     } else {
       root.classList.add('dark');
     }
-    localStorage.setItem('bhasha_theme', theme);
-  }, [theme]);
+    root.classList.toggle('reduce-motion', !animationsEnabled);
+    const metaTheme = document.getElementById('theme-color-meta') || document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme === 'dark' ? '#131f24' : '#ffffff');
+    }
+    localStorage.setItem('bhasha_theme', themeMode);
+    localStorage.setItem('bhasha_animations', animationsEnabled ? '1' : '0');
+  }, [theme, themeMode, animationsEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem('bhasha_sound_muted', soundMuted ? '1' : '0');
+    sounds.muted = soundMuted;
+  }, [soundMuted]);
+
+  useEffect(() => {
+    localStorage.setItem('bhasha_translit', showTransliteration ? '1' : '0');
+  }, [showTransliteration]);
+
+  useEffect(() => {
+    localStorage.setItem('bhasha_motivational', motivationalEnabled ? '1' : '0');
+  }, [motivationalEnabled]);
+
+  useEffect(() => {
+    localStorage.setItem('bhasha_listening', listeningEnabled ? '1' : '0');
+  }, [listeningEnabled]);
 
   // Sync selected course ID
   useEffect(() => {
@@ -309,7 +361,7 @@ export default function App() {
 
   // Toggle Theme
   const handleToggleTheme = () => {
-    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
+    setThemeMode(theme === 'dark' ? 'light' : 'dark');
   };
 
   const handleToggleSound = () => {
@@ -587,16 +639,18 @@ export default function App() {
             </div>
           )}
 
-          {['letters', 'practice', 'akshara', 'mistakes', 'roleplay', 'stories', 'matrix'].includes(activeTab) && (
+          {['letters', 'words', 'practice', 'akshara', 'mistakes', 'roleplay', 'stories', 'matrix'].includes(activeTab) && (
             <Suspense fallback={<ViewLoader />}>
               <AksharaTrainer
                 key={selectedLangId}
                 selectedLanguage={selectedLanguage}
+                completedLessons={completedLessons}
                 onAddGems={(amount) => recordActivityReward({ earnedGems: amount })}
                 onAwardActivity={(xpAmt, gemsAmt = 5) => recordActivityReward({ xp: xpAmt, earnedGems: gemsAmt })}
                 onPracticeHeart={handlePracticeHeart}
                 onNavigateLearn={() => setActiveTab('learn')}
                 initialSubMode={
+                  activeTab === 'words' ? 'words' :
                   activeTab === 'mistakes' ? 'mistakes' :
                   activeTab === 'roleplay' ? 'roleplay' :
                   activeTab === 'stories' ? 'stories' :
@@ -686,6 +740,9 @@ export default function App() {
           showTransliteration={showTransliteration}
           equippedOutfit={equippedOutfit}
           theme={theme}
+          animationsEnabled={animationsEnabled}
+          motivationalEnabled={motivationalEnabled}
+          listeningEnabled={listeningEnabled}
           gems={gems}
           completedLessonsCount={completedLessonsCount}
           dailyStats={dailyStats}
@@ -731,11 +788,27 @@ export default function App() {
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         theme={theme}
-        onSelectTheme={setTheme}
+        themeMode={themeMode}
+        onSelectTheme={setThemeMode}
         soundMuted={soundMuted}
         onToggleSound={handleToggleSound}
         showTransliteration={showTransliteration}
         onToggleTransliteration={handleToggleTransliteration}
+        animationsEnabled={animationsEnabled}
+        onToggleAnimations={() => {
+          sounds.playPop();
+          setAnimationsEnabled(prev => !prev);
+        }}
+        motivationalEnabled={motivationalEnabled}
+        onToggleMotivational={() => {
+          sounds.playPop();
+          setMotivationalEnabled(prev => !prev);
+        }}
+        listeningEnabled={listeningEnabled}
+        onToggleListening={() => {
+          sounds.playPop();
+          setListeningEnabled(prev => !prev);
+        }}
         dailyGoalXP={dailyGoalXP}
         onChangeDailyGoal={setDailyGoalXP}
         onResetProgress={handleResetProgress}
@@ -748,6 +821,8 @@ export default function App() {
         isOpen={isInstallModalOpen}
         onClose={() => setIsInstallModalOpen(false)}
         theme={theme}
+        deferredPrompt={deferredInstallPrompt}
+        onPromptConsumed={() => setDeferredInstallPrompt(null)}
       />
 
     </div>

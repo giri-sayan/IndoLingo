@@ -1,7 +1,10 @@
 {
+  "id": "/",
   "name": "IndoLingo • Learn Indian Languages",
   "short_name": "IndoLingo",
-  "description": "Master 9 Indian languages with gamified lessons, native audio, Akshara script tracing, and cultural stories.",
+  "description": "Master 9 Indian languages with gamified lessons, native neural audio, Akshara script tracing, words bank, roleplay, and cultural stories.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -9,23 +12,30 @@
   "orientation": "portrait",
   "background_color": "#131f24",
   "theme_color": "#131f24",
+  "prefer_related_applications": false,
   "categories": ["education", "games"],
   "icons": [
     {
-      "src": "/tiger-logo.svg",
-      "sizes": "192x192 256x256 384x384 512x512",
-      "type": "image/svg+xml",
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/tiger-logo.svg",
-      "sizes": "192x192 256x256 384x384 512x512",
-      "type": "image/svg+xml",
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/favicon.svg",
-      "sizes": "48x48 72x72 96x96 128x128",
+      "src": "/tiger-logo.svg",
+      "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     }
@@ -36,21 +46,35 @@
       "short_name": "Learn",
       "description": "Jump directly to your language path",
       "url": "/?tab=learn",
-      "icons": [{ "src": "/tiger-logo.svg", "sizes": "192x192" }]
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Characters & Letters",
       "short_name": "Letters",
       "description": "Practice tracing and speaking native alphabets",
       "url": "/?tab=letters",
-      "icons": [{ "src": "/tiger-logo.svg", "sizes": "192x192" }]
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Words Bank",
+      "short_name": "Words",
+      "description": "Review vocabulary with native pronunciation",
+      "url": "/?tab=words",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Quests & Badges",
+      "short_name": "Quests",
+      "description": "Track daily quests and monthly badges",
+      "url": "/?tab=quests",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Cultural Stories",
       "short_name": "Stories",
       "description": "Interactive stories across all 9 Indian languages",
       "url": "/?tab=stories",
-      "icons": [{ "src": "/tiger-logo.svg", "sizes": "192x192" }]
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

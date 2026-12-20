@@ -61,6 +61,7 @@ export default function QuestsView({
   const today = getTodayKey();
   const storageKey = `bhasha_claimed_quests_${today}`;
 
+  const [activeSubTab, setActiveSubTab] = useState('quests'); // 'quests' | 'badges'
   const [showNudgeSheet, setShowNudgeSheet] = useState(false);
   const [selectedReaction, setSelectedReaction] = useState(NUDGE_REACTIONS[0]);
   const [nudgedToast, setNudgedToast] = useState(false);
@@ -161,6 +162,33 @@ export default function QuestsView({
   return (
     <div className="max-w-3xl mx-auto space-y-5 pb-16 select-none">
 
+      {/* Duolingo /quests Sub-Tab Bar (QUESTS | BADGES) */}
+      <div className={`grid grid-cols-2 border-b-2 ${isDark ? 'border-[#2b3e48]' : 'border-slate-200'}`}>
+        {[
+          { id: 'quests', label: 'Quests' },
+          { id: 'badges', label: 'Badges' }
+        ].map((tab) => {
+          const active = activeSubTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => {
+                sounds.playPop();
+                setActiveSubTab(tab.id);
+              }}
+              className={`py-3 text-xs sm:text-sm font-black uppercase tracking-wider border-b-2 -mb-[2px] transition cursor-pointer ${
+                active
+                  ? 'border-[#1cb0f6] text-[#1cb0f6]'
+                  : 'border-transparent text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Monthly Challenge Banner (Calmer Flat Duolingo Lavender-Purple #a568e8) */}
       <div className="bg-[#a568e8] border-b-4 border-[#894cc9] rounded-3xl p-4 sm:p-6 text-white shadow-lg relative overflow-hidden">
         <div className="flex items-start justify-between gap-4">
@@ -204,7 +232,8 @@ export default function QuestsView({
         </div>
       </div>
 
-      {/* Friends Quest Section (frame_123s match) */}
+      {/* Friends Quest Section (shown on Quests tab) */}
+      {activeSubTab === 'quests' && (
       <div className="space-y-3">
         <div className="flex items-center justify-between px-1">
           <h2 className="text-xs font-black uppercase tracking-wider text-slate-400">
@@ -303,8 +332,56 @@ export default function QuestsView({
           </div>
         </div>
       </div>
+      )}
+
+      {/* Badges Tab: Monthly Challenges & Earned Badges */}
+      {activeSubTab === 'badges' && (
+        <div className="space-y-4">
+          <div className={`rounded-3xl border-2 p-5 sm:p-6 space-y-4 ${
+            isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
+          }`}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                Monthly Challenge Badges
+              </h2>
+              <span className="text-xs font-black text-[#a568e8] uppercase tracking-wider">
+                {monthlyPoints >= 25 ? '1 / 12 EARNED' : 'IN PROGRESS'}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {[
+                { name: `${monthName} Quest`, desc: `${monthlyPoints} / 25 Quest Points`, icon: '👑', unlocked: monthlyPoints >= 25 },
+                { name: 'Streak Starter', desc: 'Complete 3 daily quests', icon: '⚡', unlocked: completedCount >= 3 },
+                { name: 'Script Scholar', desc: 'Explore 10 Akshara letters', icon: '✍️', unlocked: aksharaCount >= 10 },
+                { name: 'Lesson Sprinter', desc: 'Finish 2 lessons in a day', icon: '🎯', unlocked: dailyLessons >= 2 },
+                { name: 'Combo Master', desc: 'Earn 15 Combo XP today', icon: '🔥', unlocked: dailyComboXP >= 15 },
+                { name: 'Team Player', desc: 'Contribute to Friends Quest', icon: '🤝', unlocked: completedLessonsCount + friendBonus >= 1 }
+              ].map((b) => (
+                <div
+                  key={b.name}
+                  className={`p-3.5 rounded-2xl border-2 text-center space-y-1.5 transition ${
+                    b.unlocked
+                      ? 'border-[#ffc800]/60 bg-[#ffc800]/10'
+                      : isDark ? 'border-[#2b3e48] bg-[#131f24] opacity-70' : 'border-slate-200 bg-slate-50 opacity-75'
+                  }`}
+                >
+                  <div className={`text-3xl ${b.unlocked ? '' : 'grayscale opacity-60'}`}>{b.icon}</div>
+                  <p className="text-xs font-black text-slate-900 dark:text-white leading-tight">{b.name}</p>
+                  <p className="text-[10px] font-bold text-slate-400 leading-snug">{b.desc}</p>
+                  <span className={`inline-block text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                    b.unlocked ? 'bg-[#58cc02]/20 text-[#58cc02]' : isDark ? 'bg-[#20333d] text-slate-400' : 'bg-slate-200 text-slate-500'
+                  }`}>
+                    {b.unlocked ? 'Unlocked' : 'Locked'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Daily Quests List (frame_131s match: sleek rows + inline bar + treasure chest) */}
+      {activeSubTab === 'quests' && (
       <div className="space-y-3">
         <div className="flex items-center justify-between px-1">
           <h2 className="text-xs font-black uppercase tracking-wider text-slate-400">
@@ -385,6 +462,7 @@ export default function QuestsView({
           })}
         </div>
       </div>
+      )}
 
       {/* Duolingo Nudge Reaction Bottom Sheet (frame_127s exact match) */}
       {showNudgeSheet && (() => {

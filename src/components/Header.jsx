@@ -241,6 +241,21 @@ export default function Header({
                   <span className="flex items-center gap-1.5"><Shield className="w-3.5 h-3.5" /> Streak Freezes</span>
                   <span>{streakFreezes} / 2</span>
                 </div>
+                <div className={`p-2.5 rounded-xl border text-left mb-2 ${
+                  streak >= 7
+                    ? 'bg-[#ffc800]/15 border-[#ffc800]/40 text-[#ffc800]'
+                    : isDark ? 'bg-[#131f24] border-[#2b3e48] text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-600'
+                }`}>
+                  <p className="text-[11px] font-black flex items-center gap-1.5">
+                    <span>👑</span>
+                    <span>{streak >= 7 ? 'Streak Society Member!' : 'Streak Society'}</span>
+                  </p>
+                  <p className="text-[10px] font-bold opacity-80 mt-0.5 leading-snug">
+                    {streak >= 7
+                      ? 'Exclusive streak VIP status unlocked!'
+                      : `Reach a 7 day streak (${Math.min(7, streak)}/7) to join the Streak Society!`}
+                  </p>
+                </div>
                 <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Complete a lesson today to extend your streak!</p>
               </div>
             )}

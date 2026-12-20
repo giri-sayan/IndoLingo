@@ -4,9 +4,16 @@ import { Smartphone, Download, Share, PlusSquare, CheckCircle, X, ShieldCheck, S
 import TigerLogo from './TigerLogo';
 import { sounds } from '../utils/audio';
 
-export default function InstallAppModal({ isOpen, onClose, theme = 'dark' }) {
+export default function InstallAppModal({
+  isOpen,
+  onClose,
+  theme = 'dark',
+  deferredPrompt: externalPrompt = null,
+  onPromptConsumed = null
+}) {
   const isDark = theme === 'dark';
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [localPrompt, setLocalPrompt] = useState(null);
+  const deferredPrompt = externalPrompt || localPrompt;
   const [installSuccess, setInstallSuccess] = useState(false);
   const [showManualTip, setShowManualTip] = useState(false);
 
@@ -31,15 +38,16 @@ export default function InstallAppModal({ isOpen, onClose, theme = 'dark' }) {
   });
 
   useEffect(() => {
-    // Capture Android beforeinstallprompt
+    if (externalPrompt) return;
+    // Fallback capture if App-level prompt hasn't fired yet
     const handleBeforeInstall = (e) => {
       e.preventDefault();
-      setDeferredPrompt(e);
+      setLocalPrompt(e);
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
     return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
-  }, []);
+  }, [externalPrompt]);
 
   const handleInstallAndroid = async () => {
     sounds.playPop();
@@ -53,7 +61,8 @@ export default function InstallAppModal({ isOpen, onClose, theme = 'dark' }) {
           onClose();
         }, 2000);
       }
-      setDeferredPrompt(null);
+      setLocalPrompt(null);
+      onPromptConsumed?.();
     } else {
       setShowManualTip(true);
     }

@@ -1,7 +1,8 @@
 import React, { useState, Suspense, lazy } from 'react';
-import { PenTool, AlertCircle, MessageSquare, BookOpen, Globe2 } from 'lucide-react';
+import { PenTool, BookMarked, AlertCircle, MessageSquare, BookOpen, Globe2 } from 'lucide-react';
 import { sounds } from '../utils/audio';
 import LettersView from './LettersView';
+import WordsBankView from './WordsBankView';
 import MistakesInboxView from './MistakesInboxView';
 import RoleplayView from './RoleplayView';
 import LanguageMatrixView from './LanguageMatrixView';
@@ -10,6 +11,7 @@ const CulturalStories = lazy(() => import('./CulturalStories'));
 
 export default function AksharaTrainer({
   selectedLanguage,
+  completedLessons = {},
   onAddGems,
   onAwardActivity,
   onPracticeHeart,
@@ -53,6 +55,7 @@ export default function AksharaTrainer({
       }`}>
         {[
           { id: 'letters', label: 'Letters', Icon: PenTool, activeClass: 'bg-[#58cc02] text-white shadow-[0_2px_0_#46a302]' },
+          { id: 'words', label: 'Words', Icon: BookMarked, activeClass: 'bg-[#0ea5e9] text-white shadow-[0_2px_0_#0284c7]' },
           { id: 'mistakes', label: 'Mistakes', Icon: AlertCircle, activeClass: 'bg-[#ff4b4b] text-white shadow-[0_2px_0_#cc3131]' },
           { id: 'roleplay', label: 'Roleplay', Icon: MessageSquare, activeClass: 'bg-[#1cb0f6] text-white shadow-[0_2px_0_#127aa8]' },
           { id: 'stories', label: 'Stories', Icon: BookOpen, activeClass: 'bg-[#ff9600] text-white shadow-[0_2px_0_#cc7700]' },
@@ -84,6 +87,14 @@ export default function AksharaTrainer({
         <LettersView
           selectedLanguage={selectedLanguage}
           onAwardActivity={handleReward}
+          theme={theme}
+        />
+      )}
+
+      {subMode === 'words' && (
+        <WordsBankView
+          selectedLanguage={selectedLanguage}
+          completedLessons={completedLessons}
           theme={theme}
         />
       )}

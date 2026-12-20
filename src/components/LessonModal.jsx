@@ -110,6 +110,9 @@ export default function LessonModal({
   showTransliteration,
   equippedOutfit = 'default',
   theme = 'light',
+  animationsEnabled = true,
+  motivationalEnabled = true,
+  listeningEnabled = true,
   gems = 0,
   completedLessonsCount = 0,
   dailyStats = { xp: 0, lessons: 0, comboXp: 0 },
@@ -149,10 +152,13 @@ export default function LessonModal({
   const [preCompletionScore, setPreCompletionScore] = useState(completedLessonsCount);
   const lessonStartRef = useRef(0);
 
-  // Reset or initialize question queue on lesson change
+  // Reset or initialize question queue on lesson change (honors Listening exercises preference)
   useEffect(() => {
     if (lesson?.questions) {
-      setQuestionsList([...lesson.questions]);
+      const filtered = listeningEnabled
+        ? [...lesson.questions]
+        : lesson.questions.filter(q => q.type !== 'listening');
+      setQuestionsList(filtered.length > 0 ? filtered : [...lesson.questions]);
       setCurrentIdx(0);
       setIsReviewStage(false);
       setCompletionStep(1);
@@ -164,7 +170,7 @@ export default function LessonModal({
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lesson, isOpen]);
+  }, [lesson, isOpen, listeningEnabled]);
 
   const baseQuestionsCount = lesson?.questions?.length || 1;
   const currentQ = questionsList[currentIdx];
@@ -377,11 +383,13 @@ export default function LessonModal({
       resetQuestionState();
     } else {
       sounds.playFanfare();
-      confetti({
-        particleCount: 120,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
+      if (animationsEnabled) {
+        confetti({
+          particleCount: 120,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      }
       const elapsed = lessonStartRef.current ? Math.round((Date.now() - lessonStartRef.current) / 1000) : 45;
       setElapsedSeconds(Math.max(5, elapsed));
       setStatus('completed');
@@ -392,7 +400,7 @@ export default function LessonModal({
       }
       onCompleteLesson(lesson.id, totalLessonEarnedXP, isFlawless, comboBonusXP);
     }
-  }, [hearts, currentIdx, questionsList.length, baseQuestionsCount, lesson, onCompleteLesson, totalLessonEarnedXP, comboBonusXP]);
+  }, [hearts, currentIdx, questionsList.length, baseQuestionsCount, lesson, onCompleteLesson, totalLessonEarnedXP, comboBonusXP, animationsEnabled]);
 
   // Keyboard Shortcuts: 1-9 for choices, Enter for Check / Continue
   useEffect(() => {
@@ -526,7 +534,7 @@ export default function LessonModal({
     >
       {/* Top Header Bar (Duolingo Clean Bar + Gloss Progress + Borderless Heart) */}
       <div className="shrink-0 max-w-3xl mx-auto w-full px-4 sm:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
-        {combo >= 2 && status !== 'completed' && status !== 'failed' && (
+        {motivationalEnabled && combo >= 2 && status !== 'completed' && status !== 'failed' && (
           <div className="text-center text-[11px] font-black uppercase tracking-wider text-[#58cc02] mb-0.5 animate-in fade-in">
             COMBO x{combo}
           </div>
