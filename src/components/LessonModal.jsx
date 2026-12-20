@@ -1012,14 +1012,16 @@ export default function LessonModal({
                             })}
                           </div>
 
-                          {/* Native Script & Phonetics inside bubble when not a spoiler */}
-                          {currentQ.audioText && !hideAudioSpoiler && (
+                          {/* Native Script & Phonetics inside bubble (always show targetRoman guide on sentence-builder when phonetics ON) */}
+                          {((currentQ.audioText && !hideAudioSpoiler) || (currentQ.type === 'sentence-builder' && currentQ.targetRoman && showTransliteration)) && (
                             <div className="pt-0.5 flex flex-wrap items-baseline gap-2">
-                              <span className="text-sm font-black text-[#1cb0f6]">
-                                {currentQ.audioText}
-                              </span>
+                              {currentQ.audioText && !hideAudioSpoiler && (
+                                <span className="text-sm font-black text-[#1cb0f6]">
+                                  {currentQ.audioText}
+                                </span>
+                              )}
                               {currentQ.targetRoman && showTransliteration && (
-                                <span className="text-xs font-bold text-slate-400">
+                                <span className={`font-bold ${!hideAudioSpoiler ? 'text-xs text-slate-400' : 'text-sm text-[#1cb0f6]'}`}>
                                   {currentQ.targetRoman}
                                 </span>
                               )}

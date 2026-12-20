@@ -36,7 +36,7 @@ export function transliterateIndic(str) {
       const cp = ch.codePointAt(0);
       return cp >= 0x0B80 && cp <= 0x0BFF;
     });
-    return isTamilWord ? out.replace(/ngk/g, 'ng') : out;
+    return isTamilWord ? out.replace(/ngk/g, 'ng').replace(/nr/g, 'ndr') : out;
   }).join(' ');
 }
 
