@@ -260,9 +260,9 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
 
   const masteredCount = alphabet.filter(a => getMasteryLevel(a.char) >= 2).length;
 
-  const handlePlaySound = (char) => {
+  const handlePlaySound = (char, roman = '') => {
     sounds.playPop();
-    const res = sounds.speak(char, selectedLanguage?.code || 'hi-IN', 0.9);
+    const res = sounds.speak(char, selectedLanguage?.code || 'hi-IN', 0.9, roman);
     setVoiceWarning(Boolean(res && res.ok && !res.hasVoice));
     bumpMastery(char, 1, false);
     try {
@@ -309,7 +309,7 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
     clearQuizTimers();
     if (deck[0]) {
       const t = setTimeout(() => {
-        sounds.speak(deck[0].target.char, selectedLanguage?.code || 'hi-IN');
+        sounds.speak(deck[0].target.char, selectedLanguage?.code || 'hi-IN', 0.9, deck[0].target.roman);
       }, 250);
       quizTimersRef.current.push(t);
     }
@@ -348,7 +348,7 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
         setCurrentQuizIdx(nextIdx);
         setQuizFeedback(null);
         setSelectedQuizOption(null);
-        sounds.speak(quizDeck[nextIdx].target.char, selectedLanguage?.code || 'hi-IN');
+        sounds.speak(quizDeck[nextIdx].target.char, selectedLanguage?.code || 'hi-IN', 0.9, quizDeck[nextIdx].target.roman);
       } else {
         sounds.playFanfare();
         confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
@@ -402,7 +402,7 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
 
               <div className="flex flex-col items-center justify-center">
                 <button
-                  onClick={() => sounds.speak(qItem.target.char, selectedLanguage?.code || 'hi-IN')}
+                  onClick={() => sounds.speak(qItem.target.char, selectedLanguage?.code || 'hi-IN', 0.9, qItem.target.roman)}
                   className="w-36 h-36 rounded-3xl bg-slate-100 dark:bg-[#18262d] border-4 border-slate-300 dark:border-[#38464f] hover:border-[#1cb0f6] flex flex-col items-center justify-center shadow-xl group transition cursor-pointer"
                 >
                   <span className="text-6xl font-black text-slate-900 dark:text-white group-hover:scale-105 transition">
@@ -501,7 +501,7 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
 
       {voiceWarning && (
         <div className="px-4 py-2.5 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 text-xs font-bold text-center">
-          Device {selectedLanguage.name} TTS voice isn't installed — use the phonetic sound descriptions &amp; tracing pad below!
+          Playing phonetic audio (no native {selectedLanguage.name} voice installed on this device).
         </div>
       )}
 
@@ -529,7 +529,7 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="text-lg font-black text-slate-900 dark:text-white">
-                        Sound: /{selectedLetter.roman}/
+                        Sound: {selectedLetter.roman}
                       </h3>
                       <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500">
                         {selectedLetter.type}
@@ -559,7 +559,7 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
 
               <div className="flex items-center gap-2.5 pt-1">
                 <button
-                  onClick={() => handlePlaySound(selectedLetter.char)}
+                  onClick={() => handlePlaySound(selectedLetter.char, selectedLetter.roman)}
                   className="flex-1 py-3 rounded-2xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-[0_3px_0_#127aa8] active:translate-y-0.5 transition"
                 >
                   <Volume2 className="w-4 h-4" />
@@ -619,7 +619,7 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
               key={idx}
               onClick={() => {
                 setSelectedLetter(l);
-                handlePlaySound(l.char);
+                handlePlaySound(l.char, l.roman);
               }}
               className={`p-4 rounded-3xl border-2 flex flex-col items-center justify-between transition-transform group relative cursor-pointer ${
                 isSelected
@@ -718,7 +718,7 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
                   onClick={() => {
                     setActiveMatraChar({ ...m, sample: combinedGlyph });
                     sounds.playPop();
-                    sounds.speak(combinedGlyph, selectedLanguage?.code || 'hi-IN');
+                    sounds.speak(combinedGlyph, selectedLanguage?.code || 'hi-IN', 0.9, combinedRoman);
                   }}
                   className={`p-3 rounded-2xl border-2 flex flex-col items-center justify-center transition cursor-pointer ${
                     activeMatraChar?.sample === combinedGlyph

@@ -90,7 +90,7 @@ export default function LanguageSelectorModal({
                   key={lang.id}
                   onClick={() => {
                     sounds.playPop();
-                    sounds.speak(lang.greeting.split(' ')[0], lang.code);
+                    sounds.speak(lang.greeting, lang.code);
                     onSelectLanguage(lang);
                     onClose();
                   }}

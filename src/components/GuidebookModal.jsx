@@ -210,7 +210,7 @@ export default function GuidebookModal({
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <button
-                      onClick={() => sounds.speak(phrase.audioText, selectedLanguage.code)}
+                      onClick={() => sounds.speak(phrase.audioText, selectedLanguage.code, 0.9, phrase.roman)}
                       className="p-2.5 rounded-xl btn-duo-blue text-white cursor-pointer shrink-0"
                       aria-label={`Listen to ${phrase.audioText}`}
                       title="Listen"
@@ -223,7 +223,7 @@ export default function GuidebookModal({
                       </p>
                       {phrase.roman && (
                         <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                          /{phrase.roman}/
+                          {phrase.roman}
                         </p>
                       )}
                     </div>

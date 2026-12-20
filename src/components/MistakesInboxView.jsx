@@ -278,7 +278,7 @@ export default function MistakesInboxView({
                     {hideNativeText ? 'Listen to audio hint' : currentMistake.nativeWord}
                   </span>
                   <button
-                    onClick={() => sounds.speak(currentMistake.nativeWord, selectedLanguage?.code || 'hi-IN')}
+                    onClick={() => sounds.speak(currentMistake.nativeWord, selectedLanguage?.code || 'hi-IN', 0.9, currentMistake.roman)}
                     aria-label="Listen to pronunciation"
                     title="Listen"
                     className="p-2 rounded-xl bg-[#1cb0f6]/10 text-[#1cb0f6] hover:bg-[#1cb0f6] hover:text-white transition cursor-pointer"
@@ -411,7 +411,7 @@ export default function MistakesInboxView({
             {activeMistakes.map((m, idx) => (
               <div
                 key={m.id || idx}
-                onClick={() => sounds.speak(m.nativeWord || m.answer, selectedLanguage?.code || 'hi-IN')}
+                onClick={() => sounds.speak(m.nativeWord || m.answer, selectedLanguage?.code || 'hi-IN', 0.9, m.roman)}
                 className={`px-4 py-3.5 flex items-center justify-between gap-3 cursor-pointer transition ${
                   isDark ? 'hover:bg-[#20333d]/60' : 'hover:bg-slate-50'
                 }`}
@@ -432,7 +432,7 @@ export default function MistakesInboxView({
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      sounds.speak(m.nativeWord || m.answer, selectedLanguage?.code || 'hi-IN');
+                      sounds.speak(m.nativeWord || m.answer, selectedLanguage?.code || 'hi-IN', 0.9, m.roman);
                     }}
                     aria-label={`Listen to ${m.nativeWord || m.answer}`}
                     title="Listen"

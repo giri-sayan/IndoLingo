@@ -56,7 +56,7 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
     const firstLine = story.lines[0];
     if (firstLine && firstLine.type === 'dialogue') {
       const t = setTimeout(() => {
-        sounds.speak(firstLine.text, story.langCode || 'hi-IN');
+        sounds.speak(firstLine.text, story.langCode || 'hi-IN', 0.9, firstLine.roman);
       }, 400);
       timersRef.current.push(t);
     }
@@ -91,7 +91,7 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
 
       const nextItem = activeStory.lines[nextIdx];
       if (nextItem && nextItem.type === 'dialogue') {
-        sounds.speak(nextItem.text, activeStory.langCode || 'hi-IN');
+        sounds.speak(nextItem.text, activeStory.langCode || 'hi-IN', 0.9, nextItem.roman);
       }
     } else {
       // Completed Story!
@@ -261,7 +261,7 @@ export default function CulturalStories({ selectedLanguage, onEarnRewards, theme
                       </div>
 
                       <button
-                        onClick={() => sounds.speak(item.text, activeStory.langCode || 'hi-IN')}
+                        onClick={() => sounds.speak(item.text, activeStory.langCode || 'hi-IN', 0.9, item.roman)}
                         className="p-2.5 rounded-2xl bg-[#1cb0f6]/10 text-[#1cb0f6] hover:bg-[#1cb0f6] hover:text-white transition shrink-0 cursor-pointer"
                         title="Listen line"
                       >

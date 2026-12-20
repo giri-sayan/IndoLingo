@@ -4,7 +4,22 @@ import { X, Heart, Volume2, CheckCircle2, XCircle, Keyboard, Share2, Timer, Turt
 import confetti from 'canvas-confetti';
 import Mascot from './Mascot';
 import CourseFlagIcon from './CourseFlagIcon';
-import { sounds } from '../utils/audio';
+import { sounds, transliterateIndic } from '../utils/audio';
+
+function getFallbackRoman(q) {
+  if (!q) return '';
+  if (q.targetRoman) return q.targetRoman;
+  const audioNorm = (q.audioText || '').split('(')[0].trim().toLowerCase();
+  if (audioNorm && Array.isArray(q.options)) {
+    const correctOpt = q.options.find(o => o.correct)?.text || '';
+    const optPrefix = (correctOpt.includes('(') ? correctOpt.split('(')[0] : correctOpt).trim().toLowerCase();
+    const paren = correctOpt.match(/\(([^)]+)\)/)?.[1];
+    if (paren && optPrefix && (optPrefix === audioNorm || optPrefix.includes(audioNorm) || audioNorm.includes(optPrefix))) {
+      return paren;
+    }
+  }
+  return '';
+}
 
 function normalizeTypedAnswer(str) {
   return (str || '')
@@ -12,47 +27,6 @@ function normalizeTypedAnswer(str) {
     .replace(/[.,!?।|'"()]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-function transliterateIndic(str) {
-  const blocks = [0x0900, 0x0980, 0x0A00, 0x0A80, 0x0B80, 0x0C00, 0x0C80, 0x0D00];
-  const baseVowels = { 0x05: 'a', 0x06: 'aa', 0x07: 'i', 0x08: 'ee', 0x09: 'u', 0x0A: 'oo', 0x0B: 'ri', 0x0E: 'e', 0x0F: 'e', 0x10: 'ai', 0x12: 'o', 0x13: 'o', 0x14: 'au' };
-  const matras = { 0x3E: 'aa', 0x3F: 'i', 0x40: 'ee', 0x41: 'u', 0x42: 'oo', 0x43: 'ri', 0x46: 'e', 0x47: 'e', 0x48: 'ai', 0x4A: 'o', 0x4B: 'o', 0x4C: 'au', 0x4D: '', 0x02: 'n', 0x01: 'n', 0x03: 'h', 0x70: 'n' };
-  const cons = { 0x15: 'k', 0x16: 'kh', 0x17: 'g', 0x18: 'gh', 0x19: 'ng', 0x1A: 'ch', 0x1B: 'chh', 0x1C: 'j', 0x1D: 'jh', 0x1E: 'ny', 0x1F: 't', 0x20: 'th', 0x21: 'd', 0x22: 'dh', 0x23: 'n', 0x24: 't', 0x25: 'th', 0x26: 'd', 0x27: 'dh', 0x28: 'n', 0x29: 'n', 0x2A: 'p', 0x2B: 'ph', 0x2C: 'b', 0x2D: 'bh', 0x2E: 'm', 0x2F: 'y', 0x30: 'r', 0x31: 'r', 0x32: 'l', 0x33: 'l', 0x34: 'zh', 0x35: 'v', 0x36: 'sh', 0x37: 'sh', 0x38: 's', 0x39: 'h', 0x5C: 'd', 0x5D: 'dh', 0x5E: 'f', 0x5F: 'y' };
-  const words = (str || '').trim().split(/\s+/);
-  return words.map(w => {
-    let out = '';
-    const chars = [...w];
-    for (let i = 0; i < chars.length; i++) {
-      const cp = chars[i].codePointAt(0);
-      const blk = blocks.find(b => cp >= b && cp <= b + 0x7F);
-      if (blk === undefined) {
-        out += chars[i];
-        continue;
-      }
-      const off = cp - blk;
-      if (baseVowels[off]) {
-        out += baseVowels[off];
-      } else if (matras[off] !== undefined) {
-        out += (off === 0x02 && blk >= 0x0B80 && i === chars.length - 1) ? 'm' : matras[off];
-      } else if (cons[off]) {
-        out += cons[off];
-        const nextCp = chars[i + 1]?.codePointAt(0);
-        const nextBlk = nextCp !== undefined ? blocks.find(b => nextCp >= b && nextCp <= b + 0x7F) : undefined;
-        const nextOff = nextBlk !== undefined ? nextCp - nextBlk : -1;
-        const hasMatraNext = nextOff !== -1 && matras[nextOff] !== undefined;
-        const isLast = i === chars.length - 1;
-        // Dravidian scripts (Tamil/Telugu/Kannada/Malayalam) write pure word-final consonants with virama/pulli,
-        // so bare word-final consonants retain the inherent 'a' (e.g. மிக்க -> mikka, ಕನ್ನಡ -> kannada).
-        if (!hasMatraNext && (!isLast || blk >= 0x0B80)) out += 'a';
-      }
-    }
-    const isTamilWord = [...w].some(ch => {
-      const cp = ch.codePointAt(0);
-      return cp >= 0x0B80 && cp <= 0x0BFF;
-    });
-    return isTamilWord ? out.replace(/ngk/g, 'ng') : out;
-  }).join(' ');
 }
 
 function formatPromptByPhonetics(prompt, showTransliteration, q) {
@@ -166,6 +140,7 @@ export default function LessonModal({
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
   const [voiceFallbackNotice, setVoiceFallbackNotice] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
   const [showExplainAnswer, setShowExplainAnswer] = useState(false);
   const [activeHintIdx, setActiveHintIdx] = useState(null);
@@ -247,11 +222,16 @@ export default function LessonModal({
     });
   }, [currentQ, showTransliteration]);
 
+  // Track live TTS playback state for visual button feedback
+  useEffect(() => sounds.onSpeakingChange(setIsSpeaking), []);
+
   // Auto-speak audio when appropriate
   useEffect(() => {
     if (isOpen && currentQ?.audioText && (currentQ.type === 'listening' || !isSpoilerAudioText)) {
-      const res = sounds.speak(currentQ.audioText, selectedLanguage?.code);
+      const res = sounds.speak(currentQ.audioText, selectedLanguage?.code, 0.9, getFallbackRoman(currentQ));
       setVoiceFallbackNotice(Boolean(res && res.ok && !res.hasVoice));
+    } else {
+      setVoiceFallbackNotice(false);
     }
     return () => {
       sounds.stop();
@@ -318,7 +298,7 @@ export default function LessonModal({
     if (isCorrect) {
       sounds.playCorrect();
       if (currentQ.audioText && isSpoilerAudioText) {
-        setTimeout(() => sounds.speak(currentQ.audioText, selectedLanguage?.code), 220);
+        setTimeout(() => sounds.speak(currentQ.audioText, selectedLanguage?.code, 0.9, getFallbackRoman(currentQ)), 220);
       }
       setStatus('correct');
       setCorrectCount(prev => prev + 1);
@@ -940,24 +920,28 @@ export default function LessonModal({
                       onClick={() => {
                         const prev = Number(localStorage.getItem('bhasha_audio_count') || 0);
                         localStorage.setItem('bhasha_audio_count', prev + 1);
-                        sounds.speak(currentQ.audioText, selectedLanguage.code);
+                        const res = sounds.speak(currentQ.audioText, selectedLanguage?.code, 0.9, getFallbackRoman(currentQ));
+                        setVoiceFallbackNotice(Boolean(res && res.ok && !res.hasVoice));
                       }}
                       aria-label="Listen (Native Speed)"
-                      className="w-20 h-20 rounded-3xl btn-duo-blue text-white flex items-center justify-center cursor-pointer shadow-lg"
+                      className={`w-20 h-20 rounded-3xl btn-duo-blue text-white flex items-center justify-center cursor-pointer shadow-lg transition-transform ${
+                        isSpeaking ? 'scale-105 ring-4 ring-[#1cb0f6]/40' : ''
+                      }`}
                       title="Listen (Native Speed)"
                     >
-                      <Volume2 className="w-9 h-9" />
+                      <Volume2 className={`w-9 h-9 ${isSpeaking ? 'animate-pulse' : ''}`} />
                     </button>
                     <button
                       onClick={() => {
                         const prev = Number(localStorage.getItem('bhasha_audio_count') || 0);
                         localStorage.setItem('bhasha_audio_count', prev + 1);
-                        sounds.speak(currentQ.audioText, selectedLanguage.code, 0.6);
+                        const res = sounds.speak(currentQ.audioText, selectedLanguage?.code, 0.6, getFallbackRoman(currentQ));
+                        setVoiceFallbackNotice(Boolean(res && res.ok && !res.hasVoice));
                       }}
                       aria-label="Listen slower"
                       className={`w-14 h-14 rounded-2xl border-2 border-b-4 flex items-center justify-center transition cursor-pointer ${
                         isDark ? 'bg-[#18262d] border-[#2b3e48] hover:border-[#1cb0f6] text-[#1cb0f6]' : 'bg-white border-slate-200 hover:border-[#1cb0f6] text-[#1cb0f6]'
-                      }`}
+                      } ${isSpeaking ? 'border-[#1cb0f6]' : ''}`}
                       title="Listen Slower"
                     >
                       <Turtle className="w-6 h-6" />
@@ -966,6 +950,11 @@ export default function LessonModal({
                   <p className="text-sm font-bold text-slate-400">
                     {formatPromptByPhonetics(currentQ.prompt, showTransliteration, currentQ)}
                   </p>
+                  {voiceFallbackNotice && (
+                    <p className="text-[11px] font-bold text-amber-500 text-center">
+                      Playing phonetic audio (no native {selectedLanguage?.name} voice on this device).
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="flex items-center gap-3 sm:gap-4">
@@ -1031,7 +1020,7 @@ export default function LessonModal({
                               </span>
                               {currentQ.targetRoman && showTransliteration && (
                                 <span className="text-xs font-bold text-slate-400">
-                                  /{currentQ.targetRoman}/
+                                  {currentQ.targetRoman}
                                 </span>
                               )}
                             </div>
@@ -1039,7 +1028,7 @@ export default function LessonModal({
 
                           {voiceFallbackNotice && (
                             <p className="text-[10px] font-bold text-amber-500">
-                              Device {selectedLanguage?.name} voice unavailable.
+                              Playing phonetic audio (no native {selectedLanguage?.name} voice on this device).
                             </p>
                           )}
                         </div>
@@ -1052,20 +1041,26 @@ export default function LessonModal({
                               onClick={() => {
                                 const prev = Number(localStorage.getItem('bhasha_audio_count') || 0);
                                 localStorage.setItem('bhasha_audio_count', prev + 1);
-                                sounds.speak(currentQ.audioText, selectedLanguage.code);
+                                const res = sounds.speak(currentQ.audioText, selectedLanguage?.code, 0.9, getFallbackRoman(currentQ));
+                                setVoiceFallbackNotice(Boolean(res && res.ok && !res.hasVoice));
                               }}
                               aria-label="Listen (Native Speed)"
-                              className="p-2 rounded-xl bg-[#1cb0f6]/15 text-[#1cb0f6] hover:bg-[#1cb0f6] hover:text-white transition cursor-pointer"
+                              className={`p-2 rounded-xl transition cursor-pointer ${
+                                isSpeaking
+                                  ? 'bg-[#1cb0f6] text-white'
+                                  : 'bg-[#1cb0f6]/15 text-[#1cb0f6] hover:bg-[#1cb0f6] hover:text-white'
+                              }`}
                               title="Listen (Native Speed)"
                             >
-                              <Volume2 className="w-4 h-4" />
+                              <Volume2 className={`w-4 h-4 ${isSpeaking ? 'animate-pulse' : ''}`} />
                             </button>
                             <button
                               type="button"
                               onClick={() => {
                                 const prev = Number(localStorage.getItem('bhasha_audio_count') || 0);
                                 localStorage.setItem('bhasha_audio_count', prev + 1);
-                                sounds.speak(currentQ.audioText, selectedLanguage.code, 0.6);
+                                const res = sounds.speak(currentQ.audioText, selectedLanguage?.code, 0.6, getFallbackRoman(currentQ));
+                                setVoiceFallbackNotice(Boolean(res && res.ok && !res.hasVoice));
                               }}
                               aria-label="Listen slower"
                               className={`p-2 rounded-xl transition cursor-pointer ${

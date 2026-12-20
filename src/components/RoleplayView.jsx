@@ -112,8 +112,8 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
     }
   }, [turnIdx, activeConv, convCompleted]);
 
-  const speakPhrase = (text) => {
-    const res = sounds.speak(text, selectedLanguage?.code || 'hi-IN', 0.9);
+  const speakPhrase = (text, phonetics = '') => {
+    const res = sounds.speak(text, selectedLanguage?.code || 'hi-IN', 0.9, phonetics);
     setVoiceWarning(res && res.ok && !res.hasVoice);
   };
 
@@ -132,7 +132,7 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
 
     if (conv.turns[0]?.speaker === 'partner') {
       const t = setTimeout(() => {
-        speakPhrase(conv.turns[0].text);
+        speakPhrase(conv.turns[0].text, getTurnPhonetics(conv.turns[0]));
       }, 350);
       timersRef.current.push(t);
     }
@@ -166,7 +166,7 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
       const next = activeConv.turns[nextTurn];
       if (next?.speaker === 'partner') {
         const t = setTimeout(() => {
-          speakPhrase(next.text);
+          speakPhrase(next.text, getTurnPhonetics(next));
         }, 300);
         timersRef.current.push(t);
       }
@@ -253,7 +253,9 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
 
       rec.onerror = (e) => {
         setIsListening(false);
-        if (e.error !== 'no-speech') {
+        if (e.error === 'no-speech') {
+          setSpeechError("Didn't hear anything — tap the mic to try again or pick a reply below.");
+        } else {
           setSpeechError('Microphone blocked or unavailable. Tap the best reply below to respond.');
         }
       };
@@ -316,7 +318,7 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
         {voiceWarning && (
           <div className="shrink-0 max-w-2xl w-full mx-auto px-4 pt-2">
             <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-1.5 text-center">
-              Tip: Native {selectedLanguage?.name} voice pack isn't installed on this device — read the phonetic guide below!
+              Playing phonetic audio — native {selectedLanguage?.name} voice isn't installed on this device.
             </p>
           </div>
         )}
@@ -370,12 +372,12 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
                         </p>
                         {bubblePhonetics && (
                           <p className="text-xs font-bold text-[#1cb0f6]">
-                            /{bubblePhonetics}/
+                            {bubblePhonetics}
                           </p>
                         )}
                       </div>
                       <button
-                        onClick={() => speakPhrase(bubbleText)}
+                        onClick={() => speakPhrase(bubbleText, bubblePhonetics)}
                         aria-label="Hear target pronunciation"
                         className="p-2.5 rounded-xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white cursor-pointer shrink-0 shadow-sm"
                         title="Hear Target Pronunciation"
@@ -425,7 +427,7 @@ export default function RoleplayView({ selectedLanguage, onAwardActivity, theme 
 
                 {isPartner && (
                   <button
-                    onClick={() => speakPhrase(bubbleText)}
+                    onClick={() => speakPhrase(bubbleText, bubblePhonetics)}
                     className="p-2 rounded-xl text-slate-400 hover:text-[#1cb0f6] transition cursor-pointer self-center"
                     title="Replay Audio"
                   >

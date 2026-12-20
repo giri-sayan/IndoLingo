@@ -139,7 +139,7 @@ export default function LanguageMatrixView({ selectedLanguage, theme = 'dark' })
 
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => sounds.speak(activeTranslation.text, selectedLanguage?.code || 'hi-IN')}
+                        onClick={() => sounds.speak(activeTranslation.text, selectedLanguage?.code || 'hi-IN', 0.9, activeTranslation.phonetics)}
                         className="p-2.5 rounded-2xl bg-[#a855f7]/10 text-[#a855f7] hover:bg-[#a855f7] hover:text-white transition cursor-pointer"
                         title="Listen active language"
                       >
@@ -193,7 +193,7 @@ export default function LanguageMatrixView({ selectedLanguage, theme = 'dark' })
                             </div>
 
                             <button
-                              onClick={() => sounds.speak(trans.text, lang.code)}
+                              onClick={() => sounds.speak(trans.text, lang.code, 0.9, trans.phonetics)}
                               className="p-2 rounded-xl text-slate-400 hover:text-[#a855f7] transition cursor-pointer shrink-0"
                             >
                               <Volume2 className="w-3.5 h-3.5" />

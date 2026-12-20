@@ -282,7 +282,7 @@ export default function SettingsModal({
                 </div>
                 <button
                   onClick={() => {
-                    const phrase = selectedLanguage?.greeting ? selectedLanguage.greeting.split('(')[0].trim() : 'नमस्ते';
+                    const phrase = selectedLanguage?.greeting || 'नमस्ते (Namaste)';
                     const code = selectedLanguage?.code || 'hi-IN';
                     sounds.speak(phrase, code);
                   }}
