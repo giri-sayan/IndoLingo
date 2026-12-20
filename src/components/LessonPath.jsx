@@ -12,8 +12,47 @@ import { sounds } from '../utils/audio';
 
 function DuoFilledStar({ className = "w-8 h-8" }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="currentColor">
-      <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+    <svg viewBox="0 0 28 28" className={className} fill="currentColor">
+      <path d="M14 2.8c.7 0 1.35.4 1.66 1.03l2.63 5.33 5.88.86c.7.1 1.28.59 1.5 1.26.22.67.04 1.41-.47 1.9l-4.25 4.15 1 5.85c.12.7-.17 1.4-.74 1.82-.57.41-1.33.47-1.95.14L14 22.38l-5.26 2.76c-.62.33-1.38.27-1.95-.14-.57-.42-.86-1.12-.74-1.82l1-5.85-4.25-4.15c-.51-.49-.69-1.23-.47-1.9.22-.67.8-1.16 1.5-1.26l5.88-.86 2.63-5.33A1.85 1.85 0 0 1 14 2.8z" />
+    </svg>
+  );
+}
+
+// Mathematically symmetric 6-segment elliptical orbit ring matching Duolingo's original geometry
+function DuoOrbitRing({ color }) {
+  const cx = 52;
+  const cy = 49;
+  const rx = 46;
+  const ry = 43;
+  const arcHalfDeg = 18.5; // 37° arc + 23° center-to-center gap = exact 60° symmetry
+  const sectorCenters = [-60, 0, 60, 120, 180, 240]; // gaps centered at 12:00, 2:00, 4:00, 6:00, 8:00, 10:00
+
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const pt = (deg) => [
+    (cx + rx * Math.cos(toRad(deg))).toFixed(2),
+    (cy + ry * Math.sin(toRad(deg))).toFixed(2)
+  ];
+
+  return (
+    <svg
+      className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[104px] h-[98px] pointer-events-none z-10"
+      viewBox="0 0 104 98"
+      fill="none"
+      aria-hidden="true"
+    >
+      {sectorCenters.map((center) => {
+        const [x1, y1] = pt(center - arcHalfDeg);
+        const [x2, y2] = pt(center + arcHalfDeg);
+        return (
+          <path
+            key={center}
+            d={`M ${x1} ${y1} A ${rx} ${ry} 0 0 1 ${x2} ${y2}`}
+            stroke={color}
+            strokeWidth="7.5"
+            strokeLinecap="round"
+          />
+        );
+      })}
     </svg>
   );
 }
@@ -393,8 +432,8 @@ export default function LessonPath({
               </button>
             </div>
 
-            {/* Stepping Stones S-Curve Path */}
-            <div className={`pt-14 pb-4 relative flex flex-col items-center gap-12 sm:gap-11 w-full overflow-visible ${selectedNode?.unit.id === unit.id ? 'z-50' : 'z-20'}`}>
+            {/* Stepping Stones S-Curve Path (no stacking context so only the open popover row sits above the nav bar) */}
+            <div className="pt-16 pb-4 relative flex flex-col items-center gap-12 sm:gap-11 w-full overflow-visible">
               {unitLessons.map((lesson, lessonIdx) => {
                 const isCompleted = !!completedLessons[lesson.id];
                 const isPrevCompleted = lessonIdx === 0
@@ -459,7 +498,7 @@ export default function LessonPath({
 
                       {/* Floating Duolingo START Bubble (ONLY when current and NO popover is open!) */}
                       {isCurrent && !selectedNode && (
-                        <div className="absolute -top-[46px] z-30 animate-bounce-subtle flex flex-col items-center pointer-events-none">
+                        <div className="absolute -top-[52px] z-30 animate-bounce-subtle flex flex-col items-center pointer-events-none">
                           <div className={`px-3 py-1 rounded-xl font-black text-[11px] uppercase tracking-wider shadow-md border-2 leading-tight ${
                             isDark
                               ? 'bg-[#18262d] border-[#38464f]'
@@ -475,76 +514,45 @@ export default function LessonPath({
                         </div>
                       )}
 
-                      {/* Duolingo Thick Segmented Progress Capsule Orbit Ring (frame_011s match) */}
-                      {isCurrent && (
-                        <svg
-                          className="absolute -inset-x-[17px] -top-[14px] -bottom-[20px] w-[calc(100%+34px)] h-[calc(100%+34px)] pointer-events-none z-10"
-                          viewBox="0 0 124 110"
-                          fill="none"
-                        >
-                          <ellipse
-                            cx="62"
-                            cy="55"
-                            rx="52"
-                            ry="45"
-                            stroke={isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)'}
-                            strokeWidth="7"
-                            strokeDasharray="40 16"
-                            strokeLinecap="round"
-                          />
-                          <ellipse
-                            cx="62"
-                            cy="55"
-                            rx="52"
-                            ry="45"
-                            stroke={unitTheme.hex}
-                            strokeWidth="7"
-                            strokeDasharray="40 16"
-                            strokeDashoffset="56"
-                            strokeLinecap="round"
-                          />
-                        </svg>
-                      )}
+                      {/* 3D Isometric True-Ellipse Puck + Exact Concentric 6-Segment Ring */}
+                      <div className="relative w-[70px] h-[64px] flex items-start justify-center">
+                        {isCurrent && <DuoOrbitRing color={unitTheme.hex} />}
 
-                      {/* 3D Isometric Elliptical Duolingo Puck Button */}
-                      <button
-                        onClick={() => handleNodeClick(lesson, unit)}
-                        className={`lesson-node-btn duo-node-base ${
-                          isLocked ? 'duo-node-locked' : `${unitTheme.nodeClass} text-white`
-                        } ${
-                          isCurrent
-                            ? 'w-[76px] h-[62px] sm:w-[82px] sm:h-[66px]'
-                            : 'w-[70px] h-[57px] sm:w-[76px] sm:h-[61px]'
-                        } relative z-20`}
-                        title={`${lesson.title} ${isLocked ? '(Click to unlock or study)' : ''}`}
-                      >
-                        {isCompleted ? (
-                          <DuoFilledCheck className="w-8 h-8 sm:w-9 sm:h-9" />
-                        ) : isCurrent ? (
-                          isExam ? (
-                            <DuoFilledTrophy className="w-8 h-8 sm:w-9 sm:h-9" />
+                        <button
+                          onClick={() => handleNodeClick(lesson, unit)}
+                          className={`lesson-node-btn duo-node-base ${
+                            isLocked ? 'duo-node-locked' : `${unitTheme.nodeClass} text-white`
+                          } w-[70px] h-[56px] relative z-20`}
+                          title={`${lesson.title} ${isLocked ? '(Click to unlock or study)' : ''}`}
+                        >
+                          {isCompleted ? (
+                            <DuoFilledCheck className="w-8 h-8" />
+                          ) : isCurrent ? (
+                            isExam ? (
+                              <DuoFilledTrophy className="w-8 h-8" />
+                            ) : isListening ? (
+                              <DuoFilledHeadphones className="w-8 h-8" />
+                            ) : (
+                              <DuoFilledStar className="w-9 h-9" />
+                            )
                           ) : isListening ? (
-                            <DuoFilledHeadphones className="w-8 h-8 sm:w-9 sm:h-9" />
+                            <DuoFilledHeadphones className="w-7 h-7" />
+                          ) : isExam ? (
+                            <DuoFilledTrophy className="w-7 h-7" />
+                          ) : isReading ? (
+                            <DuoFilledBook className="w-7 h-7" />
                           ) : (
-                            <DuoFilledStar className="w-8 h-8 sm:w-9 sm:h-9" />
-                          )
-                        ) : isListening ? (
-                          <DuoFilledHeadphones className="w-7 h-7 sm:w-8 sm:h-8" />
-                        ) : isExam ? (
-                          <DuoFilledTrophy className="w-7 h-7 sm:w-8 sm:h-8" />
-                        ) : isReading ? (
-                          <DuoFilledBook className="w-7 h-7 sm:w-8 sm:h-8" />
-                        ) : (
-                          <DuoFilledStar className="w-7 h-7 sm:w-8 sm:h-8" />
-                        )}
-                      </button>
+                            <DuoFilledStar className="w-8 h-8" />
+                          )}
+                        </button>
+                      </div>
                     </div>
 
                     {/* Iconic Duolingo Lesson Popover Card (Centered & Never Bleeds) */}
                     {isPopoverOpen && (
                       <div
                         className={`lesson-popover-card absolute left-1/2 -translate-x-1/2 z-50 w-[310px] max-w-[calc(100vw-2rem)] select-none pointer-events-auto ${
-                          openAbove ? 'bottom-[calc(100%+14px)]' : 'top-[calc(100%+14px)]'
+                          openAbove ? 'bottom-[calc(100%+20px)]' : 'top-[calc(100%+20px)]'
                         }`}
                       >
                         {/* Top caret pointing UP at node when popover is below */}
@@ -619,7 +627,7 @@ export default function LessonPath({
               })}
 
               {/* Inline End-of-Unit Treasure Chest directly on the S-Curve (frame_151s match) */}
-              <div className="relative pt-1 flex justify-center w-full">
+              <div className="relative z-10 pt-1 flex justify-center w-full">
                 {(() => {
                   const isClaimed = !!completedLessons[`chest_${unit.id}`];
                   const chestOffset = ['translate-x-0', '-translate-x-12 sm:-translate-x-16', 'translate-x-0', 'translate-x-12 sm:translate-x-16'][unitLessons.length % 4];
