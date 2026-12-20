@@ -4,7 +4,6 @@ import {
   ChevronDown,
   Lock,
   Unlock,
-  Sparkles,
   BookOpen
 } from 'lucide-react';
 import Mascot from './Mascot';
@@ -214,10 +213,6 @@ export default function LessonPath({
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
-
-  const courseLessons = selectedLanguage.units?.flatMap(u => u.lessons || []) || [];
-  const completedCourseLessonsCount = courseLessons.filter(l => completedLessons[l.id]).length;
-  const isCourseGraduated = courseLessons.length > 0 && completedCourseLessonsCount >= courseLessons.length;
 
   const handleNodeClick = (lesson, unit) => {
     sounds.playPop();
@@ -689,42 +684,6 @@ export default function LessonPath({
           </div>
         );
       })}
-
-      {/* Duolingo Course Completion Milestone Trophy */}
-      <div className={`relative mt-8 p-6 sm:p-8 rounded-3xl shadow-xl border-2 text-center space-y-4 overflow-hidden ${
-        isDark
-          ? 'bg-gradient-to-br from-[#18262d] to-[#131f24] text-white border-[#38464f]'
-          : 'bg-gradient-to-br from-amber-50 via-white to-emerald-50 text-slate-800 border-slate-200'
-      }`}>
-        <div className="flex justify-center -mt-12 sm:-mt-14">
-          <div className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-tr from-[#ffc800] to-[#ffd900] border-4 shadow-xl flex items-center justify-center text-4xl sm:text-5xl animate-bounce ${
-            isDark ? 'border-[#18262d]' : 'border-white'
-          }`}>
-            🏆
-          </div>
-        </div>
-        <div>
-          <span className="text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-[#58cc02]/20 text-[#58cc02]">
-            {isCourseGraduated ? 'Course Completed! ✓' : 'Course Milestone'}
-          </span>
-          <h3 className="text-2xl sm:text-3xl font-black mt-2 text-slate-900 dark:text-white">
-            {selectedLanguage.name} Champion
-          </h3>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-300 font-semibold max-w-md mx-auto mt-1 leading-relaxed">
-            {isCourseGraduated
-              ? `You've completed every milestone unit in ${selectedLanguage.name}! Keep practicing to stay sharp.`
-              : `Complete units in ${selectedLanguage.name} to unlock the permanent Course Champion Trophy!`}
-          </p>
-        </div>
-        <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <div className={`px-6 py-3 rounded-2xl border text-xs font-black uppercase tracking-wider flex items-center gap-2 ${
-            isDark ? 'bg-[#20333d] border-[#2b3e48] text-slate-300' : 'bg-white border-slate-200 text-slate-600'
-          }`}>
-            <Sparkles className="w-4 h-4 text-[#ffc800]" />
-            <span>{completedCourseLessonsCount} / {courseLessons.length} Lessons Finished</span>
-          </div>
-        </div>
-      </div>
 
       {/* Floating Scroll to Active Node Button (shown when active lesson is off-screen) */}
       {scrollDir && (

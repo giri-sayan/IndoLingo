@@ -34,8 +34,6 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
   const isNight = (currentHour >= 22 && completedLessonsCount > 0) ? 1 : 0;
   const isWeekend = ([0, 6].includes(new Date().getDay()) && completedLessonsCount > 0) ? 1 : 0;
 
-  const langKey = selectedLanguage?.id || 'hindi';
-
   const achievements = [
     { id: 'wildfire', title: 'Wildfire', description: 'Reach a 3 day streak', icon: '🔥', current: streak, max: 3, levels: [3, 7, 14, 30, 50, 100, 365] },
     { id: 'xp_scholar', title: 'XP Scholar', description: 'Earn 500 Total XP', icon: '⚡', current: totalXP, max: 500, levels: [100, 500, 1000, 5000] },
@@ -45,7 +43,6 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
     { id: 'night', title: 'Night Owl', description: 'Complete a lesson after 10pm', icon: '🦉', current: isNight, max: 1, levels: [1, 5] },
     { id: 'weekend', title: 'Weekend Warrior', description: 'Complete a lesson on the weekend', icon: '⚔️', current: isWeekend, max: 1, levels: [1, 5] },
     { id: 'polyglot', title: 'Polyglot Explorer', description: 'Practice across multiple Indian languages', icon: '🌍', current: activeCoursesCount, max: 2, levels: [2, 3, 5, 9] },
-    { id: `master_${langKey}`, title: `${selectedLanguage?.name || 'Language'} Champion`, description: `Finish lessons in ${selectedLanguage?.name || 'language'}`, icon: '🏆', current: completedLessonsCount, max: 8, levels: [1, 4, 8, 25] },
   ];
 
   return (
