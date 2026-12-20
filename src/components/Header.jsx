@@ -66,9 +66,9 @@ export default function Header({
 
       {/* 1. DUOLINGO TOP COURSE TABS (GERMAN / CHESS / ENGLISH MATCH) */}
       <div className={`w-full border-b px-3 sm:px-4 xl:px-5 pt-2 pb-1 flex items-center justify-between gap-2 xl:gap-3 transition-colors ${
-        isDark ? 'bg-[#0e161b] border-[#202f36]' : 'bg-slate-50 border-slate-200'
+        isDark ? 'bg-[#0a1217] border-[#202f36]' : 'bg-slate-50 border-slate-200'
       }`}>
-        <div className="overflow-x-auto no-scrollbar flex items-center gap-4 sm:gap-5 min-[1240px]:gap-6 text-[11px] min-[1240px]:text-xs font-black uppercase tracking-wider overscroll-contain min-w-0 flex-1">
+        <div className="overflow-x-auto no-scrollbar flex items-center gap-4 sm:gap-5 min-[1240px]:gap-6 pr-6 lg:pr-0 [mask-image:linear-gradient(to_right,black_88%,transparent)] lg:[mask-image:none] text-[11px] min-[1240px]:text-xs font-black uppercase tracking-wider overscroll-contain min-w-0 flex-1">
           {allLanguages && allLanguages.length > 0 ? (
             allLanguages.map((lang) => {
               const isSelected = lang.id === selectedLanguage.id;

@@ -687,6 +687,9 @@ export default function App() {
           equippedOutfit={equippedOutfit}
           theme={theme}
           gems={gems}
+          completedLessonsCount={completedLessonsCount}
+          dailyStats={dailyStats}
+          dailyGoalXP={dailyGoalXP}
           onRefillHearts={handleRefillHearts}
           onPracticeHeart={handlePracticeHeart}
           onOpenShop={() => {

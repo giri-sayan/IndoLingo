@@ -48,7 +48,7 @@ export default function AksharaTrainer({
   return (
     <div className="space-y-4">
       {/* Practice Hub Single-Row Sub-Navigation Strip */}
-      <div className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 rounded-2xl border-2 ${
+      <div className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 pr-6 sm:pr-1 [mask-image:linear-gradient(to_right,black_90%,transparent)] sm:[mask-image:none] rounded-2xl border-2 ${
         isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-slate-100 border-slate-200'
       }`}>
         {[

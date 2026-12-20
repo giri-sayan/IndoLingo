@@ -237,7 +237,7 @@ export default function LessonPath({
     <div className="space-y-6 pb-32 max-w-xl xl:max-w-[600px] mx-auto select-none relative w-full">
       {/* Compact Course Progress & Quick Jump Bar */}
       <div className="flex flex-row items-center justify-between gap-2 py-0.5">
-        <div className="flex flex-nowrap items-center gap-1.5 flex-1 min-w-0 overflow-x-auto no-scrollbar py-0.5 pr-4 [mask-image:linear-gradient(to_right,black_88%,transparent)] sm:[mask-image:none]">
+        <div className="flex flex-nowrap items-center gap-1.5 flex-1 min-w-0 overflow-x-auto no-scrollbar py-0.5 pr-6 [mask-image:linear-gradient(to_right,black_80%,transparent)] sm:[mask-image:none]">
           {selectedLanguage.units.map((u, i) => {
             const uLessons = u.lessons || [];
             const uDone = uLessons.length > 0 && uLessons.every(l => completedLessons[l.id]);
@@ -394,7 +394,7 @@ export default function LessonPath({
             </div>
 
             {/* Stepping Stones S-Curve Path */}
-            <div className={`pt-11 pb-4 relative flex flex-col items-center gap-6 w-full overflow-visible ${selectedNode?.unit.id === unit.id ? 'z-50' : 'z-20'}`}>
+            <div className={`pt-14 pb-4 relative flex flex-col items-center gap-12 sm:gap-11 w-full overflow-visible ${selectedNode?.unit.id === unit.id ? 'z-50' : 'z-20'}`}>
               {unitLessons.map((lesson, lessonIdx) => {
                 const isCompleted = !!completedLessons[lesson.id];
                 const isPrevCompleted = lessonIdx === 0
@@ -432,23 +432,26 @@ export default function LessonPath({
                   <div
                     key={lesson.id}
                     id={`lesson-row-${lesson.id}`}
-                    className={`relative w-full flex flex-col items-center justify-center ${isPopoverOpen ? 'z-50' : 'z-20'}`}
+                    className={`relative w-full flex flex-col items-center justify-center ${
+                      isPopoverOpen ? 'z-50' : isCurrent && !selectedNode ? 'z-30' : 'z-20'
+                    }`}
                   >
                     {/* Node container with zigzag translation offset */}
                     <div
                       id={isCurrent ? 'active-lesson-node' : `lesson-node-${lesson.id}`}
                       className={`relative flex items-center justify-center transition-transform ${offsetClass}`}
                     >
-                      {/* Side Companion Mascot Silhouette (Exact Duolingo S-Curve Placement) */}
+                      {/* Side Companion Mascot Silhouette (Exact Duolingo S-Curve Placement on Mobile & Desktop) */}
                       {lessonIdx === 2 && (
-                        <div className={`hidden sm:flex absolute left-[calc(100%+2.25rem)] -top-2 z-10 flex-col items-center select-none transition pointer-events-none ${
+                        <div className={`flex absolute left-[calc(100%+1.35rem)] sm:left-[calc(100%+2.25rem)] -top-2 z-10 flex-col items-center select-none transition pointer-events-none ${
                           isUnitCompleted ? 'opacity-100' : 'opacity-45 grayscale'
                         }`}>
                           <div className="relative flex flex-col items-center">
-                            <Mascot mood={isUnitCompleted ? 'cheering' : 'idle'} size={54} outfit={equippedOutfit} />
-                            <div className={`w-12 h-3 rounded-full -mt-1.5 ${isDark ? 'bg-[#1d2c33]' : 'bg-slate-200/80'}`} />
+                            <Mascot mood={isUnitCompleted ? 'cheering' : 'idle'} size={48} className="sm:hidden" outfit={equippedOutfit} />
+                            <Mascot mood={isUnitCompleted ? 'cheering' : 'idle'} size={54} className="hidden sm:flex" outfit={equippedOutfit} />
+                            <div className={`w-10 sm:w-12 h-2.5 sm:h-3 rounded-full -mt-1.5 ${isDark ? 'bg-[#1d2c33]' : 'bg-slate-200/80'}`} />
                           </div>
-                          <div className={`flex items-center gap-1 mt-1 text-xs ${isUnitCompleted ? 'text-[#ffc800]' : 'text-slate-500'}`}>
+                          <div className={`flex items-center gap-1 mt-1 text-[10px] sm:text-xs ${isUnitCompleted ? 'text-[#ffc800]' : 'text-slate-500'}`}>
                             <span>★</span><span>★</span><span>★</span>
                           </div>
                         </div>
@@ -456,15 +459,15 @@ export default function LessonPath({
 
                       {/* Floating Duolingo START Bubble (ONLY when current and NO popover is open!) */}
                       {isCurrent && !selectedNode && (
-                        <div className="absolute -top-11 z-30 animate-bounce flex flex-col items-center pointer-events-none">
-                          <div className={`px-3.5 py-1.5 rounded-xl font-black text-xs uppercase tracking-wider shadow-md border-2 ${
+                        <div className="absolute -top-[46px] z-30 animate-bounce-subtle flex flex-col items-center pointer-events-none">
+                          <div className={`px-3 py-1 rounded-xl font-black text-[11px] uppercase tracking-wider shadow-md border-2 leading-tight ${
                             isDark
                               ? 'bg-[#18262d] border-[#38464f]'
                               : 'bg-white border-slate-200'
                           } ${unitTheme.text}`}>
                             START
                           </div>
-                          <div className={`w-2.5 h-2.5 rotate-45 -mt-1.5 border-r-2 border-b-2 ${
+                          <div className={`w-2 h-2 rotate-45 -mt-1 border-r-2 border-b-2 ${
                             isDark
                               ? 'bg-[#18262d] border-[#38464f]'
                               : 'bg-white border-slate-200'
@@ -472,32 +475,32 @@ export default function LessonPath({
                         </div>
                       )}
 
-                      {/* Duolingo Thick Segmented Progress Capsule Orbit Ring (frame_007s match) */}
+                      {/* Duolingo Thick Segmented Progress Capsule Orbit Ring (frame_011s match) */}
                       {isCurrent && (
                         <svg
-                          className="absolute -inset-3.5 w-[calc(100%+28px)] h-[calc(100%+28px)] pointer-events-none z-10"
-                          viewBox="0 0 116 98"
+                          className="absolute -inset-x-[17px] -top-[14px] -bottom-[20px] w-[calc(100%+34px)] h-[calc(100%+34px)] pointer-events-none z-10"
+                          viewBox="0 0 124 110"
                           fill="none"
                         >
                           <ellipse
-                            cx="58"
-                            cy="49"
-                            rx="50"
-                            ry="42"
+                            cx="62"
+                            cy="55"
+                            rx="52"
+                            ry="45"
                             stroke={isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)'}
-                            strokeWidth="6.5"
-                            strokeDasharray="36 16"
+                            strokeWidth="7"
+                            strokeDasharray="40 16"
                             strokeLinecap="round"
                           />
                           <ellipse
-                            cx="58"
-                            cy="49"
-                            rx="50"
-                            ry="42"
+                            cx="62"
+                            cy="55"
+                            rx="52"
+                            ry="45"
                             stroke={unitTheme.hex}
-                            strokeWidth="6.5"
-                            strokeDasharray="36 16"
-                            strokeDashoffset="52"
+                            strokeWidth="7"
+                            strokeDasharray="40 16"
+                            strokeDashoffset="56"
                             strokeLinecap="round"
                           />
                         </svg>
@@ -526,13 +529,13 @@ export default function LessonPath({
                             <DuoFilledStar className="w-8 h-8 sm:w-9 sm:h-9" />
                           )
                         ) : isListening ? (
-                          <DuoFilledHeadphones className={`w-7 h-7 sm:w-8 sm:h-8 ${isLocked ? 'opacity-60' : ''}`} />
+                          <DuoFilledHeadphones className="w-7 h-7 sm:w-8 sm:h-8" />
                         ) : isExam ? (
-                          <DuoFilledTrophy className={`w-7 h-7 sm:w-8 sm:h-8 ${isLocked ? 'opacity-60' : ''}`} />
+                          <DuoFilledTrophy className="w-7 h-7 sm:w-8 sm:h-8" />
                         ) : isReading ? (
-                          <DuoFilledBook className={`w-7 h-7 sm:w-8 sm:h-8 ${isLocked ? 'opacity-60' : ''}`} />
+                          <DuoFilledBook className="w-7 h-7 sm:w-8 sm:h-8" />
                         ) : (
-                          <DuoFilledStar className={`w-7 h-7 sm:w-8 sm:h-8 ${isLocked ? 'opacity-60' : ''}`} />
+                          <DuoFilledStar className="w-7 h-7 sm:w-8 sm:h-8" />
                         )}
                       </button>
                     </div>
@@ -560,7 +563,7 @@ export default function LessonPath({
                               </h3>
                               <p className="text-xs font-bold text-white/85 mt-0.5">
                                 {isLocked
-                                  ? 'Pass this lesson to unlock prior units'
+                                  ? 'Skip ahead by passing this test'
                                   : `Lesson ${lessonIdx + 1} of ${unitLessons.length}`}
                               </p>
                             </div>

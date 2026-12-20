@@ -411,28 +411,37 @@ export default function MistakesInboxView({
             {activeMistakes.map((m, idx) => (
               <div
                 key={m.id || idx}
-                className="px-4 py-3.5 flex items-center justify-between gap-3"
+                onClick={() => sounds.speak(m.nativeWord || m.answer, selectedLanguage?.code || 'hi-IN')}
+                className={`px-4 py-3.5 flex items-center justify-between gap-3 cursor-pointer transition ${
+                  isDark ? 'hover:bg-[#20333d]/60' : 'hover:bg-slate-50'
+                }`}
               >
-                <div className="flex items-start gap-3 min-w-0">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#ff4b4b] mt-1.5 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-base font-black text-slate-900 dark:text-white leading-snug break-words">
-                      {m.nativeWord || m.answer}
-                    </p>
-                    <p className="text-xs font-bold text-slate-400 mt-0.5 break-words">
-                      {m.prompt || 'Vocabulary question'}
-                    </p>
-                  </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                    {Array.isArray(m.originalOptions) && m.originalOptions.length >= 2 ? 'Multiple choice' : 'Practice mistake'}
+                  </p>
+                  <p className="text-base font-black text-slate-900 dark:text-white leading-snug break-words mt-0.5">
+                    {m.nativeWord || m.answer}
+                  </p>
+                  <p className="text-xs font-bold text-slate-400 mt-0.5 break-words">
+                    {m.roman ? `${m.roman} • ` : ''}{m.meaning && m.meaning !== m.prompt ? m.meaning : (m.prompt || 'Vocabulary question')}
+                  </p>
                 </div>
 
-                <button
-                  onClick={() => sounds.speak(m.nativeWord || m.answer, selectedLanguage?.code || 'hi-IN')}
-                  aria-label={`Listen to ${m.nativeWord || m.answer}`}
-                  title="Listen"
-                  className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#20333d] text-[#1cb0f6] hover:bg-slate-200 dark:hover:bg-[#2b3e48] transition cursor-pointer shrink-0"
-                >
-                  <Volume2 className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      sounds.speak(m.nativeWord || m.answer, selectedLanguage?.code || 'hi-IN');
+                    }}
+                    aria-label={`Listen to ${m.nativeWord || m.answer}`}
+                    title="Listen"
+                    className="p-2 rounded-xl bg-slate-100 dark:bg-[#20333d] text-[#1cb0f6] hover:bg-slate-200 dark:hover:bg-[#2b3e48] transition cursor-pointer shrink-0"
+                  >
+                    <Volume2 className="w-4 h-4" />
+                  </button>
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#ff4b4b] shrink-0" />
+                </div>
               </div>
             ))}
           </div>

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Heart, Volume2, CheckCircle2, XCircle, Keyboard, Share2, Timer, Turtle, Check, Target } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import Mascot from './Mascot';
+import CourseFlagIcon from './CourseFlagIcon';
 import { sounds } from '../utils/audio';
 
 function normalizeTypedAnswer(str) {
@@ -41,16 +42,27 @@ function transliterateIndic(str) {
         const nextOff = nextBlk !== undefined ? nextCp - nextBlk : -1;
         const hasMatraNext = nextOff !== -1 && matras[nextOff] !== undefined;
         const isLast = i === chars.length - 1;
-        if (!hasMatraNext && !isLast) out += 'a';
+        // Dravidian scripts (Tamil/Telugu/Kannada/Malayalam) write pure word-final consonants with virama/pulli,
+        // so bare word-final consonants retain the inherent 'a' (e.g. மிக்க -> mikka, ಕನ್ನಡ -> kannada).
+        if (!hasMatraNext && (!isLast || blk >= 0x0B80)) out += 'a';
       }
     }
-    return out;
+    const isTamilWord = [...w].some(ch => {
+      const cp = ch.codePointAt(0);
+      return cp >= 0x0B80 && cp <= 0x0BFF;
+    });
+    return isTamilWord ? out.replace(/ngk/g, 'ng') : out;
   }).join(' ');
 }
 
 function formatPromptByPhonetics(prompt, showTransliteration, q) {
-  if (!prompt || showTransliteration) return prompt;
-  let out = prompt
+  if (!prompt) return prompt;
+  let out = prompt;
+  if (q?.type === 'sentence-builder') {
+    out = out.replace(/^(Build|Translate)\s*:\s*/i, '');
+  }
+  if (showTransliteration) return out.trim();
+  out = out
     .replace(/(['"][^'"]*[\u0900-\u0D7F][^'"]*['"])\s*\([A-Za-z0-9\s,'’"?!.-]+\)/g, '$1')
     .replace(/([\u0900-\u0D7F]+)\s*\([A-Za-z0-9\s,'’"?!.-]+\)/g, '$1');
   if (q?.type === 'sentence-builder') {
@@ -125,6 +137,9 @@ export default function LessonModal({
   equippedOutfit = 'default',
   theme = 'light',
   gems = 0,
+  completedLessonsCount = 0,
+  dailyStats = { xp: 0, lessons: 0, comboXp: 0 },
+  dailyGoalXP = 20,
   onRefillHearts,
   onOpenShop,
   onPracticeHeart
@@ -155,6 +170,8 @@ export default function LessonModal({
   const [showExplainAnswer, setShowExplainAnswer] = useState(false);
   const [activeHintIdx, setActiveHintIdx] = useState(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(45);
+  const [completionStep, setCompletionStep] = useState(1); // 1: High scorer, 2: Course score, 3: +1 Quest Point
+  const [preCompletionScore, setPreCompletionScore] = useState(completedLessonsCount);
   const lessonStartRef = useRef(0);
 
   // Reset or initialize question queue on lesson change
@@ -163,6 +180,8 @@ export default function LessonModal({
       setQuestionsList([...lesson.questions]);
       setCurrentIdx(0);
       setIsReviewStage(false);
+      setCompletionStep(1);
+      setPreCompletionScore(Math.max(1, completedLessonsCount || 0));
       lessonStartRef.current = Date.now();
       resetQuestionState();
       if (hearts <= 0) {
@@ -409,6 +428,13 @@ export default function LessonModal({
           }
         } else if (status === 'correct' || status === 'wrong') {
           handleContinue();
+        } else if (status === 'completed') {
+          if (completionStep < 3) {
+            sounds.playPop();
+            setCompletionStep(prev => prev + 1);
+          } else {
+            onClose();
+          }
         }
       } else if (tag !== 'input' && tag !== 'textarea' && status === 'idle' && (currentQ?.type === 'multiple-choice' || currentQ?.type === 'listening' || currentQ?.type === 'fill-blank')) {
         const num = parseInt(e.key, 10);
@@ -422,7 +448,7 @@ export default function LessonModal({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, status, currentQ, selectedOption, selectedSentenceWords, useTypingMode, typedSentence, matchedPairs, showQuitConfirm, handleCheckAnswer, handleContinue]);
+  }, [isOpen, status, completionStep, onClose, currentQ, selectedOption, selectedSentenceWords, useTypingMode, typedSentence, matchedPairs, showQuitConfirm, handleCheckAnswer, handleContinue]);
 
   if (!isOpen || !lesson) return null;
 
@@ -550,8 +576,8 @@ export default function LessonModal({
       {/* Main Interactive Stage */}
       <div className="flex-1 max-w-2xl mx-auto w-full px-4 sm:px-8 py-4 sm:py-6 flex flex-col justify-between sm:justify-center overflow-y-auto no-scrollbar overscroll-contain">
 
-        {/* COMPLETED SUCCESS SCREEN (Exact Duolingo High Scorer 3-Card Split: frame_310s) */}
-        {status === 'completed' && (
+        {/* COMPLETED 3-BEAT CELEBRATION SEQUENCE (Exact Duolingo Match: frame_310s -> frame_314s -> frame_318s) */}
+        {status === 'completed' && completionStep === 1 && (
           <div className="text-center space-y-6 py-4 my-auto animate-in zoom-in-95 duration-300 max-w-lg mx-auto w-full">
             <div className="flex justify-center">
               <Mascot mood="cheering" size={145} outfit={equippedOutfit} />
@@ -649,7 +675,10 @@ export default function LessonModal({
               </button>
 
               <button
-                onClick={onClose}
+                onClick={() => {
+                  sounds.playPop();
+                  setCompletionStep(2);
+                }}
                 className="flex-1 py-4 px-6 rounded-2xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white font-black text-base uppercase tracking-wider shadow-[0_4px_0_#127aa8] active:translate-y-1 active:shadow-none transition cursor-pointer flex items-center justify-center gap-2"
               >
                 <span>CLAIM XP</span>
@@ -657,6 +686,163 @@ export default function LessonModal({
             </div>
           </div>
         )}
+
+        {/* BEAT 2: COURSE SCORE PROGRESS (frame_314s match) */}
+        {status === 'completed' && completionStep === 2 && (() => {
+          const courseTotal = selectedLanguage?.units?.reduce((acc, u) => acc + (u.lessons?.length || 0), 0) || 24;
+          const levelNow = Math.max(1, completedLessonsCount || preCompletionScore || 1);
+          const pct = Math.min(100, Math.max(18, Math.round((levelNow / Math.max(1, courseTotal)) * 100)));
+          return (
+            <div className="text-center space-y-6 py-4 my-auto animate-in fade-in zoom-in-95 duration-300 max-w-md mx-auto w-full">
+              <div className="flex justify-center">
+                <Mascot mood="happy" size={140} outfit={equippedOutfit} />
+              </div>
+
+              <div className="flex items-center justify-center gap-4">
+                <CourseFlagIcon language={selectedLanguage} className="w-16 h-11 rounded-xl shadow-md" emojiClassName="text-5xl leading-none" />
+                <span className="text-5xl sm:text-6xl font-black tracking-tight tabular-nums">
+                  {levelNow}
+                </span>
+              </div>
+
+              <div className="space-y-3 px-2">
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-black text-slate-400 tabular-nums">{levelNow}</span>
+                  <div className={`flex-1 h-4 rounded-full overflow-hidden relative ${isDark ? 'bg-[#2b3e48]' : 'bg-slate-200'}`}>
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#58cc02] to-[#78e02a] transition-all duration-700 relative flex items-center justify-end pr-1"
+                      style={{ width: `${pct}%` }}
+                    >
+                      <span className="w-2 h-2 rounded-full bg-white shadow-[0_0_8px_#ffffff]" />
+                    </div>
+                  </div>
+                  <span className="text-sm font-black text-slate-400 tabular-nums">{courseTotal}</span>
+                </div>
+                <p className={`text-sm font-bold ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                  {isFlawlessRun
+                    ? `Flawless finish! Keep roaring in ${selectedLanguage?.name || 'your course'}!`
+                    : `You're building real momentum in ${selectedLanguage?.name || 'your course'}!`}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3 pt-4 w-full">
+                <button
+                  onClick={() => {
+                    sounds.playPop();
+                    if (navigator.share) {
+                      navigator.share({
+                        title: 'IndoLingo Progress',
+                        text: `I reached level ${levelNow} in ${selectedLanguage.name} on IndoLingo!`,
+                        url: window.location.origin
+                      }).catch(() => {});
+                    } else if (navigator?.clipboard?.writeText) {
+                      navigator.clipboard.writeText(`I reached level ${levelNow} in ${selectedLanguage.name} on IndoLingo!`);
+                      setCopiedShare(true);
+                      setTimeout(() => setCopiedShare(false), 2000);
+                    }
+                  }}
+                  aria-label="Share Course Progress"
+                  className={`w-14 h-14 rounded-2xl border-2 border-b-4 flex items-center justify-center shrink-0 transition active:translate-y-0.5 cursor-pointer ${
+                    isDark
+                      ? 'bg-[#18262d] hover:bg-[#20333d] border-[#2b3e48] text-[#1cb0f6]'
+                      : 'bg-white hover:bg-slate-50 border-slate-200 text-[#1cb0f6]'
+                  }`}
+                >
+                  {copiedShare ? <Check className="w-6 h-6 text-[#58cc02] stroke-[3]" /> : <Share2 className="w-6 h-6 stroke-[2.5]" />}
+                </button>
+                <button
+                  onClick={() => {
+                    sounds.playPop();
+                    setCompletionStep(3);
+                  }}
+                  className="flex-1 py-4 px-6 rounded-2xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white font-black text-base uppercase tracking-wider shadow-[0_4px_0_#127aa8] active:translate-y-1 active:shadow-none transition cursor-pointer"
+                >
+                  CONTINUE
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* BEAT 3: +1 QUEST POINT! (frame_318s match) */}
+        {status === 'completed' && completionStep === 3 && (() => {
+          const xpCur = Math.min(dailyGoalXP, dailyStats?.xp || 0);
+          const lesCur = Math.min(2, dailyStats?.lessons || 0);
+          const cmbCur = Math.min(15, dailyStats?.comboXp || 0);
+          const doneDaily = (xpCur >= dailyGoalXP ? 1 : 0) + (lesCur >= 2 ? 1 : 0) + (cmbCur >= 15 ? 1 : 0);
+          const monthPts = Math.min(25, Math.max(1, completedLessonsCount + doneDaily));
+          const monthName = new Date().toLocaleString('en-US', { month: 'long' });
+          const rows = [
+            { label: `Earn ${dailyGoalXP} XP`, cur: xpCur, tgt: dailyGoalXP, body: '#b45309', lid: '#d97706' },
+            { label: 'Complete 2 lessons', cur: lesCur, tgt: 2, body: '#0284c7', lid: '#38bdf8' },
+            { label: 'Earn 15 Combo XP', cur: cmbCur, tgt: 15, body: '#dc2626', lid: '#f59e0b' }
+          ];
+          return (
+            <div className="space-y-5 py-4 my-auto animate-in fade-in zoom-in-95 duration-300 max-w-md mx-auto w-full">
+              <h2 className="text-2xl sm:text-3xl font-black text-center text-[#d946ef] tracking-tight">
+                +1 Quest Point!
+              </h2>
+
+              <div className={`rounded-2xl border-2 divide-y overflow-hidden ${
+                isDark ? 'bg-[#18262d] border-[#2b3e48] divide-[#202f36]' : 'bg-white border-slate-200 divide-slate-100'
+              }`}>
+                {rows.map((r) => {
+                  const pct = Math.min(100, Math.round((r.cur / Math.max(1, r.tgt)) * 100));
+                  return (
+                    <div key={r.label} className="px-4 py-3.5 flex items-center justify-between gap-3">
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <p className="text-sm font-black truncate">{r.label}</p>
+                        <div className={`relative h-5 rounded-full overflow-hidden flex items-center justify-center ${
+                          isDark ? 'bg-[#2b3e48]' : 'bg-slate-200'
+                        }`}>
+                          {pct > 0 && (
+                            <div
+                              className="absolute left-0 top-0 bottom-0 rounded-full bg-[#e040fb] transition-all duration-500"
+                              style={{ width: `${pct}%` }}
+                            />
+                          )}
+                          <span className={`relative z-10 text-[11px] font-black ${
+                            pct > 45 || isDark ? 'text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.65)]' : 'text-slate-600'
+                          }`}>
+                            {r.cur} / {r.tgt}
+                          </span>
+                        </div>
+                      </div>
+                      <svg viewBox="0 0 48 48" className={`w-10 h-10 shrink-0 ${r.cur >= r.tgt ? 'animate-bounce' : 'opacity-85'}`}>
+                        <rect x="6" y="18" width="36" height="22" rx="4" fill={r.body} />
+                        <path d="M4 19 C4 10 44 10 44 19 Z" fill={r.lid} />
+                        <rect x="13" y="13" width="4" height="27" fill="#fef08a" />
+                        <rect x="31" y="13" width="4" height="27" fill="#fef08a" />
+                        <rect x="20" y="17" width="8" height="8" rx="2" fill="#fef08a" />
+                      </svg>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className={`rounded-2xl border-2 px-4 py-3.5 flex items-center justify-between gap-3 ${
+                isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
+              }`}>
+                <div>
+                  <p className="text-base font-black">{monthName} Quest</p>
+                  <p className="text-sm font-black text-[#e040fb] tabular-nums">{monthPts} / 25</p>
+                </div>
+                <div className={`w-14 h-14 rounded-full border-2 border-[#e040fb] flex items-center justify-center overflow-hidden shrink-0 ${
+                  isDark ? 'bg-[#2a173b]' : 'bg-purple-50'
+                }`}>
+                  <Mascot mood="cheering" size={44} outfit={equippedOutfit} />
+                </div>
+              </div>
+
+              <button
+                onClick={onClose}
+                className="w-full py-4 px-6 rounded-2xl bg-[#1cb0f6] hover:bg-[#1899d6] text-white font-black text-base uppercase tracking-wider shadow-[0_4px_0_#127aa8] active:translate-y-1 active:shadow-none transition cursor-pointer"
+              >
+                CONTINUE
+              </button>
+            </div>
+          );
+        })()}
 
         {/* FAILED / OUT OF HEARTS SCREEN */}
         {status === 'failed' && (
@@ -803,7 +989,7 @@ export default function LessonModal({
 
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="min-w-0 flex-1 space-y-1">
-                          <div className="text-base sm:text-lg font-bold leading-relaxed flex flex-wrap items-baseline gap-x-0.5">
+                          <div className="text-base sm:text-lg font-bold leading-relaxed flex flex-wrap items-baseline">
                             {promptTokens.map((tok, tIdx) => {
                               if (!tok.hint) {
                                 return <span key={tIdx} className="whitespace-pre-wrap">{tok.text}</span>;
@@ -1086,7 +1272,7 @@ export default function LessonModal({
                           key={idx}
                           onClick={() => handlePairClick('left', p)}
                           disabled={isMatched || status !== 'idle'}
-                          className={`w-full py-3.5 px-3 rounded-2xl border-2 border-b-4 text-center font-bold text-sm sm:text-base break-words transition-all cursor-pointer ${
+                          className={`relative w-full py-3.5 px-3 rounded-2xl border-2 border-b-4 text-center font-bold text-sm sm:text-base break-words transition-all cursor-pointer flex items-center justify-center gap-2 ${
                             isMatched
                               ? isDark
                                 ? 'bg-transparent border-[#202f36] border-b-[#202f36] text-slate-600 cursor-default shadow-none'
@@ -1102,7 +1288,10 @@ export default function LessonModal({
                               : 'bg-white border-slate-200 border-b-slate-300 text-slate-800 hover:border-[#1cb0f6]'
                           }`}
                         >
-                          {showTransliteration ? p.left : (p.left.includes('(') ? p.left.split('(')[0].trim() : p.left)}
+                          {isSelected && !isMatched && !pairError && (
+                            <span className="w-2.5 h-2.5 rounded-full bg-current opacity-60 shrink-0" />
+                          )}
+                          <span>{showTransliteration ? p.left : (p.left.includes('(') ? p.left.split('(')[0].trim() : p.left)}</span>
                         </button>
                       );
                     })}

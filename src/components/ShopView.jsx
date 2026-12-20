@@ -172,9 +172,9 @@ export default function ShopView({
                     : isDark ? 'bg-[#131f24] border-[#2b3e48]' : 'bg-white border-slate-200'
                 }`}
               >
-                <div className="space-y-2.5">
-                  <div className={`flex justify-center p-2.5 rounded-xl ${isDark ? 'bg-[#18262d]' : 'bg-slate-50'}`}>
-                    <Mascot mood="happy" size={82} outfit={outfit.outfitId} />
+                <div className="space-y-2">
+                  <div className={`flex justify-center p-2 rounded-xl ${isDark ? 'bg-[#18262d]' : 'bg-slate-50'}`}>
+                    <Mascot mood="happy" size={68} outfit={outfit.outfitId} />
                   </div>
                   <div>
                     <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">

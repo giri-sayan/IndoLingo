@@ -156,10 +156,10 @@ export default function QuestsView({
   const hoursLeft = getHoursUntilMidnight();
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 pb-16 select-none">
+    <div className="max-w-3xl mx-auto space-y-5 pb-16 select-none">
 
       {/* Monthly Challenge Banner (Exact Duolingo Magenta/Purple Inset Card: frame_123s) */}
-      <div className="bg-gradient-to-r from-[#d946ef] via-[#c026d3] to-[#9333ea] rounded-3xl p-5 sm:p-6 text-white shadow-lg relative overflow-hidden">
+      <div className="bg-gradient-to-r from-[#d946ef] via-[#c026d3] to-[#9333ea] rounded-3xl p-4 sm:p-6 text-white shadow-lg relative overflow-hidden">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
@@ -186,11 +186,15 @@ export default function QuestsView({
           <div className={`relative h-6 rounded-full overflow-hidden flex items-center justify-center ${
             isDark ? 'bg-[#2b3e48]' : 'bg-slate-200'
           }`}>
-            <div
-              className="absolute left-0 top-0 bottom-0 bg-[#d946ef] rounded-full transition-all duration-500"
-              style={{ width: `${Math.max(8, (monthlyPoints / 25) * 100)}%` }}
-            />
-            <span className="relative z-10 text-xs font-black text-white drop-shadow">
+            {monthlyPoints > 0 && (
+              <div
+                className="absolute left-0 top-0 bottom-0 bg-[#d946ef] rounded-full transition-all duration-500"
+                style={{ width: `${Math.min(100, Math.max(8, (monthlyPoints / 25) * 100))}%` }}
+              />
+            )}
+            <span className={`relative z-10 text-xs font-black ${
+              monthlyPoints > 12 || isDark ? 'text-white drop-shadow-[0_1px_1.5px_rgba(0,0,0,0.75)]' : 'text-slate-600'
+            }`}>
               {monthlyPoints} / 25
             </span>
           </div>
@@ -241,7 +245,7 @@ export default function QuestsView({
                     className="absolute left-0 top-0 bottom-0 bg-[#a855f7] rounded-full transition-all duration-500"
                     style={{ width: `${friendsPct}%` }}
                   />
-                  <span className="relative z-10 text-[11px] font-black text-white drop-shadow">
+                  <span className="relative z-10 text-[11px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] px-2">
                     {friendsProgress} / 15
                   </span>
                 </div>
@@ -254,7 +258,9 @@ export default function QuestsView({
                 <span className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#d946ef]" /> You
                 </span>
-                <span className="text-slate-400">{completedLessonsCount + friendBonus} lessons</span>
+                <span className="text-slate-400">
+                  {completedLessonsCount + friendBonus} {completedLessonsCount + friendBonus === 1 ? 'lesson' : 'lessons'}
+                </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2 text-slate-700 dark:text-slate-200">
@@ -397,13 +403,16 @@ export default function QuestsView({
 
               <h3 className="text-xl font-black text-center">Nudge Vikram</h3>
 
-              {/* Preview Bubble */}
-              <div className="flex items-center gap-3">
-                <div className={`flex-1 p-3.5 rounded-2xl border-2 flex items-center gap-3 ${
+              {/* Preview Bubble with Right-Pointing Speech Tail (frame_127s match) */}
+              <div className="flex items-center gap-3.5">
+                <div className={`relative flex-1 p-3.5 rounded-2xl border-2 flex items-center gap-3 ${
                   isDark ? 'bg-[#131f24] border-[#2b3e48]' : 'bg-slate-50 border-slate-200'
                 }`}>
                   <span className="text-3xl shrink-0">{selectedReaction.emoji}</span>
                   <span className="text-sm font-black">{selectedReaction.message}</span>
+                  <div className={`w-3 h-3 rotate-45 absolute -right-[7px] top-1/2 -translate-y-1/2 border-r-2 border-t-2 ${
+                    isDark ? 'bg-[#131f24] border-[#2b3e48]' : 'bg-slate-50 border-slate-200'
+                  }`} />
                 </div>
                 <div className="w-12 h-12 rounded-full bg-indigo-500/20 border-2 border-indigo-400 flex items-center justify-center text-2xl shrink-0">
                   🧑‍🎓

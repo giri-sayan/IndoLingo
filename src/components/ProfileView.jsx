@@ -129,12 +129,47 @@ const ProfileView = ({ streak, totalXP = 350, gems = 280, completedLessonsCount,
             </div>
           </div>
           <div className={`p-3.5 rounded-2xl border-2 flex items-center gap-3 ${isDark ? 'border-[#2b3e48] bg-[#18262d]' : 'border-slate-200 bg-white'}`}>
-            <span className="text-2xl shrink-0">✅</span>
+            <span className="text-2xl shrink-0">✨</span>
             <div className="min-w-0">
-              <p className="font-black text-lg leading-tight">{completedLessonsCount}</p>
-              <p className={`text-xs font-bold truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Lessons done</p>
+              <p className="font-black text-lg leading-tight">{flawlessCount}</p>
+              <p className={`text-xs font-bold truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Flawless</p>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Friend Streaks Row (frame_039s match) */}
+      <div className="mb-6">
+        <h2 className="text-base sm:text-lg font-black mb-3 tracking-tight">Friend Streaks</h2>
+        <div className="flex items-center gap-3.5 overflow-x-auto no-scrollbar py-1">
+          <div className="flex flex-col items-center gap-1 shrink-0">
+            <div className="relative w-12 h-12 rounded-full bg-indigo-500/20 border-2 border-indigo-400 flex items-center justify-center text-2xl">
+              🧑‍🎓
+              <span className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#ff9600] text-[9px] flex items-center justify-center border-2 ${isDark ? 'border-[#131f24]' : 'border-white'}`}>🔥</span>
+            </div>
+            <span className="text-[10px] font-bold text-slate-400">Vikram</span>
+          </div>
+          {[0, 1, 2, 3].map((slot) => (
+            <button
+              key={slot}
+              type="button"
+              onClick={() => {
+                sounds.playPop();
+                setShowShareModal(true);
+              }}
+              aria-label="Add friend streak"
+              className={`flex flex-col items-center gap-1 shrink-0 cursor-pointer group`}
+            >
+              <div className={`w-12 h-12 rounded-full border-2 border-dashed flex items-center justify-center text-xl font-black transition ${
+                isDark
+                  ? 'border-[#38464f] text-slate-500 group-hover:border-[#1cb0f6] group-hover:text-[#1cb0f6]'
+                  : 'border-slate-300 text-slate-400 group-hover:border-[#1cb0f6] group-hover:text-[#1cb0f6]'
+              }`}>
+                +
+              </div>
+              <span className="text-[10px] font-bold text-slate-400 opacity-0">Add</span>
+            </button>
+          ))}
         </div>
       </div>
 

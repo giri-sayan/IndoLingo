@@ -139,7 +139,7 @@ export default function Leaderboard({
         </div>
 
         {/* Horizontal Sculpted League Shield / Trophy Emblems (frame_023s & frame_031s match) */}
-        <div className="flex items-center justify-between sm:justify-center gap-2 sm:gap-5 py-2 overflow-x-auto no-scrollbar">
+        <div className="flex items-center justify-between sm:justify-center gap-2 sm:gap-5 py-2 pr-6 sm:pr-0 [mask-image:linear-gradient(to_right,black_88%,transparent)] sm:[mask-image:none] overflow-x-auto no-scrollbar">
           {DESI_LEAGUES.map((l, idx) => {
             const isSelected = l.id === activeLeague.id;
             const isLocked = idx > currentLeagueIdx;
