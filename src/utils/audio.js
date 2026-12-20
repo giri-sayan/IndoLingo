@@ -1,3 +1,7 @@
+import audioManifest from '../data/audioManifest.json';
+
+const STUDIO_LANG_PREFIXES = new Set(['hi', 'ta', 'te', 'bn', 'kn', 'ml', 'mr', 'pa', 'gu']);
+
 // Shared Indic script -> Roman phonetic transliterator (supports Devanagari, Bengali, Gurmukhi, Gujarati, Tamil, Telugu, Kannada, Malayalam)
 export function transliterateIndic(str) {
   const blocks = [0x0900, 0x0980, 0x0A00, 0x0A80, 0x0B80, 0x0C00, 0x0C80, 0x0D00];
@@ -65,6 +69,9 @@ class SoundFX {
     this.voices = [];
     this._speakTimer = null;
     this._activeUtterance = null;
+    this._activeAudio = null;
+    this._audioCache = new Map();
+    this._playSeq = 0;
     this._speaking = false;
     this._listeners = new Set();
     if (typeof window !== 'undefined' && window.speechSynthesis) {
@@ -231,9 +238,17 @@ class SoundFX {
   }
 
   stop() {
+    this._playSeq += 1;
     if (this._speakTimer) {
       clearTimeout(this._speakTimer);
       this._speakTimer = null;
+    }
+    if (this._activeAudio) {
+      try {
+        this._activeAudio.pause();
+        this._activeAudio.currentTime = 0;
+      } catch {}
+      this._activeAudio = null;
     }
     this._activeUtterance = null;
     this._setSpeaking(false);
@@ -244,6 +259,27 @@ class SoundFX {
         }
       } catch {}
     }
+  }
+
+  _getStudioAudioUrl(langCode = 'hi-IN', cleanText = '') {
+    if (!cleanText) return null;
+    const prefix = (langCode || 'hi-IN').toLowerCase().replace('_', '-').split('-')[0];
+    const hash = audioManifest[`${prefix}|${cleanText}`];
+    return hash ? `/audio/${prefix}/${hash}.mp3` : null;
+  }
+
+  _getCachedAudio(url) {
+    let audio = this._audioCache.get(url);
+    if (!audio) {
+      audio = new Audio(url);
+      audio.preload = 'auto';
+      if (this._audioCache.size >= 60) {
+        const oldestKey = this._audioCache.keys().next().value;
+        this._audioCache.delete(oldestKey);
+      }
+      this._audioCache.set(url, audio);
+    }
+    return audio;
   }
 
   _findNativeVoice(langCode = 'hi-IN') {
@@ -273,16 +309,15 @@ class SoundFX {
   }
 
   hasVoice(langCode = 'hi-IN') {
+    const prefix = (langCode || 'hi-IN').toLowerCase().replace('_', '-').split('-')[0];
+    if (STUDIO_LANG_PREFIXES.has(prefix)) return true;
     if (typeof window === 'undefined' || !window.speechSynthesis) return false;
     return Boolean(this._findNativeVoice(langCode));
   }
 
-  speak(text, langCode = 'hi-IN', rate = 0.9, fallbackText = '') {
-    if (this.muted || typeof window === 'undefined' || !window.speechSynthesis) {
-      return { ok: false, hasVoice: false, usedFallback: false };
-    }
-    if (!text || typeof text !== 'string' || !text.trim()) {
-      return { ok: false, hasVoice: false, usedFallback: false };
+  _speakViaSpeechSynthesis(cleanText, safeLangCode, safeRate, fallbackText = '') {
+    if (typeof window === 'undefined' || !window.speechSynthesis) {
+      return { ok: false, hasVoice: false, usedFallback: false, source: 'none' };
     }
     try {
       const synth = window.speechSynthesis;
@@ -298,17 +333,12 @@ class SoundFX {
         synth.resume();
       }
 
-      const safeLangCode = typeof langCode === 'string' && langCode ? langCode : 'hi-IN';
-      const parenMatch = text.match(/\(([^)]+)\)/);
-      const cleanText = (text.includes('(') ? text.split('(')[0] : text).trim() || text.trim();
       const explicitFallback = sanitizeFallbackSpeech(fallbackText);
-      const parenFallback = parenMatch ? sanitizeFallbackSpeech(parenMatch[1]) : '';
       const hasIndic = /[\u0900-\u0D7F]/.test(cleanText);
-      const phoneticFallback = explicitFallback || parenFallback || (hasIndic ? transliterateIndic(cleanText) : cleanText);
+      const phoneticFallback = explicitFallback || (hasIndic ? transliterateIndic(cleanText) : cleanText);
 
       const nativeVoice = this._findNativeVoice(safeLangCode);
       const fallbackVoice = this._findFallbackVoice();
-      const safeRate = Math.max(0.4, Math.min(1.5, rate));
 
       const dispatchUtterance = (spokenText, voice, lang, isFallbackAttempt) => {
         const utterance = new SpeechSynthesisUtterance(spokenText);
@@ -328,7 +358,6 @@ class SoundFX {
         utterance.onerror = (ev) => {
           const skipRetry = ev?.error === 'canceled' || ev?.error === 'interrupted' || ev?.error === 'not-allowed';
           if (!skipRetry && !isFallbackAttempt && phoneticFallback && phoneticFallback !== spokenText) {
-            // If native voice failed at runtime, transparently retry once using phonetic English voice
             dispatchUtterance(
               phoneticFallback,
               fallbackVoice,
@@ -352,7 +381,6 @@ class SoundFX {
         if (nativeVoice) {
           dispatchUtterance(cleanText, nativeVoice, nativeVoice.lang || safeLangCode, false);
         } else {
-          // Avoid silent failure on devices without native Indic TTS voices by speaking phonetic text
           dispatchUtterance(
             phoneticFallback || cleanText,
             fallbackVoice,
@@ -369,12 +397,77 @@ class SoundFX {
         startPlayback();
       }
 
-      return { ok: true, hasVoice: Boolean(nativeVoice), usedFallback: !nativeVoice };
+      return { ok: true, hasVoice: Boolean(nativeVoice), usedFallback: !nativeVoice, source: 'tts' };
     } catch (e) {
       console.warn('Speech synthesis error:', e);
       this._setSpeaking(false);
-      return { ok: false, hasVoice: false, usedFallback: false };
+      return { ok: false, hasVoice: false, usedFallback: false, source: 'tts' };
     }
+  }
+
+  speak(text, langCode = 'hi-IN', rate = 0.9, fallbackText = '') {
+    if (this.muted || typeof window === 'undefined') {
+      return { ok: false, hasVoice: false, usedFallback: false, source: 'none' };
+    }
+    if (!text || typeof text !== 'string' || !text.trim()) {
+      return { ok: false, hasVoice: false, usedFallback: false, source: 'none' };
+    }
+
+    const safeLangCode = typeof langCode === 'string' && langCode ? langCode : 'hi-IN';
+    const parenMatch = text.match(/\(([^)]+)\)/);
+    const cleanText = (text.includes('(') ? text.split('(')[0] : text).trim() || text.trim();
+    const resolvedFallback = sanitizeFallbackSpeech(fallbackText) || (parenMatch ? sanitizeFallbackSpeech(parenMatch[1]) : '');
+    const safeRate = Math.max(0.4, Math.min(1.5, rate));
+
+    // Play Duolingo-style hosted neural MP3 first (consistent native accent on every device/OS)
+    const studioUrl = this._getStudioAudioUrl(safeLangCode, cleanText);
+    if (studioUrl && typeof Audio !== 'undefined') {
+      this.stop();
+      const mySeq = this._playSeq;
+      try {
+        const audio = this._getCachedAudio(studioUrl);
+        this._activeAudio = audio;
+        audio.currentTime = 0;
+        audio.playbackRate = safeRate <= 0.7 ? 0.68 : (safeRate < 0.9 ? safeRate : 1.0);
+        if ('preservesPitch' in audio) audio.preservesPitch = true;
+
+        const finish = () => {
+          if (this._playSeq !== mySeq) return;
+          if (this._activeAudio === audio) this._activeAudio = null;
+          this._setSpeaking(false);
+        };
+        const fallbackToTts = () => {
+          if (this._playSeq !== mySeq) return;
+          if (this._activeAudio === audio) this._activeAudio = null;
+          this._speakViaSpeechSynthesis(cleanText, safeLangCode, safeRate, resolvedFallback);
+        };
+
+        audio.onplaying = () => {
+          if (this._playSeq === mySeq) this._setSpeaking(true);
+        };
+        audio.onended = finish;
+        audio.onerror = fallbackToTts;
+
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch((err) => {
+            if (this._playSeq !== mySeq) return;
+            if (err?.name === 'AbortError') return;
+            if (err?.name === 'NotAllowedError') {
+              // Browser autoplay blocked before user gesture; wait quietly for manual tap
+              finish();
+              return;
+            }
+            fallbackToTts();
+          });
+        }
+        return { ok: true, hasVoice: true, usedFallback: false, source: 'studio' };
+      } catch {
+        // Fall through to Web Speech API if HTML5 Audio throws synchronously
+      }
+    }
+
+    return this._speakViaSpeechSynthesis(cleanText, safeLangCode, safeRate, resolvedFallback);
   }
 }
 
