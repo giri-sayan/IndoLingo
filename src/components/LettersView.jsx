@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Volume2, Play, X, BookOpen, RotateCcw, Eye, EyeOff, Sparkles } from 'lucide-react';
+import { Volume2, Play, X, RotateCcw, Eye, EyeOff, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { sounds } from '../utils/audio';
 import { MATRA_TABLES } from '../data/innovations';
@@ -227,11 +227,17 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
   const vowels = alphabet.filter(l => l.type === 'vowel');
   const consonants = alphabet.filter(l => l.type === 'consonant');
 
-  const filteredLetters = filter === 'vowel'
-    ? vowels
+  const specials = alphabet.filter(l => l.type !== 'vowel' && l.type !== 'consonant');
+  const letterSections = filter === 'vowel'
+    ? [{ label: 'Vowels', items: vowels }]
     : filter === 'consonant'
-    ? consonants
-    : alphabet;
+    ? [{ label: 'Consonants', items: consonants }]
+    : [
+        ...(vowels.length ? [{ label: 'Vowels', items: vowels }] : []),
+        ...(consonants.length ? [{ label: 'Consonants', items: consonants }] : []),
+        ...(specials.length ? [{ label: 'Combinations', items: specials }] : [])
+      ];
+  const filteredCount = letterSections.reduce((acc, s) => acc + s.items.length, 0);
 
   const matraList = MATRA_TABLES[langId] || MATRA_TABLES.hindi || [];
   const activeConsonant = (selectedBlenderConsonant && consonants.some(c => c.char === selectedBlenderConsonant.char))
@@ -473,29 +479,24 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
 
   return (
     <div className="max-w-4xl mx-auto space-y-5 pb-16 select-none">
-      {/* Compact Duolingo Letters Header */}
-      <div className="rounded-2xl border-2 p-4 sm:p-5 bg-white dark:bg-[#18262d] border-slate-200 dark:border-[#2b3e48] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-11 h-11 rounded-xl bg-[#58cc02]/15 text-[#58cc02] border border-[#58cc02]/30 flex items-center justify-center shrink-0">
-            <BookOpen className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-tight">
-              Let's learn {selectedLanguage.name}!
-            </h1>
-            <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mt-0.5">
-              Tap characters to hear &amp; trace • {masteredCount}/{alphabet.length} mastered
-            </p>
-          </div>
+      {/* Compact Duolingo Characters Header (/characters parity) */}
+      <div className="text-center space-y-3 pt-1 pb-2 max-w-[631px] mx-auto">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+            Let&apos;s learn {selectedLanguage.name}!
+          </h1>
+          <p className="text-sm font-bold text-slate-500 dark:text-slate-400">
+            Tap characters to hear &amp; trace • {masteredCount}/{alphabet.length} mastered
+          </p>
         </div>
 
         <button
           onClick={handleStartQuiz}
           disabled={!alphabet.length}
-          className="w-full sm:w-auto px-5 py-3 rounded-xl btn-duo-green text-white font-black text-xs uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+          className="w-full h-[48px] px-6 rounded-2xl btn-duo-blue text-white font-black text-sm uppercase tracking-wider transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
         >
           <Play className="w-4 h-4 fill-current" />
-          <span>PRACTICE LETTERS (+15 XP)</span>
+          <span>LEARN THE LETTERS (+15 XP)</span>
         </button>
       </div>
 
@@ -580,7 +581,7 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
       })()}
 
       {/* Filter Tabs */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 max-w-[631px] mx-auto">
         <div className="flex items-center gap-2 flex-wrap">
           {[
             { id: 'all', label: 'All Letters' },
@@ -604,62 +605,68 @@ export default function LettersView({ selectedLanguage, onAwardActivity, theme =
         </div>
 
         <span className="text-xs font-bold text-slate-400 hidden sm:inline">
-          {filteredLetters.length} Characters
+          {filteredCount} Characters
         </span>
       </div>
 
-      {/* Duolingo Letter Tiles Grid with Live Mastery Bars */}
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
-        {filteredLetters.map((l, idx) => {
-          const isSelected = selectedLetter?.char === l.char;
-          const level = getMasteryLevel(l.char);
+      {/* Duolingo 5-Column Script Grids with Horizontal-Rule Section Headers */}
+      <div className="space-y-6 max-w-[631px] mx-auto">
+        {letterSections.map((section) => (
+          <div key={section.label} className="space-y-3">
+            <div className="flex items-center gap-4">
+              <div className={`flex-1 h-0.5 ${isDark ? 'bg-[#2b3e48]' : 'bg-slate-200'}`} />
+              <h2 className="text-sm font-black text-slate-700 dark:text-slate-200 tracking-wide">
+                {section.label}
+              </h2>
+              <div className={`flex-1 h-0.5 ${isDark ? 'bg-[#2b3e48]' : 'bg-slate-200'}`} />
+            </div>
 
-          return (
-            <button
-              key={idx}
-              onClick={() => {
-                setSelectedLetter(l);
-                handlePlaySound(l.char, l.roman);
-              }}
-              className={`p-4 rounded-3xl border-2 flex flex-col items-center justify-between transition-transform group relative cursor-pointer ${
-                isSelected
-                  ? 'border-[#1cb0f6] bg-[#1cb0f6]/10 ring-2 ring-[#1cb0f6]/30 scale-105'
-                  : isDark
-                  ? 'bg-[#18262d] border-[#38464f] hover:border-[#1cb0f6] hover:bg-[#20333d] text-white'
-                  : 'bg-white border-slate-200 hover:border-emerald-400 hover:bg-slate-50 shadow-sm text-slate-900'
-              }`}
-            >
-              <div className="w-full flex items-center justify-between text-[10px] text-slate-400 font-bold mb-1">
-                <span className="uppercase">{l.type === 'vowel' ? 'Vowel' : ''}</span>
-                <Volume2 className="w-3.5 h-3.5 text-[#1cb0f6] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </div>
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+              {section.items.map((l, idx) => {
+                const isSelected = selectedLetter?.char === l.char;
+                const level = getMasteryLevel(l.char);
+                const masteryPct = Math.round((level / 3) * 100);
 
-              <span className={`text-3xl sm:text-4xl font-black my-1 group-hover:scale-110 transition-transform ${
-                isDark ? 'text-white' : 'text-slate-900'
-              }`}>
-                {l.char}
-              </span>
-
-              <span className="text-xs font-black text-[#1cb0f6]">
-                {l.roman}
-              </span>
-
-              {/* Dynamic 3-bar mastery progress */}
-              <div className="w-full flex items-center gap-1 mt-2.5" title={`Mastery ${level}/3`}>
-                {[1, 2, 3].map((bar) => (
-                  <div
-                    key={bar}
-                    className={`h-1.5 flex-1 rounded-full transition-colors ${
-                      level >= bar
-                        ? 'bg-[#58cc02]'
-                        : isDark ? 'bg-[#2b3e48]' : 'bg-slate-200'
+                return (
+                  <button
+                    key={idx}
+                    onClick={() => {
+                      setSelectedLetter(l);
+                      handlePlaySound(l.char, l.roman);
+                    }}
+                    className={`min-h-[82px] px-2 py-2.5 rounded-2xl border-2 border-b-4 flex flex-col items-center justify-between transition group relative cursor-pointer active:translate-y-0.5 ${
+                      isSelected
+                        ? 'border-[#1cb0f6] border-b-[#1899d6] bg-[#1cb0f6]/10'
+                        : isDark
+                        ? 'bg-[#131f24] border-[#38464f] border-b-[#27343b] hover:border-[#1cb0f6] text-white'
+                        : 'bg-white border-slate-200 border-b-slate-300 hover:border-[#1cb0f6] text-slate-900'
                     }`}
-                  />
-                ))}
-              </div>
-            </button>
-          );
-        })}
+                  >
+                    <span className={`text-2xl sm:text-3xl font-black leading-tight group-hover:scale-105 transition-transform ${
+                      isDark ? 'text-white' : 'text-slate-900'
+                    }`}>
+                      {l.char}
+                    </span>
+
+                    <span className="text-[11px] font-bold text-slate-400 dark:text-slate-400 leading-tight mt-0.5">
+                      {l.roman}
+                    </span>
+
+                    {/* Single Duolingo Mini Pill Mastery Bar */}
+                    <div className={`w-full h-1.5 rounded-full overflow-hidden mt-2 ${
+                      isDark ? 'bg-[#2b3e48]' : 'bg-slate-200'
+                    }`} title={`Mastery ${level}/3`}>
+                      <div
+                        className="h-full bg-[#ffc800] rounded-full transition-all duration-300"
+                        style={{ width: `${masteryPct}%` }}
+                      />
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* Live Consonant + Matra Blender */}

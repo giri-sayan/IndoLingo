@@ -222,6 +222,19 @@ export default function LessonModal({
     });
   }, [currentQ, showTransliteration]);
 
+  // Lock background page scroll while lesson modal is open (eliminates stray desktop scrollbar)
+  useEffect(() => {
+    if (!isOpen || typeof document === 'undefined') return;
+    const prevBody = document.body.style.overflow;
+    const prevHtml = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBody;
+      document.documentElement.style.overflow = prevHtml;
+    };
+  }, [isOpen]);
+
   // Track live TTS playback state for visual button feedback
   useEffect(() => sounds.onSpeakingChange(setIsSpeaking), []);
 
@@ -924,12 +937,12 @@ export default function LessonModal({
                         setVoiceFallbackNotice(Boolean(res && res.ok && !res.hasVoice));
                       }}
                       aria-label="Listen (Native Speed)"
-                      className={`w-20 h-20 rounded-3xl btn-duo-blue text-white flex items-center justify-center cursor-pointer shadow-lg transition-transform ${
+                      className={`w-20 h-20 md:w-[100px] md:h-[100px] rounded-3xl btn-duo-blue text-white flex items-center justify-center cursor-pointer shadow-lg transition-transform ${
                         isSpeaking ? 'scale-105 ring-4 ring-[#1cb0f6]/40' : ''
                       }`}
                       title="Listen (Native Speed)"
                     >
-                      <Volume2 className={`w-9 h-9 ${isSpeaking ? 'animate-pulse' : ''}`} />
+                      <Volume2 className={`w-9 h-9 md:w-11 md:h-11 ${isSpeaking ? 'animate-pulse' : ''}`} />
                     </button>
                     <button
                       onClick={() => {
@@ -939,12 +952,12 @@ export default function LessonModal({
                         setVoiceFallbackNotice(Boolean(res && res.ok && !res.hasVoice));
                       }}
                       aria-label="Listen slower"
-                      className={`w-14 h-14 rounded-2xl border-2 border-b-4 flex items-center justify-center transition cursor-pointer ${
+                      className={`w-14 h-14 md:w-[70px] md:h-[70px] rounded-2xl border-2 border-b-4 flex items-center justify-center transition cursor-pointer ${
                         isDark ? 'bg-[#18262d] border-[#2b3e48] hover:border-[#1cb0f6] text-[#1cb0f6]' : 'bg-white border-slate-200 hover:border-[#1cb0f6] text-[#1cb0f6]'
                       } ${isSpeaking ? 'border-[#1cb0f6]' : ''}`}
                       title="Listen Slower"
                     >
-                      <Turtle className="w-6 h-6" />
+                      <Turtle className="w-6 h-6 md:w-7 md:h-7" />
                     </button>
                   </div>
                   <p className="text-sm font-bold text-slate-400">
@@ -1346,55 +1359,95 @@ export default function LessonModal({
             ? isDark ? 'bg-[#2a1215] border-[#4f2025]' : 'bg-[#ffdfe0] border-[#ffc1c3]'
             : isDark ? 'bg-[#131f24] border-[#202f36]' : 'bg-white border-slate-200'
         }`}>
-          <div className="max-w-2xl mx-auto flex flex-col gap-3">
-            {/* Feedback Message Row */}
+          <div className="max-w-4xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-6 md:min-h-[68px]">
+            {/* Left Slot: Idle Utility (Can't Listen Now / Keyboard) OR Feedback Message */}
+            {status === 'idle' && (
+              <div className="flex items-center justify-center md:justify-start gap-2.5">
+                {currentQ?.type === 'listening' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sounds.stop();
+                      handleContinue();
+                    }}
+                    className={`px-4 h-[46px] md:h-[50px] rounded-2xl border-2 border-b-4 font-black text-xs uppercase tracking-wider transition cursor-pointer ${
+                      isDark
+                        ? 'bg-transparent border-[#38464f] text-slate-400 hover:text-white hover:border-slate-500'
+                        : 'bg-white border-slate-200 text-slate-500 hover:text-slate-800 hover:border-slate-300'
+                    }`}
+                  >
+                    Can&apos;t listen now
+                  </button>
+                )}
+                {currentQ?.type === 'sentence-builder' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sounds.playPop();
+                      setUseTypingMode(prev => !prev);
+                    }}
+                    className={`px-3.5 h-[46px] md:h-[50px] rounded-2xl border-2 border-b-4 transition cursor-pointer active:translate-y-0.5 shrink-0 flex items-center gap-1.5 font-black text-xs uppercase tracking-wider ${
+                      useTypingMode
+                        ? 'border-[#1cb0f6] bg-[#1cb0f6]/15 text-[#1cb0f6]'
+                        : isDark
+                        ? 'border-[#38464f] border-b-[#27343b] bg-[#131f24] text-[#1cb0f6] hover:border-[#1cb0f6]'
+                        : 'border-slate-200 border-b-slate-300 bg-white text-[#1cb0f6] hover:border-[#1cb0f6]'
+                    }`}
+                    title={useTypingMode ? 'Switch to word tiles' : 'Use keyboard'}
+                  >
+                    <Keyboard className="w-5 h-5" />
+                    <span className="hidden md:inline">{useTypingMode ? 'USE WORD BANK' : 'USE KEYBOARD'}</span>
+                  </button>
+                )}
+              </div>
+            )}
+
             {status === 'correct' && (
-              <div className="flex flex-col gap-2.5">
+              <div className="flex flex-col gap-2 min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-full bg-[#58cc02] text-white flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="w-5 h-5" />
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-[#58cc02] text-white flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-6 h-6 md:w-7 md:h-7" />
                     </div>
-                    <h4 className={`font-black text-lg ${isDark ? 'text-[#78e02a]' : 'text-[#46a302]'}`}>
-                      {isReviewStage || currentQ?.isReview ? 'You fixed it!' : combo >= 2 ? 'Nice catch!' : 'Great job!'}
-                    </h4>
+                    <div className="min-w-0">
+                      <h4 className={`font-black text-lg md:text-xl leading-tight ${isDark ? 'text-[#78e02a]' : 'text-[#46a302]'}`}>
+                        {isReviewStage || currentQ?.isReview ? 'You fixed it!' : combo >= 2 ? 'Excellent!' : 'Great job!'}
+                      </h4>
+                      {currentQ?.explanation && showExplainAnswer && (
+                        <p className={`text-xs font-bold mt-1 leading-relaxed ${isDark ? 'text-slate-200' : 'text-emerald-950'}`}>
+                          {currentQ.explanation}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                {currentQ?.explanation && (
-                  showExplainAnswer ? (
-                    <div className={`p-3 rounded-xl border text-xs font-bold leading-relaxed ${
-                      isDark ? 'bg-[#18262d] border-[#58cc02]/40 text-slate-200' : 'bg-white/80 border-[#58cc02]/40 text-emerald-950'
-                    }`}>
-                      {currentQ.explanation}
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        sounds.playPop();
-                        setShowExplainAnswer(true);
-                      }}
-                      className={`w-full py-2.5 rounded-2xl border-2 font-black text-xs uppercase tracking-wider transition cursor-pointer ${
-                        isDark
-                          ? 'border-[#58cc02]/60 text-[#78e02a] hover:bg-[#58cc02]/10'
-                          : 'border-[#58cc02] text-[#46a302] bg-white/60 hover:bg-white'
-                      }`}
-                    >
-                      EXPLAIN MY ANSWER
-                    </button>
-                  )
+                {currentQ?.explanation && !showExplainAnswer && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sounds.playPop();
+                      setShowExplainAnswer(true);
+                    }}
+                    className={`w-full md:w-fit md:px-4 py-2 rounded-2xl border-2 font-black text-xs uppercase tracking-wider transition cursor-pointer ${
+                      isDark
+                        ? 'border-[#58cc02]/60 text-[#78e02a] hover:bg-[#58cc02]/10'
+                        : 'border-[#58cc02] text-[#46a302] bg-white/60 hover:bg-white'
+                    }`}
+                  >
+                    EXPLAIN MY ANSWER
+                  </button>
                 )}
               </div>
             )}
 
             {status === 'wrong' && (
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-full bg-[#ff4b4b] text-white flex items-center justify-center shrink-0 mt-0.5">
-                  <XCircle className="w-5 h-5" />
+              <div className="flex items-start gap-3 min-w-0 flex-1">
+                <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-[#ff4b4b] text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <XCircle className="w-6 h-6 md:w-7 md:h-7" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className={`font-black text-base ${isDark ? 'text-[#ff6b6b]' : 'text-[#ea2b2b]'}`}>
+                  <h4 className={`font-black text-base md:text-lg ${isDark ? 'text-[#ff6b6b]' : 'text-[#ea2b2b]'}`}>
                     Correct solution:
                   </h4>
                   {currentQ?.type === 'sentence-builder' ? (
@@ -1415,34 +1468,13 @@ export default function LessonModal({
               </div>
             )}
 
-            {/* Action Buttons Row */}
-            <div className="w-full flex items-center justify-between gap-3">
-              {status === 'idle' && currentQ?.type === 'sentence-builder' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    sounds.playPop();
-                    setUseTypingMode(prev => !prev);
-                  }}
-                  className={`p-3 rounded-2xl border-2 border-b-4 transition cursor-pointer active:translate-y-0.5 shrink-0 flex items-center gap-1.5 font-black text-xs uppercase ${
-                    useTypingMode
-                      ? 'border-[#1cb0f6] bg-[#1cb0f6]/15 text-[#1cb0f6]'
-                      : isDark
-                      ? 'border-[#38464f] border-b-[#27343b] bg-[#131f24] text-[#1cb0f6] hover:border-[#1cb0f6]'
-                      : 'border-slate-200 border-b-slate-300 bg-white text-[#1cb0f6] hover:border-[#1cb0f6]'
-                  }`}
-                  title={useTypingMode ? 'Switch to word tiles' : 'Use keyboard'}
-                >
-                  <Keyboard className="w-5 h-5" />
-                  <span className="hidden md:inline">{useTypingMode ? 'TILES' : 'KEYBOARD'}</span>
-                </button>
-              )}
-
+            {/* Right Slot: Primary Action Button (150x50px on Desktop, full-width on Mobile) */}
+            <div className="w-full md:w-auto flex items-center justify-end shrink-0">
               {status === 'idle' ? (
                 <button
                   onClick={handleCheckAnswer}
                   disabled={isCheckDisabled()}
-                  className={`flex-1 py-3.5 px-8 rounded-2xl font-black text-sm uppercase tracking-wider transition-all cursor-pointer ${
+                  className={`w-full md:w-auto md:min-w-[150px] h-[50px] px-8 rounded-2xl font-black text-sm uppercase tracking-wider transition-all cursor-pointer ${
                     isCheckDisabled()
                       ? 'btn-duo-gray'
                       : 'btn-duo-green text-white'
@@ -1453,7 +1485,7 @@ export default function LessonModal({
               ) : (
                 <button
                   onClick={handleContinue}
-                  className={`w-full py-3.5 px-8 rounded-2xl font-black text-sm uppercase tracking-wider transition-all cursor-pointer ${
+                  className={`w-full md:w-auto md:min-w-[150px] h-[50px] px-8 rounded-2xl font-black text-sm uppercase tracking-wider transition-all cursor-pointer ${
                     status === 'correct' ? 'btn-duo-green text-white' : 'btn-duo-red text-white'
                   }`}
                 >

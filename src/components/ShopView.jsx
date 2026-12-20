@@ -65,78 +65,97 @@ export default function ShopView({
         </div>
       </div>
 
-      {/* Hearts & Streak Freezes */}
-      <div className={`rounded-2xl border-2 p-4 sm:p-6 transition-colors ${
-        isDark ? 'bg-[#18262d] border-[#2b3e48]' : 'bg-white border-slate-200'
-      }`}>
-        <h2 className="text-base sm:text-lg font-black flex items-center gap-2 mb-3.5">
-          <Heart className="w-5 h-5 text-[#ff4b4b] fill-[#ff4b4b]" />
-          <span>Power-Ups &amp; Refills</span>
-        </h2>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {/* Refill Hearts */}
-          <div className={`p-4 rounded-2xl border-2 flex items-center justify-between gap-3 ${
-            isDark ? 'bg-[#131f24] border-[#2b3e48]' : 'bg-rose-50/40 border-rose-100'
+      {/* Hearts & Power-Ups (Flat Duolingo Hairline-Divided Rows) */}
+      <div className="space-y-6">
+        {/* Hearts Section */}
+        <section>
+          <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white mb-2">
+            Hearts
+          </h2>
+          <div className={`border-t-2 divide-y-2 ${
+            isDark ? 'border-[#2b3e48] divide-[#2b3e48]' : 'border-slate-200 divide-slate-200'
           }`}>
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-xl bg-[#ff4b4b] text-white flex items-center justify-center shrink-0 shadow-sm">
-                <Heart className="w-5 h-5 fill-white" />
+            <div className="py-5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-12 h-12 rounded-2xl bg-[#ff4b4b] text-white flex items-center justify-center shrink-0 shadow-[0_3px_0_#ea2b2b]">
+                  <Heart className="w-6 h-6 fill-white" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-black text-base text-slate-900 dark:text-white">
+                      Refill Hearts
+                    </h3>
+                    <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                      isDark ? 'bg-[#20333d] text-slate-300' : 'bg-slate-100 text-slate-500'
+                    }`}>
+                      {hearts} / 5 FULL
+                    </span>
+                  </div>
+                  <p className={`text-sm font-semibold mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    Get full hearts so you can worry less about making mistakes in a lesson.
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <h3 className="font-black text-sm sm:text-base text-slate-900 dark:text-slate-100 truncate">
-                  Refill Full Hearts
-                </h3>
-                <p className={`text-xs font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Restore all 5 hearts ({hearts}/5)
-                </p>
-              </div>
+
+              <button
+                onClick={onRefillHearts}
+                disabled={hearts >= 5 || gems < 20}
+                className={`px-4 h-[44px] rounded-2xl font-black text-xs uppercase tracking-wider transition-all shrink-0 flex items-center gap-1.5 ${
+                  hearts >= 5 || gems < 20
+                    ? 'btn-duo-gray'
+                    : 'btn-duo-green text-white cursor-pointer'
+                }`}
+              >
+                {hearts >= 5 ? 'FULL' : <><span>GET FOR:</span><span>💎 20</span></>}
+              </button>
             </div>
-
-            <button
-              onClick={onRefillHearts}
-              disabled={hearts >= 5 || gems < 20}
-              className={`px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider transition-all shrink-0 ${
-                hearts >= 5 || gems < 20
-                  ? 'btn-duo-gray'
-                  : 'btn-duo-green text-white cursor-pointer'
-              }`}
-            >
-              {hearts >= 5 ? 'FULL' : '20 💎'}
-            </button>
           </div>
+        </section>
 
-          {/* Streak Freeze (Buyable up to 2) */}
-          <div className={`p-4 rounded-2xl border-2 flex items-center justify-between gap-3 ${
-            isDark ? 'bg-[#131f24] border-[#2b3e48]' : 'bg-cyan-50/40 border-cyan-100'
+        {/* Power-Ups Section */}
+        <section>
+          <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white mb-2">
+            Power-Ups
+          </h2>
+          <div className={`border-t-2 divide-y-2 ${
+            isDark ? 'border-[#2b3e48] divide-[#2b3e48]' : 'border-slate-200 divide-slate-200'
           }`}>
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-xl bg-[#1cb0f6] text-white flex items-center justify-center shrink-0 shadow-sm">
-                <Shield className="w-5 h-5" />
+            <div className="py-5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="w-12 h-12 rounded-2xl bg-[#1cb0f6] text-white flex items-center justify-center shrink-0 shadow-[0_3px_0_#1899d6]">
+                  <Shield className="w-6 h-6" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-black text-base text-slate-900 dark:text-white">
+                      Streak Freeze
+                    </h3>
+                    <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                      isDark ? 'bg-[#20333d] text-slate-300' : 'bg-slate-100 text-slate-500'
+                    }`}>
+                      {streakFreezes} / 2 EQUIPPED
+                    </span>
+                  </div>
+                  <p className={`text-sm font-semibold mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    Streak Freeze allows your streak to remain in place for one full day of inactivity.
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <h3 className="font-black text-sm sm:text-base text-slate-900 dark:text-slate-100 truncate">
-                  Streak Freeze
-                </h3>
-                <p className={`text-xs font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Protects 1 missed day ({streakFreezes}/2)
-                </p>
-              </div>
-            </div>
 
-            <button
-              onClick={() => onBuyStreakFreeze?.()}
-              disabled={streakFreezes >= 2 || gems < 50}
-              className={`px-4 py-2 rounded-xl font-black text-xs uppercase tracking-wider transition-all shrink-0 ${
-                streakFreezes >= 2 || gems < 50
-                  ? 'btn-duo-gray'
-                  : 'btn-duo-blue text-white cursor-pointer'
-              }`}
-            >
-              {streakFreezes >= 2 ? 'MAX (2/2)' : '50 💎'}
-            </button>
+              <button
+                onClick={() => onBuyStreakFreeze?.()}
+                disabled={streakFreezes >= 2 || gems < 50}
+                className={`px-4 h-[44px] rounded-2xl font-black text-xs uppercase tracking-wider transition-all shrink-0 flex items-center gap-1.5 ${
+                  streakFreezes >= 2 || gems < 50
+                    ? 'btn-duo-gray'
+                    : 'btn-duo-blue text-white cursor-pointer'
+                }`}
+              >
+                {streakFreezes >= 2 ? 'EQUIPPED' : <><span>GET FOR:</span><span>💎 50</span></>}
+              </button>
+            </div>
           </div>
-        </div>
+        </section>
       </div>
 
       {/* Mascot Sheru Wardrobe */}

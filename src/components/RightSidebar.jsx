@@ -87,15 +87,10 @@ export default function RightSidebar({
             sounds.playPop();
             if (onOpenLanguageSelector) onOpenLanguageSelector();
           }}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl transition border-2 cursor-pointer min-w-0 shrink ${
-            isDark
-              ? 'bg-[#18262d] border-[#38464f] hover:border-[#1cb0f6] text-slate-200'
-              : 'bg-white border-slate-200 hover:border-emerald-400 text-slate-800 shadow-sm'
-          }`}
+          className={`flex items-center gap-1.5 px-2 py-1.5 rounded-2xl transition border-2 border-transparent cursor-pointer min-w-0 shrink ${statPillHover}`}
           title={`Active course: ${selectedLanguage.name} (Click to switch)`}
         >
-          <CourseFlagIcon language={selectedLanguage} className="w-5 h-3.5" emojiClassName="text-xl leading-none" />
-          <span className="font-black text-xs truncate max-w-[78px]">{selectedLanguage.name}</span>
+          <CourseFlagIcon language={selectedLanguage} className="w-6 h-4" emojiClassName="text-xl leading-none" />
           <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
         </button>
 
@@ -345,68 +340,86 @@ export default function RightSidebar({
 
         <div className="space-y-3">
           {/* Quest 1: Daily XP Goal */}
-          <div className="flex items-center gap-2.5 min-[1100px]:gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-[#ff9600]/20 border border-[#ff9600]/25 flex items-center justify-center text-[#ff9600] shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-2xl bg-[#ff9600]/20 flex items-center justify-center text-[#ff9600] shrink-0">
               <Zap className="w-5 h-5 fill-[#ff9600]" />
             </div>
-            <div className="flex-1 min-w-0 space-y-1">
-              <div className="flex justify-between items-center gap-1.5 text-[11px] min-[1100px]:text-xs font-bold text-slate-700 dark:text-slate-200">
-                <span className="truncate">Earn {dailyGoalXP} XP today</span>
-                <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0">{Math.min(dailyGoalXP, dailyXP)} / {dailyGoalXP}</span>
+            <div className="flex-1 min-w-0 space-y-1.5">
+              <p className="text-xs font-black text-slate-700 dark:text-slate-200 truncate">
+                Earn {dailyGoalXP} XP
+              </p>
+              <div className="relative flex items-center">
+                <div className="relative flex-1 bg-slate-200 dark:bg-[#2b3e48] h-4 rounded-full overflow-hidden flex items-center justify-center">
+                  <div
+                    className="absolute left-0 top-0 bottom-0 bg-[#ffc800] rounded-full transition-all duration-500"
+                    style={{ width: `${quest1Pct}%` }}
+                  />
+                  <span className={`relative z-10 text-[10px] font-black leading-none ${
+                    isDark ? 'text-white/90 drop-shadow-[0_1px_1px_rgba(0,0,0,0.65)]' : 'text-slate-600'
+                  }`}>
+                    {Math.min(dailyGoalXP, dailyXP)} / {dailyGoalXP}
+                  </span>
+                </div>
+                <span className="-ml-1.5 text-lg leading-none shrink-0 z-10" title="Reward Chest">
+                  {dailyXP >= dailyGoalXP ? '✨' : '🎁'}
+                </span>
               </div>
-              <div className="w-full bg-slate-200 dark:bg-[#2b3e48] h-3 rounded-full overflow-hidden">
-                <div
-                  className="bg-[#ff9600] h-full rounded-full transition-all duration-500"
-                  style={{ width: `${quest1Pct}%` }}
-                />
-              </div>
-            </div>
-            <div className="text-xl shrink-0" title="Reward Chest">
-              {dailyXP >= dailyGoalXP ? '✨' : '📦'}
             </div>
           </div>
 
           {/* Quest 2: Complete 2 lessons today */}
-          <div className="flex items-center gap-2.5 min-[1100px]:gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-[#58cc02]/20 border border-[#58cc02]/25 flex items-center justify-center text-[#58cc02] shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-2xl bg-[#58cc02]/20 flex items-center justify-center text-[#58cc02] shrink-0">
               <Target className="w-5 h-5 stroke-[2.5]" />
             </div>
-            <div className="flex-1 min-w-0 space-y-1">
-              <div className="flex justify-between items-center gap-1.5 text-[11px] min-[1100px]:text-xs font-bold text-slate-700 dark:text-slate-200">
-                <span className="truncate">Complete 2 lessons today</span>
-                <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0">{Math.min(2, dailyLessons)} / 2</span>
+            <div className="flex-1 min-w-0 space-y-1.5">
+              <p className="text-xs font-black text-slate-700 dark:text-slate-200 truncate">
+                Complete 2 lessons
+              </p>
+              <div className="relative flex items-center">
+                <div className="relative flex-1 bg-slate-200 dark:bg-[#2b3e48] h-4 rounded-full overflow-hidden flex items-center justify-center">
+                  <div
+                    className="absolute left-0 top-0 bottom-0 bg-[#58cc02] rounded-full transition-all duration-500"
+                    style={{ width: `${quest2Pct}%` }}
+                  />
+                  <span className={`relative z-10 text-[10px] font-black leading-none ${
+                    isDark ? 'text-white/90 drop-shadow-[0_1px_1px_rgba(0,0,0,0.65)]' : 'text-slate-600'
+                  }`}>
+                    {Math.min(2, dailyLessons)} / 2
+                  </span>
+                </div>
+                <span className="-ml-1.5 text-lg leading-none shrink-0 z-10" title="Reward Chest">
+                  {dailyLessons >= 2 ? '✨' : '🎁'}
+                </span>
               </div>
-              <div className="w-full bg-slate-200 dark:bg-[#2b3e48] h-3 rounded-full overflow-hidden">
-                <div
-                  className="bg-[#58cc02] h-full rounded-full transition-all duration-500"
-                  style={{ width: `${quest2Pct}%` }}
-                />
-              </div>
-            </div>
-            <div className="text-xl shrink-0" title="Reward Chest">
-              {dailyLessons >= 2 ? '✨' : '📦'}
             </div>
           </div>
 
           {/* Quest 3: Earn 15 Combo Bonus XP */}
-          <div className="flex items-center gap-2.5 min-[1100px]:gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-[#1cb0f6]/20 border border-[#1cb0f6]/25 flex items-center justify-center text-[#1cb0f6] shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-2xl bg-[#1cb0f6]/20 flex items-center justify-center text-[#1cb0f6] shrink-0">
               <Zap className="w-5 h-5 fill-[#1cb0f6]" />
             </div>
-            <div className="flex-1 min-w-0 space-y-1">
-              <div className="flex justify-between items-center gap-1.5 text-[11px] min-[1100px]:text-xs font-bold text-slate-700 dark:text-slate-200">
-                <span className="truncate">Earn 15 Combo Bonus XP</span>
-                <span className="text-[10px] text-slate-400 whitespace-nowrap shrink-0">{Math.min(15, dailyComboXP)} / 15</span>
+            <div className="flex-1 min-w-0 space-y-1.5">
+              <p className="text-xs font-black text-slate-700 dark:text-slate-200 truncate">
+                Earn 15 Combo XP
+              </p>
+              <div className="relative flex items-center">
+                <div className="relative flex-1 bg-slate-200 dark:bg-[#2b3e48] h-4 rounded-full overflow-hidden flex items-center justify-center">
+                  <div
+                    className="absolute left-0 top-0 bottom-0 bg-[#1cb0f6] rounded-full transition-all duration-500"
+                    style={{ width: `${quest3Pct}%` }}
+                  />
+                  <span className={`relative z-10 text-[10px] font-black leading-none ${
+                    isDark ? 'text-white/90 drop-shadow-[0_1px_1px_rgba(0,0,0,0.65)]' : 'text-slate-600'
+                  }`}>
+                    {Math.min(15, dailyComboXP)} / 15
+                  </span>
+                </div>
+                <span className="-ml-1.5 text-lg leading-none shrink-0 z-10" title="Reward Chest">
+                  {dailyComboXP >= 15 ? '✨' : '🎁'}
+                </span>
               </div>
-              <div className="w-full bg-slate-200 dark:bg-[#2b3e48] h-3 rounded-full overflow-hidden">
-                <div
-                  className="bg-[#1cb0f6] h-full rounded-full transition-all duration-500"
-                  style={{ width: `${quest3Pct}%` }}
-                />
-              </div>
-            </div>
-            <div className="text-xl shrink-0" title="Reward Chest">
-              {dailyComboXP >= 15 ? '✨' : '📦'}
             </div>
           </div>
         </div>

@@ -9,11 +9,14 @@ function getTodayKey() {
   return new Date().toLocaleDateString('en-CA');
 }
 
-function getHoursUntilMidnight() {
+function getTimeUntilMidnightLabel() {
   const now = new Date();
   const midnight = new Date(now);
   midnight.setHours(24, 0, 0, 0);
-  return Math.max(1, Math.ceil((midnight.getTime() - now.getTime()) / (1000 * 60 * 60)));
+  const mins = Math.max(1, Math.ceil((midnight.getTime() - now.getTime()) / (1000 * 60)));
+  if (mins < 60) return `${mins} ${mins === 1 ? 'MINUTE' : 'MINUTES'}`;
+  const hrs = Math.ceil(mins / 60);
+  return `${hrs} ${hrs === 1 ? 'HOUR' : 'HOURS'}`;
 }
 
 const NUDGE_REACTIONS = [
@@ -153,13 +156,13 @@ export default function QuestsView({
   const monthName = now.toLocaleString('en-US', { month: 'long' });
   const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
   const daysLeft = Math.max(1, endOfMonth.getDate() - now.getDate());
-  const hoursLeft = getHoursUntilMidnight();
+  const timeLeftLabel = getTimeUntilMidnightLabel();
 
   return (
     <div className="max-w-3xl mx-auto space-y-5 pb-16 select-none">
 
-      {/* Monthly Challenge Banner (Exact Duolingo Magenta/Purple Inset Card: frame_123s) */}
-      <div className="bg-gradient-to-r from-[#d946ef] via-[#c026d3] to-[#9333ea] rounded-3xl p-4 sm:p-6 text-white shadow-lg relative overflow-hidden">
+      {/* Monthly Challenge Banner (Calmer Flat Duolingo Lavender-Purple #a568e8) */}
+      <div className="bg-[#a568e8] border-b-4 border-[#894cc9] rounded-3xl p-4 sm:p-6 text-white shadow-lg relative overflow-hidden">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
@@ -307,8 +310,8 @@ export default function QuestsView({
           <h2 className="text-xs font-black uppercase tracking-wider text-slate-400">
             DAILY QUESTS
           </h2>
-          <span className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5" /> {hoursLeft}H
+          <span className="text-xs font-black uppercase tracking-wider text-[#ffc800] flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5" /> {timeLeftLabel}
           </span>
         </div>
 

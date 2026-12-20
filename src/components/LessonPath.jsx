@@ -271,7 +271,7 @@ export default function LessonPath({
     <div className="space-y-6 pb-32 max-w-xl xl:max-w-[600px] mx-auto select-none relative w-full">
       {/* Compact Course Progress & Quick Jump Bar */}
       <div className="flex flex-row items-center justify-between gap-2 py-0.5">
-        <div className="flex flex-nowrap items-center gap-1.5 flex-1 min-w-0 overflow-x-auto no-scrollbar py-0.5 pr-6 [mask-image:linear-gradient(to_right,black_80%,transparent)] sm:[mask-image:none]">
+        <div className="flex flex-nowrap items-center gap-1.5 flex-1 min-w-0 overflow-x-auto no-scrollbar py-0.5 pr-8 [mask-image:linear-gradient(to_right,black_82%,transparent)]">
           {selectedLanguage.units.map((u, i) => {
             const uLessons = u.lessons || [];
             const uDone = uLessons.length > 0 && uLessons.every(l => completedLessons[l.id]);
